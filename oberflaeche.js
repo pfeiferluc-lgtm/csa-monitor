@@ -35,19 +35,25 @@
   .st-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; width: min(46rem, 100%); }
   .st-kachel { display: flex; flex-direction: column; gap: .45rem; padding: 1.3rem 1.3rem 1.15rem; border-radius: var(--rund);
     background: var(--surface); box-shadow: var(--schatten); color: var(--ink); text-decoration: none; position: relative;
-    border-top: .3rem solid var(--c); transition: background-color .12s ease; -webkit-tap-highlight-color: transparent; }
+    --c: var(--ink2); transition: background-color .12s ease; -webkit-tap-highlight-color: transparent; }
   .st-kachel:hover { background: color-mix(in srgb, var(--c) 5%, var(--surface)); }
   .st-kachel:active { background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
   .st-kachel:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
   .st-kachel svg { width: 2.6rem; height: 2.6rem; color: var(--c); }
-  .st-kachel > b { font-size: 1.35rem; }
-  .st-kachel > span { color: var(--ink2); font-size: .92rem; line-height: 1.35; }
+  .st-kachel > b { font-size: var(--schrift-xl); }
+  .st-kachel > span { color: var(--ink2); font-size: var(--schrift-s); line-height: 1.35; }
   .st-kachel em b { font-size: 1.05em; }
-  .st-kachel em { font-style: normal; font-size: .88rem; color: var(--ink); background: var(--surface2); border: 1px solid var(--line);
-    border-radius: .5rem; padding: .4rem .55rem; margin-top: .25rem; line-height: 1.35; min-height: 2.3em; }
-  .st-kachel em .warn { color: var(--ser); font-weight: 600; }
+  .st-kachel em { font-style: normal; font-size: var(--schrift-s); color: var(--ink); background: var(--surface2); border: 1px solid var(--line);
+    border-radius: var(--radius-m); padding: .4rem .55rem; margin-top: .25rem; line-height: 1.35; min-height: 2.3em; }
+  .st-kachel em .warn { color: var(--ser); font-weight: 600; } .st-kachel em .krit { color: var(--crit); font-weight: 600; }
   .st-kachel em .gut { color: var(--good); font-weight: 600; }
-  .st-kachel .pfeil { position: absolute; right: 1.1rem; top: 1.1rem; font-size: 1.4rem; color: var(--muted); }
+  .st-kachel .pfeil { position: absolute; right: 1.1rem; top: 1.1rem; display: flex; color: var(--muted); } .st-kachel .pfeil svg, #startseite .st-kachel .pfeil svg { width: 1.3rem; height: 1.3rem; color: inherit; }
+  .st-knoepfe { display: flex; flex: none; } :root #startseite .st-knoepfe .knopf { min-width: 48px; min-height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 0; color: #fff; box-shadow: none; }
+  @media (max-width: 340px) { :root .aw-titel h1 { font-size: var(--schrift-s) !important; } }
+  :root .gsz-ansicht .aw-kopf :is(.gross-knopf, .menue, #aw-zurueck) svg { width: 1.5rem; height: 1.5rem; }
+  .st-knoepfe svg, .ue-kopf .knopf svg, .aw-kopf .gross-knopf svg, .aw-kopf .menue svg { width: 1.5rem; height: 1.5rem; } .st-knoepfe [aria-pressed="true"], .ue-kopf [aria-pressed="true"] { background: rgba(255, 255, 255, .22) !important; border-radius: var(--radius-m); }
+  .st-nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kopfleiste .gross-knopf svg { width: 1.3em; height: 1.3em; vertical-align: -.25em; } html.gross .kopfleiste .knopf { min-width: 62px; min-height: 62px; }
 
   /* Hauptmenü: schlichte Kopfleiste (folgt Hell/Dunkel, hell mit dem Logo in schwarzer Schrift), Uhrzeit und Schnellsuche;
      darunter Einsatz und Übungen, zuletzt geöffnete Stoffe. Farbe nur mit Bedeutung: rot Einsatz, blau Bedienung. */
@@ -59,15 +65,15 @@
   .st-kopfzeile { display: flex; align-items: center; gap: 1rem; }
   .st-marke { display: flex; align-items: center; gap: .85rem; min-width: 0; flex: 1; }
   .st-logo { height: 3.6rem; flex: none; display: flex; align-items: center; }
-  .st-logo img { height: 100%; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: .5rem; display: block; }
+  .st-logo img { height: 100%; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: var(--radius-m); display: block; }
   .st-name { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
-  .st-ueber { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
-  #startseite h1 { margin: 0; font-size: 1.8rem; line-height: 1.05; font-weight: 800; color: var(--ink); }
-  .st-te { font-size: .95rem; font-weight: 600; color: var(--ink2); }
+  .st-ueber { font-size: var(--schrift-xs); letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+  #startseite h1 { margin: 0; font-size: var(--schrift-2xl); line-height: 1.05; font-weight: 800; color: var(--ink); }
+  .st-te { font-size: var(--schrift-m); font-weight: 600; color: var(--ink2); }
   .st-uhr { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; flex: none; }
-  .st-uhr b { font-size: 1.8rem; font-weight: 800; line-height: 1; }
-  .st-uhr span { font-size: .76rem; color: var(--muted); margin-top: .25rem; }
-  .st-suche { display: flex; align-items: center; gap: .55rem; background: var(--surface); border: 1px solid var(--rand); border-radius: .75rem;
+  .st-uhr b { font-size: var(--schrift-2xl); font-weight: 700; line-height: 1; }
+  .st-uhr span { font-size: var(--schrift-xs); color: var(--muted); margin-top: .25rem; }
+  .st-suche { display: flex; align-items: center; gap: .55rem; background: var(--surface); border: 1px solid var(--rand); border-radius: var(--radius-l);
     padding: .3rem .3rem .3rem .85rem; }
   .st-suche:focus-within { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 25%, transparent); }
   .st-suche svg { width: 1.2rem; height: 1.2rem; color: var(--muted); flex: none; }
@@ -75,52 +81,50 @@
     padding: .62rem 0; margin: 0; -webkit-appearance: none; appearance: none; }
   .st-suche input::placeholder { color: var(--muted); }
   .st-suche input::-webkit-search-cancel-button { display: none; }
-  .st-suche button { font: inherit; font-size: .95rem; font-weight: 700; color: #fff; background: var(--akzent); border: 0; border-radius: .55rem;
+  .st-suche button { font: inherit; font-size: var(--schrift-m); font-weight: 700; color: #fff; background: var(--akzent); border: 0; border-radius: var(--radius-m);
     padding: .68rem 1.05rem; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
   .st-suche button:active { filter: brightness(.9); }
   /* Lage auf einen Blick: laufender Einsatz, Wind (zuletzt abgerufen), Grundlage der Bereiche */
   .st-lage { display: flex; flex-wrap: wrap; gap: .4rem; }
   .st-lage[hidden] { display: none; }
-  .st-lage a, .st-lage span { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 600; color: var(--ink2); text-decoration: none;
-    background: var(--surface2); border: 1px solid var(--line); border-radius: .5rem; padding: .32rem .6rem; }
+  .st-lage a, .st-lage span { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--schrift-s); font-weight: 600; color: var(--ink2); text-decoration: none;
+    background: var(--surface2); border: 1px solid var(--line); border-radius: var(--radius-m); padding: .32rem .6rem; }
   .st-lage .laeuft { background: var(--crit); border-color: var(--crit); color: #fff; }
   .st-lage svg { width: 1rem; height: 1rem; flex: none; color: var(--akzent); }
   .st-inhalt { width: min(60rem, 100%); margin: 0 auto; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; gap: 1.2rem;
     padding: 1.2rem calc(1.25rem + var(--sicher-rechts)) calc(1.1rem + var(--sicher-unten)) calc(1.25rem + var(--sicher-links)); }
   #startseite .st-kacheln { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
-  #startseite .st-kachel { padding: 1.2rem 1.2rem 1.1rem; min-height: 10rem; border-top: 0; border-left: .3rem solid var(--c); border-radius: .75rem; }
+  #startseite .st-kachel { padding: 1.2rem 1.2rem 1.1rem; min-height: 10rem; border-radius: var(--rund); }
   #startseite .st-kachel svg { width: 2.8rem; height: 2.8rem; }
-  #startseite .st-kachel > b { font-size: 1.45rem; }
+  #startseite .st-kachel > b { font-size: var(--schrift-xl); }
   #st-einsatz-info:empty, #st-uebungen-info:empty { display: none; }
   /* Was ist neu */
-  .st-neu { position: relative; background: var(--surface); box-shadow: var(--schatten); border-radius: 1rem; padding: .85rem 2.6rem .85rem 1rem; border-left: 4px solid var(--akzent); }
-  .st-neu h2 { margin: 0 0 .4rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--akzent); }
-  .st-neu ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; line-height: 1.4; }
-  .st-neu .zu { position: absolute; top: .45rem; right: .45rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 0; background: var(--surface2); color: var(--ink2); font-size: 1.2rem; cursor: pointer; }
+  .st-neu { position: relative; background: var(--surface); box-shadow: var(--schatten); border-radius: var(--radius-l); padding: .85rem 3.4rem .85rem 1rem; }
+  .st-neu h2 { margin: 0 0 .4rem; font-size: var(--schrift-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--akzent); }
+  .st-neu ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .3rem; font-size: var(--schrift-s); line-height: 1.4; }
+  .st-neu .zu { position: absolute; top: .45rem; right: .45rem; width: 2.2rem; height: 2.2rem; border-radius: var(--radius-m); border: 0; background: transparent; color: var(--ink2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .st-neu a, .st-alle-neu { color: var(--akzent); font-weight: 600; }
-  #st-handschuh { display: inline-flex; align-items: center; gap: .35rem; } #st-handschuh svg { width: 1.1rem; height: 1.1rem; }
-  #st-handschuh[aria-pressed="true"] { background: var(--akzent); color: #fff; border-color: var(--akzent); }
   #gsz-neu-ebene { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
-  #gsz-neu-ebene > div { background: var(--surface); color: var(--ink); border-radius: 1rem; box-shadow: var(--schatten); max-width: 40rem; width: 100%; max-height: 85vh; overflow: auto; padding: 1rem 1.2rem; }
-  #gsz-neu-ebene h2 { margin: 0 0 .6rem; } #gsz-neu-ebene h3 { margin: .9rem 0 .3rem; font-size: .95rem; }
-  #gsz-neu-ebene ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .25rem; font-size: .92rem; line-height: 1.4; }
-  .st-zuletzt h2 { margin: 0 0 .55rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--ink2); }
+  #gsz-neu-ebene > div { background: var(--surface); color: var(--ink); border-radius: var(--radius-l); box-shadow: var(--schatten); max-width: 40rem; width: 100%; max-height: 85vh; overflow: auto; padding: 1rem 1.2rem; }
+  #gsz-neu-ebene h2 { margin: 0 0 .6rem; } #gsz-neu-ebene h3 { margin: .9rem 0 .3rem; font-size: var(--schrift-m); }
+  #gsz-neu-ebene ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .25rem; font-size: var(--schrift-s); line-height: 1.4; }
+  .st-zuletzt h2 { margin: 0 0 .55rem; font-size: var(--schrift-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--ink2); }
   .st-chips { display: flex; gap: .55rem; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: .15rem .1rem .45rem; }
   .st-chips::-webkit-scrollbar { display: none; }
-  .st-chip { flex: none; display: inline-flex; align-items: center; gap: .6rem; padding: .45rem .8rem .45rem .45rem; border-radius: .85rem;
+  .st-chip { flex: none; display: inline-flex; align-items: center; gap: .6rem; padding: .45rem .8rem .45rem .45rem; border-radius: var(--radius-l);
     background: var(--surface); box-shadow: var(--schatten); color: var(--ink); text-decoration: none; max-width: 15rem; -webkit-tap-highlight-color: transparent; }
-  .st-chip span { font-size: .9rem; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .st-chip span { font-size: var(--schrift-s); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .st-chip .ez-mini-tafel { flex: none; }
   #startseite .st-fuss { margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--line); width: 100%; max-width: none; justify-content: space-between; }
-  .st-fuss select { font: inherit; font-size: 16px; padding: .25rem .4rem; border-radius: .4rem; border: 1px solid var(--rand);
+  .st-fuss select { font: inherit; font-size: 16px; padding: .25rem .4rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
     background: var(--surface2); color: var(--ink); }
   .ue-kopf { width: min(46rem, 100%); display: flex; align-items: center; gap: .8rem; }
-  .ue-kopf h1 { margin: 0; font-size: 1.9rem; flex: 1; }
+  .ue-kopf h1 { margin: 0; font-size: var(--schrift-2xl); flex: 1; }
   .ue-kopf .knopf { text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
   .st-fuss { display: flex; gap: .8rem 1.2rem; align-items: center; justify-content: center; flex-wrap: wrap; color: var(--muted);
-    font-size: .8rem; text-align: center; max-width: 46rem; }
+    font-size: var(--schrift-xs); text-align: center; max-width: 46rem; }
   .st-fuss label { display: inline-flex; gap: .4rem; align-items: center; cursor: pointer; }
-  .st-fuss .knopf { font-size: .95rem; }
+  .st-fuss .knopf { font-size: var(--schrift-m); }
 
   /* Übungsanwesenheit */
   #anwesenheit { max-width: 56rem; margin: 0 auto; display: flex; flex-direction: column; gap: .8rem;
@@ -129,98 +133,101 @@
      Breite im Umriss der hellen Fassung (1184 × 1555) – das quadratische Original wird seitlich auf denselben Umriss
      beschnitten (dort nur dunkelblauer Rand), damit Hell und Dunkel gleich breit sind und der Titel gleich umbricht */
   .aw-kopf { display: flex; align-items: center; gap: .8rem; padding: .3rem .8rem .3rem .45rem; }
-  .aw-kopf img { height: 3.4rem; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: .45rem; flex: none; }
+  .aw-kopf img { height: 3.4rem; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: var(--radius-m); flex: none; }
   .aw-te { white-space: nowrap; }
   .aw-titel { flex: 1; min-width: 0; }
   /* „Übungs­anwesenheit“ trennt nur, wenn die Zeile zu schmal ist (weiches Trennzeichen im Titel) */
-  .aw-titel h1 { margin: 0; font-size: 1.35rem; line-height: 1.15; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
-  .aw-titel div { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+  .aw-titel h1 { margin: 0; font-size: var(--schrift-xl); line-height: 1.15; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
+  .aw-titel div { color: var(--muted); font-size: var(--schrift-xs); line-height: 1.3; }
   .aw-kopf .knopf, .aw-leiste .knopf { text-decoration: none; white-space: nowrap; }
   .aw-kopf .knopf { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; flex: none; }
   .aw-kopf .knopf svg { width: 1.1em; height: 1.1em; flex: none; }
-  .gsz-ansicht .knopf { font-size: .95rem; padding: .45rem .75rem; }
-  .gsz-ansicht h2 { margin: 0 0 .55rem; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
+  .gsz-ansicht .knopf { font-size: var(--schrift-m); padding: .45rem .75rem; }
+  .gsz-ansicht h2 { margin: 0 0 .55rem; font-size: var(--schrift-s); text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
   .aw-uebung, .aw-liste { padding: .8rem .9rem .9rem; }
   .aw-felder { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .7rem; }
-  .aw-felder label { display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; color: var(--ink2); }
+  .aw-felder label { display: flex; flex-direction: column; gap: .25rem; font-size: var(--schrift-xs); color: var(--ink2); }
   .aw-felder input { font: inherit; font-size: 16px; height: 2.75em; line-height: 1.2; padding: 0 .65rem; margin: 0;
-    border-radius: .5rem; border: 2px solid var(--eingabe-rand); background: var(--eingabe); color: var(--ink);
+    border-radius: var(--radius-m); border: 2px solid var(--eingabe-rand); background: var(--eingabe); color: var(--ink);
     min-width: 0; width: 100%; box-sizing: border-box; display: block; -webkit-appearance: none; appearance: none; }
   /* Safari (iPhone) zeichnet Datumsfelder sonst höher als Textfelder und zentriert den Wert; die Auswahl öffnet sich weiter */
   .aw-felder input[type=date] { -webkit-appearance: none; appearance: none; line-height: calc(2.75em - 4px); }   /* Wert mittig */
   .aw-felder input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  .aw-chip, .aw-filter button, .aw-werkzeuge input { min-height: 44px; } html.gross .aw-chip, html.gross .aw-filter button { min-height: 62px; }
   .aw-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .7rem; }
-  .aw-chip { font: inherit; font-size: .82rem; padding: .35rem .6rem; border-radius: 1rem; border: 1px solid var(--rand);
+  .aw-chip { font: inherit; font-size: var(--schrift-s); padding: .35rem .6rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
     background: var(--surface2); color: var(--ink2); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .aw-chip.gewaehlt { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 600; }
   .aw-chip.geplant:not(.gewaehlt) { border-style: dashed; }
   .aw-chip small { opacity: .8; }
-  .aw-hinweis { margin-top: .6rem; font-size: .85rem; color: var(--ink2); line-height: 1.4; }
+  .aw-hinweis { margin-top: .6rem; font-size: var(--schrift-s); color: var(--ink2); line-height: 1.4; }
   .aw-hinweis b { color: var(--ink); }
   .aw-werkzeuge { display: flex; gap: .5rem .7rem; flex-wrap: wrap; align-items: center; margin-bottom: .55rem; }
-  .aw-werkzeuge input { flex: 1 1 12rem; font: inherit; font-size: 16px; padding: .5rem .65rem; border-radius: .5rem;
+  .aw-werkzeuge input { flex: 1 1 12rem; font: inherit; font-size: 16px; padding: .5rem .65rem; border-radius: var(--radius-m);
     border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); min-width: 0; margin: 0;
     -webkit-appearance: none; appearance: none; }
-  .aw-filter { display: inline-flex; border: 1px solid var(--rand); border-radius: .55rem; overflow: hidden; }
-  .aw-filter button { font: inherit; font-size: .82rem; border: 0; background: var(--surface2); color: var(--ink2); padding: .45rem .65rem;
+  .aw-filter { display: inline-flex; border: 1px solid var(--rand); border-radius: var(--radius-m); overflow: hidden; }
+  .aw-filter button { font: inherit; font-size: var(--schrift-s); border: 0; background: var(--surface2); color: var(--ink2); padding: .45rem .65rem;
     cursor: pointer; border-right: 1px solid var(--rand); }
   .aw-filter button:last-child { border-right: 0; }
   .aw-filter button.an { background: var(--akzent); color: #fff; font-weight: 600; }
-  #aw-personen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .aw-p { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: .65rem; align-items: center;
-    padding: .45rem .35rem; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent; border-radius: .4rem; }
-  .aw-p:hover { background: var(--surface2); }
-  .aw-haken { width: 2.3rem; height: 2.3rem; border-radius: .55rem; border: 2px solid var(--rand); background: var(--surface2);
-    color: transparent; font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  #aw-personen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .aw-p { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: .65rem; align-items: center; min-height: 56px; box-sizing: border-box;
+    padding: .45rem .6rem; border: 1px solid var(--rand); border-radius: var(--radius-m); background: var(--surface); cursor: pointer; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; }
+  .aw-p:hover { background: var(--surface2); } .aw-p.da { background: var(--good-t); border-color: var(--good); } .aw-p.bue { background: var(--akzent-t); border-color: var(--akzent); }
+  @media (min-width: 744px) { #aw-personen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { #aw-personen { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); } }
+  .aw-haken { width: 2.3rem; height: 2.3rem; border-radius: var(--radius-m); border: 2px solid var(--rand); background: var(--surface2);
+    color: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer;
     padding: 0; }
-  .aw-p.da .aw-haken { background: var(--good); border-color: var(--good); color: #fff; }
+  .aw-haken svg { width: 1.4rem; height: 1.4rem; } .aw-p.da .aw-haken { background: var(--good); border-color: var(--good); color: #fff; }
   .aw-p.bue .aw-haken { background: var(--akzent); border-color: var(--akzent); }
   .aw-name { min-width: 0; line-height: 1.25; }
   .aw-name b { font-weight: 600; }
-  .aw-name small { display: block; color: var(--muted); font-size: .74rem; margin-top: .1rem; }
-  .aw-name .csa { display: inline-block; font-size: .66rem; font-weight: 700; color: var(--akzent); border: 1px solid var(--akzent);
-    border-radius: .3rem; padding: 0 .25rem; margin-left: .35rem; vertical-align: .1rem; }
+  .aw-name small { display: block; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; color: var(--muted); font-size: var(--schrift-xs); margin-top: .1rem; }
+  .aw-name .csa { display: inline-block; font-size: var(--schrift-xs); font-weight: 700; color: var(--akzent); border: 1px solid var(--akzent);
+    border-radius: var(--radius-s); padding: 0 .25rem; margin-left: .35rem; vertical-align: .1rem; }
   .aw-name .faellig { color: var(--c); font-weight: 600; }
-  .aw-bue { font: inherit; font-size: .8rem; font-weight: 700; padding: .5rem .6rem; border-radius: .55rem; border: 2px solid var(--rand);
+  .aw-bue { font: inherit; font-size: var(--schrift-xs); font-weight: 700; padding: .5rem .6rem; border-radius: var(--radius-m); border: 2px solid var(--rand);
     background: var(--surface2); color: var(--ink2); cursor: pointer; white-space: nowrap; }
   .aw-bue[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
   .aw-p.ehemalig .aw-name { opacity: .6; }
-  .aw-leer { color: var(--muted); padding: .8rem .2rem; font-size: .9rem; }
-  .aw-warnung { padding: .75rem .9rem; border-left: .3rem solid var(--ser); background: var(--ser-t); border-radius: .55rem;
-    font-size: .9rem; line-height: 1.4; }
+  .aw-leer { color: var(--muted); padding: .8rem .2rem; font-size: var(--schrift-s); }
+  .aw-warnung { padding: .75rem .9rem; border: 1px solid var(--ser); background: var(--ser-t); border-radius: var(--radius-m);
+    font-size: var(--schrift-s); line-height: 1.4; }
   .aw-warnung .knopf { margin-top: .5rem; }
   .aw-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); box-shadow: 0 -4px 16px rgba(0,0,0,.25);
     border-top: 1px solid var(--rand); padding: .65rem max(calc(.9rem + var(--sicher-rechts)), calc((100vw - 56rem) / 2 + .9rem))
       calc(.65rem + var(--sicher-unten)) max(calc(.9rem + var(--sicher-links)), calc((100vw - 56rem) / 2 + .9rem));
     display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "summe knopf" "status knopf"; gap: .15rem .9rem;
     align-items: center; }
-  .aw-summe { grid-area: summe; font-weight: 700; font-size: 1.02rem; }
+  .aw-summe { grid-area: summe; font-weight: 700; font-size: var(--schrift-m); }
   .aw-kurz { display: none; }
-  .aw-status { grid-area: status; font-size: .8rem; color: var(--muted); line-height: 1.3; }
+  .aw-status { grid-area: status; font-size: var(--schrift-xs); color: var(--muted); line-height: 1.3; }
   .aw-status.ok { color: var(--good); }
   .aw-status.fehler { color: var(--crit); }
   .aw-speichern { grid-area: knopf; background: var(--akzent) !important; border-color: var(--akzent) !important; color: #fff !important;
-    font-weight: 700; padding: .6rem 1.2rem !important; font-size: 1rem !important; }
+    font-weight: 700; padding: .6rem 1.2rem !important; font-size: var(--schrift-m) !important; }
   .aw-speichern:disabled { opacity: .45; cursor: default; }
   @media (max-width: 640px) {
     .st-kacheln, #startseite .st-kacheln { grid-template-columns: 1fr; gap: .8rem; }
     #startseite .st-kachel { min-height: 0; padding: 1.15rem 1.1rem 1.05rem; }
     #startseite .st-kachel svg { width: 3rem; height: 3rem; }
-    #startseite .st-kachel > b { font-size: 1.45rem; }
-    .ue-kopf h1 { font-size: 1.55rem; }
+    #startseite .st-kachel > b { font-size: var(--schrift-xl); }
+    .ue-kopf h1 { font-size: var(--schrift-xl); }
     #uebungen { justify-content: flex-start; gap: 1.3rem; }
     .st-held { padding: calc(.85rem + var(--frei-oben)) calc(1rem + var(--sicher-rechts)) 1rem calc(1rem + var(--sicher-links)); }
     .st-held-innen { gap: .85rem; }
-    .st-kopfzeile { flex-direction: column-reverse; align-items: stretch; gap: .55rem; }
-    .st-uhr { flex-direction: row; align-items: baseline; justify-content: flex-end; gap: .45rem; }
-    .st-uhr b { font-size: 1.05rem; } .st-uhr span { margin-top: 0; }
+    .st-kopfzeile { flex-wrap: wrap; gap: 0 .55rem; } .st-kopfzeile > .st-marke { flex: 1 0 100%; order: 1; }
+    .st-uhr { flex-direction: row; align-items: baseline; flex: 1; gap: .45rem; } .st-knoepfe { margin-right: -.6rem; }
+    .st-uhr b { font-size: var(--schrift-m); } .st-uhr span { margin-top: 0; }
     .st-logo { height: 3.5rem; }
     .st-marke { gap: .75rem; }
-    #startseite h1 { font-size: 1.65rem; }
-    .st-te { font-size: .95rem; }
-    .st-ueber { font-size: .66rem; letter-spacing: .12em; } .st-bks { display: none; }
+    #startseite h1 { font-size: var(--schrift-2xl); }
+    .st-te { font-size: var(--schrift-m); }
+    .st-ueber { font-size: var(--schrift-xs); letter-spacing: .12em; } .st-bks { display: none; }
     .st-inhalt { padding: 1.1rem calc(.9rem + var(--sicher-rechts)) calc(1rem + var(--sicher-unten)) calc(.9rem + var(--sicher-links)); gap: 1.1rem; }
     .st-suche button { padding: .72rem .85rem; }
     #startseite .st-fuss { justify-content: center; }
@@ -228,7 +235,7 @@
     .aw-felder { grid-template-columns: 1fr; }
     .aw-kopf { gap: .5rem; padding: .3rem .55rem .3rem .4rem; }
     .aw-kopf img { height: 3.6rem; }                        /* Titel 1.15rem × 1.15 + Unterzeile 2 × .8rem × 1.3 = 3.4rem */
-    .aw-titel h1 { font-size: 1.15rem; }
+    .aw-titel h1 { font-size: var(--schrift-l); }
     .aw-trenn { display: none; }                            /* Unterzeile zweizeilig: Gefahrstoffzug / Teileinheit Miehlen */
     .aw-te { display: block; }
     .aw-zt { display: none; }                               /* Haus-Symbol ohne „Start“ */
@@ -242,9 +249,9 @@
   }
   @media (max-width: 380px) {
     .st-logo { height: 3.2rem; }
-    #startseite h1 { font-size: 1.5rem; }
+    #startseite h1 { font-size: var(--schrift-xl); }
     .st-suche { padding-left: .7rem; } .st-suche svg { display: none; }
-    .st-suche button { padding: .7rem .75rem; font-size: .9rem; }
+    .st-suche button { padding: .7rem .75rem; font-size: var(--schrift-s); }
   }
   @media (max-width: 400px) {
     .aw-lang { display: none; }
@@ -253,13 +260,13 @@
   @media (max-width: 374px) {                                /* Titel darf zweizeilig werden: */
     .aw-kopf { gap: .4rem; }
     .aw-kopf img { height: 4.3rem; }                        /* 2 × 1.05rem × 1.15 + 2 × .72rem × 1.3 = 4.29rem */
-    .aw-titel h1 { font-size: 1.05rem; }
-    .aw-titel div { font-size: .72rem; }
+    .aw-titel h1 { font-size: var(--schrift-m); }
+    .aw-titel div { font-size: var(--schrift-xs); }
     .gsz-ansicht .aw-kopf .knopf { padding: .4rem .5rem; }
   }
   @media (max-width: 360px) {
     .aw-speichern { padding: .55rem .85rem !important; }
-    .st-kachel em { font-size: .84rem; }
+    .st-kachel em { font-size: var(--schrift-s); }
   }`;
   const stil = document.createElement('style');
   stil.textContent = css;
@@ -299,27 +306,25 @@
                                  (logoHell ? `<img class="${klasse} logo-hell" src="${logoHell}" alt="">` : '');
 
   const ICON_MONITOR = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true">' +
-    '<circle cx="24" cy="24" r="18" opacity=".25"/><path d="M24 6a18 18 0 0 1 17.1 23.6"/><path d="M24 15v10l6 4"/></svg>';
+    '<circle cx="24" cy="24" r="18"/><path d="M24 6a18 18 0 0 1 17.1 23.6"/><path d="M24 15v10l6 4"/></svg>';
   const ICON_HAUS = '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2.2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>';
   // Einsatz: Blaulicht (Rundumkennleuchte mit blauer Kuppel und Lichtstrahlen); Übungen: Klemmbrett mit Abhakliste
   // (Übungsanwesenheit) und Stoppuhr (CSA-Belastungsübung)
-  const ICON_EINSATZ = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<g stroke="#bcd7ff" stroke-width="2.6"><path d="M24 3.5v5M11.4 8.9l3.4 3.4M36.6 8.9l-3.4 3.4M4.5 21.5h5M38.5 21.5h5"/></g>' +
-    '<path d="M13.5 33V25a10.5 10.5 0 0 1 21 0v8Z" fill="#2f7dff" stroke="currentColor"/>' +
-    '<path d="M18.6 30.5v-5.3a5.4 5.4 0 0 1 5.4-5.4" stroke="#e3eeff" stroke-width="2.4"/>' +
-    '<rect x="9.5" y="33" width="29" height="6.6" rx="2.2" fill="currentColor" fill-opacity=".28"/>' +
-    '<path d="M7 43.5h34"/></svg>';
-  const ICON_UEBUNGEN = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect x="6.5" y="8" width="23" height="34" rx="3.4" fill="currentColor" fill-opacity=".12"/>' +
-    '<path d="M13 10V5.6h10V10Z" fill="currentColor" fill-opacity=".45"/>' +
-    '<path d="M11 17.6l2.1 2.1 3.7-4.2M19.6 18.2h5.6M11 26.1l2.1 2.1 3.7-4.2M19.6 26.7h4.4M11 34.4h6"/>' +
-    '<circle cx="34.5" cy="33.5" r="9" style="fill:var(--surface)"/><circle cx="34.5" cy="33.5" r="9" fill="currentColor" fill-opacity=".14"/>' +
-    '<path d="M34.5 24.5v-2.8M31.7 21.7h5.6M40.8 27.2l1.6-1.6M34.5 28.8v4.7l3.1 2"/></svg>';
+  const ICON_EINSATZ = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M24 4v5M10.500 9.500l3.500 3.500M37.500 9.500 34 13M4 22h5M39 22h5M14 33v-8a10 10 0 0 1 20 0v8zM10 33h28v6H10zM7 43.500h34"/></svg>';
+  const ICON_UEBUNGEN = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M15 9H8v33h14M24 9h7v9M14 5.500h11v7H14zM13.500 21h10M13.500 29h6"/><circle cx="34" cy="33" r="9"/><path d="M34 28.500V33l3.500 2"/></svg>';
+  const ICON_PFEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  const ICON_ZURUECK = ICON_PFEIL.replace('m9 5 7 7-7 7', 'm15 5-7 7 7 7');
+  const ICON_HAKEN = ICON_PFEIL.replace('m9 5 7 7-7 7', 'm5 12.5 5 5L19 7').replace('1.9', '2.6');
+  const ICON_HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14c0 4.5-2 7-5.5 7C8 21 7 18.5 4.8 14.6a1.4 1.4 0 0 1 2.4-1.4L8 14.5"/></svg>';
+  const KOPFKNOEPFE = (id = '') => `<button class="knopf gross-knopf"${id ? ` id="${id}"` : ''} type="button" aria-pressed="false">${ICON_HAND}<span class="st-nur-vorlesen" data-gross-text="stand">Handschuh-Modus: aus</span></button>
+        <button class="knopf menue" type="button" data-lt-menue title="Menü" aria-label="Menü" aria-haspopup="dialog">${ICON_PFEIL.replace('m9 5 7 7-7 7', 'M4 7h16M4 12h16M4 17h16')}</button>`;
   const ICON_LUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">' +
     '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>';
   const ICON_LISTE = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect x="9" y="7" width="30" height="36" rx="4" opacity=".25"/><path d="M18 7h12v6H18z"/><path d="m16 25 5 5 11-11"/></svg>';
+    '<rect x="9" y="7" width="30" height="36" rx="4"/><path d="M18 7h12v6H18z"/><path d="m16 25 5 5 11-11"/></svg>';
 
   // Symbole des Schnellzugriffs (Linien, Farbe aus dem Stil)
   const MSVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -349,6 +354,7 @@
               <h1>Gefahrstoffzug</h1><div class="st-te">Teileinheit Miehlen</div></div>
           </div>
           <div class="st-uhr" aria-label="Uhrzeit"><b id="st-zeit"></b><span id="st-datum"></span></div>
+          <div class="st-knoepfe">${KOPFKNOEPFE('st-handschuh')}</div>
         </div>
         <form class="st-suche" id="st-suche" role="search" novalidate>
           ${ICON_LUPE}<input type="search" id="st-q" placeholder="Stoff, UN-Nr. oder CAS-Nr." aria-label="Stoff, UN-Nr. oder CAS-Nr. suchen"
@@ -360,9 +366,9 @@
     </header>
     <div class="st-inhalt">
       <nav class="st-kacheln gross" aria-label="Hauptmenü">
-        <a class="st-kachel st-haupt" href="#einsatz" id="st-einsatz" style="--c:var(--crit)">${ICON_EINSATZ}<span class="pfeil">›</span>
+        <a class="st-kachel st-haupt" href="#einsatz" id="st-einsatz">${ICON_EINSATZ}<span class="pfeil">${ICON_PFEIL}</span>
           <b>Einsatz</b><span>Stoffsuche (GESTIS), Beständigkeitslisten und Unterlagen für A-, B- und C-Lagen</span><em id="st-einsatz-info"></em></a>
-        <a class="st-kachel" href="#uebungen" id="st-uebungen" style="--c:var(--akzent)">${ICON_UEBUNGEN}<span class="pfeil">›</span>
+        <a class="st-kachel" href="#uebungen" id="st-uebungen">${ICON_UEBUNGEN}<span class="pfeil">${ICON_PFEIL}</span>
           <b>Übungen</b><span>CSA-Monitor (Belastungsübung) und Übungsanwesenheit</span><em id="st-uebungen-info"></em></a>
       </nav>
       <section class="st-schnell" aria-label="Schnellzugriff"><h2>Schnellzugriff</h2>
@@ -384,9 +390,6 @@
       <div class="st-fuss">
         <label>beim Start <select id="st-direkt"><option value="">Hauptmenü</option><option value="einsatz">Einsatz</option>
           <option value="monitor">CSA-Monitor</option></select> zeigen</label>
-        <span><button class="knopf" id="st-handschuh" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 21v-4.5L5 13V8.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V10V4.5a1.5 1.5 0 0 1 3 0V10V6a1.5 1.5 0 0 1 3 0v8.5l-2 2.2V21z"/><path d="M7.5 18.5h8"/></svg><span data-gross-text="stand">Handschuh-Modus: aus</span></button>
-        <button class="knopf" id="st-modus" title="Hell / Dunkel">◐</button>
-        <button class="knopf" id="st-einst" title="Einstellungen" hidden>⚙</button></span>
         <span><a href="#" class="st-alle-neu" id="st-alle-neu">Was ist neu</a> · <span id="st-version"></span></span>
       </div>
     </div>`;
@@ -394,14 +397,12 @@
   ue.id = 'uebungen';
   ue.className = 'gsz-ansicht';
   ue.innerHTML = `
-    <div class="ue-kopf"><h1>Übungen</h1>
-      <a class="knopf" href="#start" title="Hauptmenü" aria-label="Hauptmenü">${ICON_HAUS}<span class="aw-zt">Menü</span></a>
-      <button class="knopf" id="ue-modus" title="Hell / Dunkel">◐</button>
-      <button class="knopf" id="ue-einst" title="Einstellungen" hidden>⚙</button></div>
+    <div class="ue-kopf"><a class="knopf zur" href="#start" title="Hauptmenü" aria-label="Zurück zum Hauptmenü">${ICON_ZURUECK}</a><h1>Übungen</h1>
+      ${KOPFKNOEPFE()}<div class="lt-band" data-lt-band hidden></div></div>
     <nav class="st-kacheln" aria-label="Übungen">
-      <a class="st-kachel" href="#monitor" id="st-monitor" style="--c:var(--good)">${ICON_MONITOR}<span class="pfeil">›</span>
+      <a class="st-kachel" href="#monitor" id="st-monitor">${ICON_MONITOR}<span class="pfeil">${ICON_PFEIL}</span>
         <b>CSA-Monitor</b><span>Belastungsübung der CSA-Träger: Ampel, Planung, Zeitstrahl</span><em id="st-monitor-info">wird geladen …</em></a>
-      <a class="st-kachel" href="#anwesenheit" id="st-anw" style="--c:var(--akzent)">${ICON_LISTE}<span class="pfeil">›</span>
+      <a class="st-kachel" href="#anwesenheit" id="st-anw">${ICON_LISTE}<span class="pfeil">${ICON_PFEIL}</span>
         <b>Übungsanwesenheit</b><span>Anwesenheit erfassen und Belastungsübungen eintragen</span><em id="st-anw-info">wird geladen …</em></a>
     </nav>
     <div class="st-fuss"><span id="st-quelle"></span></div>`;
@@ -410,11 +411,10 @@
   anw.className = 'gsz-ansicht';
   anw.innerHTML = `
     <header class="kachel aw-kopf">
+      <a class="knopf zur" href="#uebungen" id="aw-zurueck" title="Übungen" aria-label="Zurück zu Übungen">${ICON_ZURUECK}</a>
       ${logos()}
       <div class="aw-titel"><h1>Übungs&shy;anwesenheit</h1><div>Gefahrstoffzug<span class="aw-trenn"> · </span><span class="aw-te">Teileinheit Miehlen</span></div></div>
-      <a class="knopf" href="#uebungen" id="aw-zurueck" title="Übungen" aria-label="Übungen">${ICON_HAUS}<span class="aw-zt">Übungen</span></a>
-      <button class="knopf" id="aw-modus" title="Hell / Dunkel">◐</button>
-      <button class="knopf" id="aw-einst" title="Einstellungen" hidden>⚙</button>
+      ${KOPFKNOEPFE()}<div class="lt-band" data-lt-band hidden></div>
     </header>
     <div class="aw-warnung" id="aw-warnung" hidden></div>
     <section class="kachel aw-uebung">
@@ -534,12 +534,20 @@
   addEventListener('popstate', verlaufGeaendert);
   addEventListener('hashchange', verlaufGeaendert);
   addEventListener('resize', grundschrift);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) grundschrift(); });
   // Handschuh-Modus (html.gross): größere Schrift und Knöpfe auf den Einsatz-Seiten – an- und ausschaltbar (Kopf der
   // Einsatz-Seiten, Fuß der Startseite, Einstellungen); gilt für dieses Gerät
+  // iOS-Textgröße (Einstellungen › Anzeige & Helligkeit): 17 px ist der Standard; nur vergrößern, höchstens auf das 1,3-Fache
+  function iosTextgroesse() {
+    if (!navigator.maxTouchPoints || !window.CSS || !CSS.supports('font', '-apple-system-body')) return 1;
+    const p = document.createElement('span'); p.style.font = '-apple-system-body'; document.body.appendChild(p);
+    const g = parseFloat(getComputedStyle(p).fontSize) / 17; p.remove();
+    return g > 1 ? g : 1;
+  }
   function grundschrift() {
     if (!ansicht || ansicht === 'monitor') return;
-    const basis = innerWidth <= 640 ? 15 : 16, gross = document.documentElement.classList.contains('gross') && !['start', 'uebungen', 'anwesenheit'].includes(ansicht);
-    document.documentElement.style.fontSize = (gross ? Math.round(basis * 1.2) : basis) + 'px';
+    const basis = innerWidth <= 640 ? 15 : 16, gross = document.documentElement.classList.contains('gross') && ansicht !== 'start';
+    document.documentElement.style.fontSize = Math.round(basis * Math.min(1.3, (gross ? 1.2 : 1) * iosTextgroesse())) + 'px';
   }
   function grossKnoepfe(liste) {
     const an = document.documentElement.classList.contains('gross');
@@ -565,7 +573,7 @@
     const el = $('st-neu'), n = NEU[0];
     if (!el || !n || SP.get('gsz-neu-gesehen') === n.version) { if (el) el.hidden = true; return; }
     el.innerHTML = `<h2>Neu in Version ${esc(n.version)}</h2><ul>${n.punkte.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-      <button class="zu" type="button" aria-label="Ausblenden" title="Ausblenden">×</button>`;
+      <button class="zu" type="button" aria-label="Ausblenden" title="Ausblenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     el.hidden = false;
     el.querySelector('.zu').addEventListener('click', () => { SP.set('gsz-neu-gesehen', n.version); el.hidden = true; });
   }
@@ -580,7 +588,9 @@
     document.body.appendChild(e);
   }
   $('st-alle-neu').addEventListener('click', ev => { ev.preventDefault(); alleNeuigkeiten(); });
-  setTimeout(() => grossKnopf($('st-handschuh')), 0);
+  // CSA-Monitor: Handschuh-Schalter neben Hell/Dunkel (die Vorlage monitor.html läuft auch ohne dieses Menü)
+  if ($('modus')) $('modus').insertAdjacentHTML('beforebegin', `<button class="knopf gross-knopf" type="button" aria-pressed="false">${ICON_HAND}</button>`);
+  setTimeout(() => { for (const k of document.querySelectorAll('.st-knoepfe .gross-knopf, .ue-kopf .gross-knopf, .aw-kopf .gross-knopf, .kopfleiste .gross-knopf')) grossKnopf(k); }, 0);
 
   // Lagezeile: laufender Einsatz (Einsatz-Dokumentation), Wind (zuletzt abgerufen, ≤ 1 h) bzw. vor Ort bestimmt (≤ 6 h)
   function lageZeichnen() {
@@ -617,7 +627,7 @@
       const h = heuteIso(), bereit = L.filter(p => p.faellig && p.faellig >= h).length, ueber = L.length - bereit;
       const offen = (D.ausstehend || 0) + ausgang.length;
       $('st-uebungen-info').innerHTML = `<b>${bereit} / ${L.length}</b> CSA-Träger einsatzbereit` +
-        (ueber ? ` · <span class="warn">${ueber}&nbsp;überfällig</span>` : '') +
+        (ueber ? ` · <span class="krit">${ueber}&nbsp;überfällig</span>` : '') +
         (offen ? `<br><span class="warn">${offen} Erfassung${offen > 1 ? 'en' : ''} noch nicht in Excel übernommen</span>` : '');
     }
   }
@@ -670,7 +680,7 @@
     const ueber = L.length - bereit;
     const bald = L.filter(p => p.faellig && p.faellig >= h && tageBis(p.faellig) <= 60).length;
     $('st-monitor-info').innerHTML = L.length
-      ? `<b>${bereit} / ${L.length}</b> einsatzbereit` + (ueber ? ` · <span class="warn">${ueber}&nbsp;überfällig</span>` : ' · <span class="gut">keiner überfällig</span>') +
+      ? `<b>${bereit} / ${L.length}</b> einsatzbereit` + (ueber ? ` · <span class="krit">${ueber}&nbsp;überfällig</span>` : ' · <span class="gut">keiner überfällig</span>') +
         (bald ? ` · ${bald}&nbsp;fällig in ≤&nbsp;60&nbsp;Tagen` : '') + (L.some(p => p.vorlaeufig) ? '<br><small>mit Belastungsübungen aus der App (vorläufig)</small>' : '')
       : 'keine Daten';
     const U = (D.anwesenheit && D.anwesenheit.uebungen) || [];
@@ -805,7 +815,7 @@
     else if (sendeFehler && wartend) { st.textContent = `Nicht übertragen: ${sendeFehler.text} – wird erneut versucht.`; st.classList.add('fehler'); }
     else if (offen) st.textContent = 'Änderungen werden gleich gespeichert …';
     else if (sitzung && (Object.keys(sitzung.eintraege).length || sitzung.themaGeaendert)) {
-      st.textContent = '✓ Gespeichert – Excel übernimmt es beim nächsten Öffnen der Personaltabelle.'; st.classList.add('ok');
+      st.textContent = 'Gespeichert – Excel übernimmt es beim nächsten Öffnen der Personaltabelle.'; st.classList.add('ok');
     } else st.textContent = 'Antippen = anwesend · BÜ = Belastungsübung (CSA-Träger)';
     knopf.disabled = sendet || (!offen && !wartend);
     knopf.textContent = wartend && !offen && !sendet ? 'Erneut senden' : 'Speichern';
@@ -858,7 +868,7 @@
     setzeHtml($('aw-chips'), chips.map((c, i) => {
       const gew = c.datum === sitzung.datum && (!c.thema || norm(c.thema).toLowerCase() === norm(sitzung.themaAlt).toLowerCase() || uebungenAm(c.datum).length <= 1);
       return `<button class="aw-chip${gew ? ' gewaehlt' : ''}${c.geplant ? ' geplant' : ''}" data-i="${i}">${esc(c.text)}` +
-             (c.anz ? ` <small>· ${c.anz} ✓</small>` : '') + '</button>';
+             (c.anz ? ` <small>· ${c.anz} anwesend</small>` : '') + '</button>';
     }).join(''));
     $('aw-chips').onclick = e => {
       const b = e.target.closest('.aw-chip');
@@ -889,7 +899,7 @@
       }
       const unten = [faellig, qq ? `${qq.da} von ${qq.von} Übungen ${h.slice(0, 4)}` : ''].filter(Boolean).join(' · ');
       return `<li class="aw-p${w ? ' da' : ''}${w === 'B' ? ' bue' : ''}${p.bis && p.bis < h ? ' ehemalig' : ''}" data-k="${esc(p.schluessel)}">` +
-        `<button class="aw-haken" aria-pressed="${!!w}" aria-label="anwesend">✓</button>` +
+        `<button class="aw-haken" aria-pressed="${!!w}" aria-label="anwesend">${ICON_HAKEN}</button>` +
         `<span class="aw-name"><b>${esc(p.name)}</b>, ${esc(p.vorname)}${p.csa ? '<span class="csa">CSA</span>' : ''}` +
         (unten ? `<small>${unten}</small>` : '') + '</span>' +
         (p.csa ? `<button class="aw-bue" aria-pressed="${w === 'B'}" title="Belastungsübung durchgeführt">BÜ</button>` : '<span></span>') + '</li>';
@@ -957,7 +967,6 @@
     try { localStorage.setItem('csa-modus', hell ? 'hell' : 'dunkel'); } catch { /* privat */ }
   }
   function modusKnopf(knopf) { if (!knopf) return; knopf.addEventListener('click', modusWechseln); if (window.GSZModus) GSZModus.knopf(knopf); }
-  for (const id of ['st-modus', 'ue-modus', 'aw-modus']) modusKnopf($(id));
   const einstKnoepfe = [];
   function einstellungenKnopf(knopf) {
     einstKnoepfe.push(knopf);
@@ -974,8 +983,7 @@
   }
   function einrichten(a) {
     adapter = a || {};
-    for (const id of ['st-einst', 'ue-einst', 'aw-einst']) einstellungenKnopf($(id));
-    for (const k of einstKnoepfe.splice(0)) if (!['st-einst', 'ue-einst', 'aw-einst'].includes(k.id)) einstellungenKnopf(k);
+    for (const k of einstKnoepfe.splice(0)) einstellungenKnopf(k);
     if (adapter.version) $('st-version').textContent = adapter.version;
     for (const f of Object.values(fremde)) if (f.einrichten) { try { f.einrichten(adapter); } catch (e) { console.error(e); } }
     // Startansicht: Adresse (#…), sonst gemerkte Wahl (Einsatz bzw. CSA-Monitor), sonst Hauptmenü

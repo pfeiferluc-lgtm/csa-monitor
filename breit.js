@@ -1,17 +1,16 @@
 // Laptop-Layout (ab 2.17.0): Regeln, die erst ab 1100 px Breite gelten – Seitenrand bis auf einen schmalen Rest
-// ausnutzen, Abschnitte in Spalten nebeneinander, Reiterleiste links statt unten. Unter 1100 px ändert dieses Modul
+// ausnutzen, Abschnitte in Spalten nebeneinander. Unter 1100 px ändert dieses Modul
 // nichts, Handy und Tablet hochkant bleiben wie bisher. Alle Blöcke gelten nur am Bildschirm (screen): Beim Drucken mit
-// Verkleinerung wäre die Seite sonst „breiter“ als 1100 px, und Seitenleiste bzw. Spalten landeten auf dem Papier.
+// Verkleinerung wäre die Seite sonst „breiter“ als 1100 px, und die Spalten landeten auf dem Papier.
 // Wird als letztes Stil-Skript nach aussehen.js geladen (siehe web-bauen.js/seite-bauen.js): Regeln ohne :root davor
 // liegen damit über den Grundstilen der Ansichten, aber :root-Regeln aus aussehen.js gewinnen weiter (Spezifität) –
 // wo eine :root-Regel überschrieben wird, steht hier dieselbe Spezifität.
-// Aufgabe 2: Grundgerüst – volle Breite mit 24 px Seitenrand, Kopfleisten über die volle Breite, Reiterleiste der
-// Stoffseite als Seitenleiste links. Die Spalten je Seite folgen in den nächsten Aufgaben.
+// Aufgabe 2: Grundgerüst – volle Breite mit 24 px Seitenrand, Kopfleisten über die volle Breite.
 // Aufgabe 3: Hauptmenü in Spalten (Schnellzugriff 11 in einer Reihe oder 6 + 5, „Was ist neu“ und „Zuletzt“ nebeneinander).
 // Aufgabe 4: Einsatz-Seite in drei Säulen (Suche und Einsatz · Lage und Wind · Unterlagen), Stoff-Übersicht ab 1320 px in drei
-// Spalten (Kennzeichnung + Kennwerte · Absperren · Weitere), AEGL als eigenes Panel.
+// Spalten (Kurzlage · Kennwerte · Weitere).
 // Aufgabe 5: Stoff-Unterseiten – PSA im Spaltenfluss, Beständigkeit und Datenblatt mit Spalten im Panel, EH/Dekon
-// nebeneinander, Absperren mit Wind und Messen links neben der Karte.
+// nebeneinander, Absperren mit Wind über der Karte, Messen mit Skala und Tabelle nebeneinander.
 // Aufgabe 6: eigenes Sicherheitsdatenblatt wie die Stoffseite (:is(#stoffansicht, #sdbansicht)), Ordner mit Dateien als Raster,
 // Gerätekacheln so viele je Reihe, wie hinpassen, Gerät mit Bild/Angaben neben der Spaltenwahl (sonst einspaltig mittig) und
 // der Tabelle darunter, Gerät anlegen in zwei Spalten in Lesereihenfolge (Angaben und Foto | Bildanzeige, darunter Liste |
@@ -30,12 +29,11 @@
   const css = `
   @media screen and (min-width: 1100px) {
     /* ---------------------------------------------------------- Seitenrand 24 px statt „höchstens 62rem, mittig“
-       --seitenleiste: Breite der Reiterleiste links (88 px, auf dem iPad quer plus Geräterand)
        --karte-innen: waagrechter Innenabstand eines Panels zusammen (.ez-karte in einsatz.js: padding .8rem .9rem → 2 × .9rem),
        für Fenster, deren Text genau 48rem breit sein soll
        Ausgenommen: Anfahrt (#anfahrtansicht, eigenes Layout, bleibt unverändert) und Claude ohne Mac (#claudeansicht,
        gilt als Fenster – siehe unten). */
-    :root { --seitenleiste: calc(88px + var(--sicher-links, 0px)); --karte-innen: 1.8rem; }
+    :root { --karte-innen: 1.8rem; }
     .ez:not(#anfahrtansicht):not(#claudeansicht), :root #einsatz { --rand-l: calc(24px + var(--sicher-links)); --rand-r: calc(24px + var(--sicher-rechts)); }
     .ez:not(#anfahrtansicht):not(#claudeansicht) > :not(.ez-kopf):not(.ez-leiste) { max-width: none; }
     :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht { max-width: none; }
@@ -52,23 +50,6 @@
     #claudeansicht > .ez-kopf { padding-left: max(var(--rand-l), calc((100% - var(--fenster)) / 2 + var(--rand-l)));
       padding-right: max(var(--rand-r), calc((100% - var(--fenster)) / 2 + var(--rand-r))); }
 
-    /* ---------------------------------------------------------- Reiterleiste der Stoffseite als Seitenleiste links
-       unter der Kopfleiste (--kopf-h setzt einsatz.js) bis zum unteren Rand; Reiter untereinander, Markierung links */
-    .ez.mit-leiste { padding-left: calc(var(--seitenleiste) + var(--rand-l)); padding-bottom: calc(1.4rem + var(--sicher-unten)); }
-    .ez.mit-leiste > .ez-kopf { margin-left: calc(-1 * (var(--seitenleiste) + var(--rand-l))); }
-    :root .ez-leiste { top: var(--kopf-h, 4rem); bottom: 0; left: 0; right: auto; width: var(--seitenleiste); box-sizing: border-box;
-      display: flex; flex-direction: column; justify-content: flex-start; gap: .15rem; overflow-y: auto; overscroll-behavior: contain;
-      padding: .5rem 0 calc(.5rem + var(--sicher-unten)) var(--sicher-links);
-      border-top: 0; border-right: 1px solid var(--line); box-shadow: 2px 0 10px rgba(0, 0, 0, .18); }
-    :root .ez-leiste a { flex: none; min-height: 4rem; border-top: 0; border-left: 3px solid transparent; padding: .55rem .3rem .55rem calc(.3rem - 3px); }
-    :root .ez-leiste a.an { border-left-color: var(--akzent); }
-    :root .ez-leiste a span { font-size: .8rem; }
-    /* Fokusrahmen nach innen: Die Leiste scrollt in sich (overflow-y) und schnitte einen äußeren Rahmen links und rechts ab */
-    :root .ez-leiste a:focus-visible { outline-offset: -3px; }
-    /* Handschuh: größere Reiter (Symbol und Abstände aus einsatz.js), Schrift etwas größer, Leiste bleibt 88 px breit */
-    :root.gross .ez-leiste a { min-height: 5rem; }
-    :root.gross .ez-leiste a span { font-size: .86rem; }
-
     /* ---------------------------------------------------------- Startseite und Übungen: ohne 46/60rem-Grenze */
     .st-held { padding-left: calc(24px + var(--sicher-links)); padding-right: calc(24px + var(--sicher-rechts)); }
     .st-held-innen, .st-inhalt { width: 100%; }
@@ -84,17 +65,16 @@
        darunter der Schnellzugriff, darunter „Was ist neu“ und „Zuletzt geöffnet“ nebeneinander; die Fußzeile bleibt unten.
        Ist nur einer der beiden Abschnitte sichtbar, nimmt er die ganze Breite. Raster statt Flex – die Reihenfolge im Markup
        bleibt, nur die Anordnung ändert sich. */
-    .st-inhalt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
+    .st-inhalt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr;
       align-items: start; column-gap: 1.2rem; }
     .st-inhalt > * { grid-column: 1 / -1; min-width: 0; }
-    .st-inhalt > .st-neu { grid-column: 1; grid-row: 3; }
-    .st-inhalt > .st-zuletzt { grid-column: 2; grid-row: 3; }
+    .st-inhalt > .st-neu { grid-column: 1; grid-row: 4; }
+    .st-inhalt > .st-zuletzt { grid-column: 2; grid-row: 4; }
     .st-inhalt > .st-neu[hidden] + .st-zuletzt, .st-inhalt > .st-neu:has(+ .st-zuletzt[hidden]) { grid-column: 1 / -1; }
-    #startseite .st-fuss { grid-row: 4; align-self: end; margin-top: 0; }
+    #startseite .st-fuss { grid-row: 5; align-self: end; margin-top: 0; }
     /* Schnellzugriff (11 Module) ohne Lücke: zwei Reihen 6 + 5, beide bis zum rechten Rand – Raster mit 30 Spuren, die
-       ersten sechs Module über je 5, die übrigen fünf über je 6 Spuren. Ab 1464 px Fensterbreite (Abschnitt 88,5rem =
-       11 × 7,5rem + 10 Lücken à .6rem; das Hauptmenü hat keine Seitenleiste, Abschnitt = Fenster − 2 × 24 px) alle 11 in
-       einer Reihe. Bewusst Fensterbreite statt Container-Abfrage: WebKit malte das Raster bei @container teils noch mit
+       ersten sechs Module über je 5, die übrigen fünf über je 6 Spuren. Ab 1464 px Fensterbreite (Abschnitt 83rem =
+       11 × 7rem + 10 Lücken à .6rem; Abschnitt = Fenster − Hauptnavigation 88 px − 2 × 24 px) alle 11 in einer Reihe. Bewusst Fensterbreite statt Container-Abfrage: WebKit malte das Raster bei @container teils noch mit
        der alten Spaltenzahl. Der Handschuh-Modus vergrößert die Schrift auf dem Hauptmenü nicht (oberflaeche.js). */
     .st-module { grid-template-columns: repeat(30, minmax(0, 1fr)); }
     .st-module > .st-modul { grid-column: span 5; }
@@ -128,50 +108,33 @@
       :root #einsatz > .ez-rechts { grid-column: 4; grid-row: 2 / span 2; }
     }
 
-    /* ---------------------------------------------------------- Stoff-Übersicht (Aufgabe 4)
-       Ab 1320 px Raster mit festen Gruppen statt Mehrspaltensatz (columns): Das Panel „Absperren · Wind“ ist in einer
-       schmalen Spalte sehr hoch und steht im Markup an zweiter Stelle – im Mehrspaltensatz endete die erste Spalte deshalb
-       entweder nach der Kennzeichnung (fast leer) oder erst nach „Absperren“, und die letzte blieb kurz. Jetzt:
-         Spalte 1: Kennzeichnung, darunter Kennwerte · Spalte 2: Absperren · Wind · Spalte 3: alles Weitere
-       (AEGL, Löschmittel, H-Sätze, Gefahrgut, Bestandteile, Quelle – Hülle .ez-ue-weitere); Hinweise (offline, Anmerkung)
-       über die volle Breite oben. Auch auf dem Monitor drei Spalten (je rund 36rem): eine vierte müsste „Weitere“ im
-       Mehrspaltensatz teilen, und den gleicht WebKit mit ungeteilten Panels nicht aus (Panel-Reste in der Nachbarspalte).
-       Zeilen: Hinweise · Kennzeichnung · 1fr – „Absperren“ und „Weitere“ reichen über die beiden unteren; ist eine davon
-       höher als Kennzeichnung und Kennwerte zusammen, wächst nur die letzte (flexible) Zeile, unter der Kennzeichnung
-       bleibt keine Lücke.
-       1100–1319 px (iPad quer): drei Spalten wären schmaler als 24rem – dort bleibt der zweispaltige Satz aus aussehen.js
-       (Hüllen ohne Box, Reihenfolge wie auf dem Tablet).
-       AEGL steht ab 1100 px als eigenes Panel nach den Kennwerten; die Tabelle in den Kennwerten entfällt (Handy und Tablet
-       unverändert). */
+    /* ---------------------------------------------------------- Stoff-Übersicht
+       Ab 1320 px Raster mit festen Gruppen: Spalte 1 Kurzlage · Spalte 2 Kennwerte · Spalte 3 alles Weitere (Hülle .ez-ue-weitere);
+       Hinweise (offline, Anmerkung) über die volle Breite oben. 1100–1319 px (iPad quer): Kurzlage und Kennwerte über die volle Breite
+       mit je zwei bzw. vier Spalten im Panel, „Weitere“ in zwei Spalten (wie ab 744 px, einsatz.js). */
     @media screen and (min-width: 1320px) {
       :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht { display: grid !important; columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: auto auto 1fr; column-gap: 1rem; row-gap: 0; align-items: start; }
+        grid-template-rows: auto 1fr; column-gap: 1rem; row-gap: 0; align-items: start; }
       :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > * { min-width: 0; }
       :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-hinweise { display: block; grid-column: 1 / -1; grid-row: 1; }
-      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-kennz-karte { grid-column: 1; grid-row: 2; }
-      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-kw-karte { grid-column: 1; grid-row: 3; }
-      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > #lg-karte { grid-column: 2; grid-row: 2 / span 2; }
-      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere { display: block; grid-column: 3; grid-row: 2 / span 2; }
+      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .kl { grid-column: 1; grid-row: 2; }
+      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-kw-karte { grid-column: 2; grid-row: 2; }
+      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere { display: block; grid-column: 3; grid-row: 2; }
       :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) { display: block; }
     }
     /* Sehr breit (ab 2472 px wären drei Spalten breiter als 48rem): eine vierte Spalte statt gestreckter – „Weitere“ teilt sich
-       in AEGL + Löschmittel (Spalte 3) und H-Sätze, Gefahrgut, Bestandteile, Quelle (Spalte 4). Spalten höchstens 48rem;
+       in Löschen + AEGL (Spalte 3) und H-Sätze, Gefahrgut, Bestandteile, Quelle (Spalte 4). Spalten höchstens 48rem;
        wäre auch das zu wenig (ab rund 3260 px), steht das Raster mittig. */
     @media screen and (min-width: 2472px) {
       :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht { grid-template-columns: repeat(4, minmax(0, 48rem)); justify-content: center; }
       :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere { display: contents; }
-      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > .ez-ue-a { grid-column: 3; grid-row: 2 / span 2; min-width: 0; }
-      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > .ez-ue-b { grid-column: 4; grid-row: 2 / span 2; min-width: 0; }
+      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > .ez-ue-a { grid-column: 3; grid-row: 2; min-width: 0; }
+      :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > .ez-ue-b { grid-column: 4; grid-row: 2; min-width: 0; }
     }
-    /* Kennwerte in einer Spalte von 27–36rem: drei statt vier Werte je Zeile (Bezeichnungen wie „Aggregatzustand“ ungetrennt) */
-    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht .ez-kw { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    /* Handschuh (größere Schrift): zwei Werte je Zeile – bei drei brachen Bezeichnungen mitten im Wort („Aggregatzustan|d“) */
-    :root.gross :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht .ez-kw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht .ez-aegl-karte { display: block; }
-    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht .ez-kw > .ez-aegl { display: none; }
-    /* im eigenen Panel steht die Bezeichnung schon als Panel-Kopf – die kleine Zeile darüber entfällt (Einheit und Stand bleiben) */
-    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht .ez-aegl-karte .kopfzeile > span { display: none; }
-    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht .ez-aegl-karte .kopfzeile { justify-content: flex-end; }
+    /* Kennwerte-Gruppen nebeneinander, soweit Platz ist; in der Gruppe ein Wert je Zeile */
+    :is(#stoffansicht, #sdbansicht) .ez-kw-gruppen { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+    :is(#stoffansicht, #sdbansicht) .ez-kw-gruppe .ez-kw { grid-template-columns: minmax(0, 1fr); }
+    :is(#stoffansicht, #sdbansicht) .ez-kw-gruppe .ez-kw > .gross { grid-column: auto; }
 
     /* ---------------------------------------------------------- Stoff-Unterseiten (Aufgabe 5)
        Inhalt der Unterseite: .ez-stoff-inhalt:not(.uebersicht), unterschieden am Inhalt (:has – die Übersicht enthält mit
@@ -189,7 +152,7 @@
     :is(#stoffansicht, #sdbansicht) :is(.ez-psa-fluss > *, .ez-db > h3, .ez-db > details:not([open]), #ez-best > .ez-geraete > li) {
       display: inline-block; width: 100%; box-sizing: border-box; vertical-align: top; }
     /* PSA: Abschnitte im Spaltenfluss (iPad quer zwei, Laptop drei, Monitor vier Spalten), spaltenweise von oben nach unten,
-       Panels ungeteilt. „Auf einen Blick“ und Quelle stehen außerhalb der Hülle .ez-psa-fluss (einsatz.js, unter 1100 px ohne
+       Panels ungeteilt. „Ausrüstung“ und Quelle stehen außerhalb der Hülle .ez-psa-fluss (einsatz.js, unter 1100 px ohne
        eigene Box) und damit über die volle Breite. */
     /* Abstände der Panels im PSA-Fluss: siehe „Schattenausgleich im Spaltenfluss“ (Aufgabe 7, Korrekturrunde 1) */
     /* Beständigkeit: Kopf und Filter über die volle Breite, die Geräte darunter in Spalten: zwei, ab 1360 px drei; ab 2472 px
@@ -234,7 +197,7 @@
       :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:not(.uebersicht):has(> #ez-eh > div.ez-eh:nth-of-type(4)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
       :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:not(.uebersicht):has(> #ez-eh > .ez-leer) { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
     }
-    /* Absperren: oben Wind und Messen nebeneinander (je höchstens 48rem, gleich hoch), darunter das Panel „Absperren“ über die
+    /* Absperren: oben Wind (höchstens 48rem), darunter das Panel „Absperren“ über die
        volle Breite (Karten dürfen breiter als 48rem sein). Ab 1360 px steht im Panel links die Karte mit ihrer Bedienung, rechts
        Abstände und Texte (höchstens 48rem bzw. die halbe Breite, Hüllen .lg-abs-karte/.lg-abs-text aus lage.js); die Karte
        wächst nach unten mit, bis beide Seiten gleich lang sind (höchstens bis zur Höhe von „Karte groß“). Darunter (iPad quer)
@@ -243,7 +206,10 @@
       grid-template-columns: repeat(2, minmax(0, 48rem)) minmax(0, 1fr); gap: .8rem 1rem; align-items: stretch; }
     :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > * { grid-column: 1 / -1; min-width: 0; }
     :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > section:has([data-lg-wind]) { grid-column: 1; grid-row: 1; }
-    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > #lg-messen { grid-column: 2; grid-row: 1; }
+    /* Messen: Röhrchen und Skala nebeneinander, die Tabelle darunter */
+    :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:has(> .ez-skala-karte) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 48rem)); gap: .8rem 1rem; align-items: start; }
+    #stoffansicht > .ez-stoff-inhalt:has(> .ez-skala-karte) { grid-template-rows: auto 1fr; } #stoffansicht > .ez-stoff-inhalt > .ez-skala-karte { grid-row: span 2; }
+    :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:has(> .ez-skala-karte) > :is(.sdb-auswertung, .sdb-zeile, .ez-quelle) { grid-column: 1 / -1; }
     @media screen and (min-width: 1360px) {
       :is(#stoffansicht, #sdbansicht, #lagekarteansicht) .ez-karte:has(> .lg-abs-karte) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(48rem, 50%));
         grid-template-rows: auto 1fr; column-gap: 1.2rem; align-items: stretch; }
@@ -265,34 +231,28 @@
            (subgrid, also genau über den Spalten darunter), die Knopfzeile in der dritten (bzw. dritten und vierten) Spalte;
            alles andere rückt um eine Zeile nach unten. So ist das Band bündig mit dem Raster, auch wenn es ab 2472 px mittig
            steht.
-         - Absperren: Band in den ersten beiden Zeilen, Wind und Messen darunter (sonst stünde das Band unter dem Raster).
-       Übersicht unter 1320 px (iPad quer) zweispaltig wie die Stoffseite ab 744 px (die Regel in aussehen.js gilt nur für
-       #stoffansicht), Abstände der Flächen wie dort. */
+         - Absperren: Band in den ersten beiden Zeilen, Wind darunter (sonst stünde das Band unter dem Raster).
+       Abstände der Flächen wie auf der Stoffseite. */
     #sdbansicht > .ez-stoff-inhalt.uebersicht > *, #sdbansicht > .ez-stoff-inhalt.uebersicht > :is(.ez-ue-hinweise, .ez-ue-weitere) > *,
     #sdbansicht > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) > * { break-inside: avoid; margin: 0 0 .8rem; }
-    @media screen and (max-width: 1319.98px) {
-      :root #sdbansicht > .ez-stoff-inhalt.uebersicht { display: block !important; columns: 2; column-gap: 1rem; }
-    }
     @media screen and (min-width: 1320px) {
-      :root #sdbansicht > .ez-stoff-inhalt.uebersicht { grid-template-rows: auto auto auto 1fr; }
+      :root #sdbansicht > .ez-stoff-inhalt.uebersicht { grid-template-rows: auto auto 1fr; }
       #sdbansicht > .ez-stoff-inhalt.uebersicht > .sdb-auswertung { grid-column: 1 / 3; grid-row: 1; grid-template-columns: subgrid; column-gap: 1rem; }
       #sdbansicht > .ez-stoff-inhalt.uebersicht > .sdb-zeile { grid-column: 3 / -1; grid-row: 1; align-self: start; align-content: flex-start; }
       #sdbansicht > .ez-stoff-inhalt.uebersicht > .ez-ue-hinweise { grid-row: 2; }
-      #sdbansicht > .ez-stoff-inhalt.uebersicht > .ez-kennz-karte { grid-row: 3; }
-      #sdbansicht > .ez-stoff-inhalt.uebersicht > .ez-kw-karte { grid-row: 4; }
-      #sdbansicht > .ez-stoff-inhalt.uebersicht > :is(#lg-karte, .ez-ue-weitere) { grid-row: 3 / span 2; }
+      #sdbansicht > .ez-stoff-inhalt.uebersicht > :is(.kl, .ez-kw-karte, .ez-ue-weitere) { grid-row: 3; }
     }
     /* ab 2472 px: Ein Datenblatt hat in der Regel keine AEGL-Werte – die vierte Spalte der Stoffseite (AEGL + Löschmittel |
        Übriges) bliebe dann halb leer. Ohne AEGL daher drei Spalten (je höchstens 48rem, mittig), „Weitere“ zusammen. */
     @media screen and (min-width: 2472px) {
-      #sdbansicht > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) { grid-row: 3 / span 2; }
+      #sdbansicht > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) { grid-row: 3; }
       :root #sdbansicht > .ez-stoff-inhalt.uebersicht:not(:has(.ez-aegl-karte)) { grid-template-columns: repeat(3, minmax(0, 48rem)); }
-      #sdbansicht > .ez-stoff-inhalt.uebersicht:not(:has(.ez-aegl-karte)) > .ez-ue-weitere { display: block; grid-column: 3; grid-row: 3 / span 2; }
+      #sdbansicht > .ez-stoff-inhalt.uebersicht:not(:has(.ez-aegl-karte)) > .ez-ue-weitere { display: block; grid-column: 3; grid-row: 3; }
       #sdbansicht > .ez-stoff-inhalt.uebersicht:not(:has(.ez-aegl-karte)) > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) { display: block; }
     }
     #sdbansicht > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > .sdb-auswertung { grid-row: 1; }
     #sdbansicht > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > .sdb-zeile { grid-row: 2; }
-    #sdbansicht > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > :is(section:has([data-lg-wind]), #lg-messen) { grid-row: 3; }
+    #sdbansicht > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > section:has([data-lg-wind]) { grid-row: 3; }
 
     /* ---------------------------------------------------------- Unterlagen (Ordner) und Beständigkeitslisten (Aufgabe 6)
        Ordner: Dateien (und Unterordner) als Raster, Spalten mindestens 20rem (also stets unter 48rem), so viele wie
@@ -378,7 +338,7 @@
          - Bekannter Stoff ohne Auswahl: die Stoffliste im Spaltenfluss
          - Bekannter Stoff: Panels untereinander über die volle Breite – „Stoff“ und „Anzeige mit weiterer Messtechnik“ mit
            ihren Werten als Raster (je Wert eine Zelle, wie bisher), „Messen“ mit der Röhrchenkarte in zwei festen Spalten
-           (Kopf, Zeichnung, Umschlag, Hubzahl | Zähler, Querempfindlichkeit, Ergebnis, Bewertung); Hinweise höchstens 48rem lang
+           (Kopf, Zeichnung, Umschlag, Hubzahl | Querempfindlichkeit, Ergebnis, Bewertung); Hinweise höchstens 48rem lang
          - Anleitung einer Probe: Hinweis, „Material“ und „Durchführung“ über die volle Breite mit Material bzw. Schritten im
            Spaltenfluss (Spalten ab 22rem, bis zu drei), darunter „Probe erfassen“ und „Hintergrund“ nebeneinander
          - Lagekarte: wie „Absperren“ der Stoffseite – „Wind“ oben, „Absperren“ darunter über die volle Breite
@@ -483,17 +443,12 @@
     :root #dokuansicht > .ez-kopf { grid-column: 1 / -1; margin-left: calc(1rem - var(--rand-l)); margin-right: calc(1rem - var(--rand-r)); }
     #dokuansicht > :not(.ez-kopf) { grid-column: 2 / 4; min-width: 0; }
     /* ohne laufenden Einsatz: Einsatz beginnen | Frühere Berichte */
-    #dokuansicht > section:has(#eb-beginnen) { grid-column: 2; }
+    #dokuansicht > section:has(#eb-stichwort):not(#eb-daten) { grid-column: 2; }
     #dokuansicht > section:has(#eb-alte) { grid-column: 3; }
-    /* laufender Einsatz – Zeilen: Kopf · Einsatz · (Rest von Messwerte) · Stoffe · 1fr. „Messwerte“ reicht über die zweite und dritte
-       Zeile: Die zweite ist so hoch wie „Einsatz“, nur die dritte wächst, wenn „Messwerte“ höher ist – das Tagebuch beginnt direkt
-       unter „Einsatz“, „Stoffe“ direkt unter „Messwerte“. Das Tagebuch reicht bis in die letzte (flexible) Zeile. */
-    :root #dokuansicht:has(#eb-tb) { grid-template-rows: auto auto auto auto 1fr; }
-    #dokuansicht:has(#eb-tb) > section:has(#eb-wind) { grid-column: 2; grid-row: 2; }
-    #dokuansicht:has(#eb-tb) > section:has(#eb-tb) { grid-column: 2; grid-row: 3 / 6; }
-    #dokuansicht:has(#eb-tb) > section:has(#eb-mess) { grid-column: 3; grid-row: 2 / 4; }
-    #dokuansicht:has(#eb-tb) > section:has(#eb-stoffe) { grid-column: 3; grid-row: 4; }
-    #dokuansicht:has(#eb-tb) > section:has(#eb-ende) { grid-column: 3; grid-row: 5; }
+    /* laufender Einsatz: links die Eingabe mit Einsatzdaten, rechts der Verlauf (T1) */
+    :root #dokuansicht:has(#eb-tb) { grid-template-rows: auto auto auto auto auto auto 1fr; }
+    #dokuansicht:has(#eb-tb) > :is(#eb-eingabe, #eb-daten, #eb-mess-karte, #eb-stoff-karte, #eb-ende-karte) { grid-column: 2; }
+    #dokuansicht:has(#eb-tb) > #eb-verlauf { grid-column: 3; grid-row: 2 / 8; }
     /* Einsatzbericht: das Papier in A4-Breite (210 mm), mittig (margin: auto aus einsatz.js), die Knöpfe gleich breit darüber */
     #berichtansicht > :is(.eb-papier, div:has(> #eb-drucken)) { width: min(100%, 210mm); }
 

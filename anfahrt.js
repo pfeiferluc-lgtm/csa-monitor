@@ -230,8 +230,8 @@
   .af-ueber { position: absolute; z-index: 5; }
   .af-leiste { top: .5rem; left: calc(.5rem + var(--sicher-links, 0px)); right: calc(4.4rem + var(--sicher-rechts, 0px)); display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: 2px; }
   .af-leiste::-webkit-scrollbar { display: none; }
-  .af-chip { flex: none; position: relative; display: inline-flex; align-items: center; gap: .35rem; min-height: 42px; padding: .35rem .75rem; border-radius: 999px; border: 1px solid var(--rand);
-    background: var(--surface); color: var(--ink); font: inherit; font-size: max(13px, .84rem); font-weight: 650; box-shadow: 0 2px 10px rgba(0, 0, 0, .28); cursor: pointer; }
+  .af-chip { flex: none; position: relative; display: inline-flex; align-items: center; gap: .35rem; min-height: 42px; padding: .35rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
+    background: var(--surface); color: var(--ink); font: inherit; font-size: var(--schrift-s); font-weight: 650; box-shadow: 0 2px 10px rgba(0, 0, 0, .28); cursor: pointer; }
   .af-chip svg { width: 1.05rem; height: 1.05rem; flex: none; }
   .af-chip[aria-pressed="true"] { background: var(--akzent-voll); border-color: var(--akzent-voll); color: #fff; }
   .af-chip .kurz { display: none; }
@@ -241,57 +241,57 @@
   /* Werkzeuge: eine Spalte; reicht die Höhe nicht (Handy quer), bricht sie nach links in eine zweite Spalte um */
   .af-werkzeuge { top: .5rem; right: calc(.5rem + var(--sicher-rechts, 0px)); display: flex; flex-direction: column; flex-wrap: wrap-reverse; align-content: flex-start; gap: .35rem;
     max-height: calc(100% - var(--af-unten-h, 4rem) - 1.5rem - var(--sicher-unten, 0px)); }
-  .af-werkzeuge > * { box-sizing: border-box; width: 3.4rem; min-height: 3rem; border-radius: .7rem; border: 1px solid var(--rand); background: var(--surface); color: var(--ink);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; font: inherit; font-size: 12px; font-weight: 650; line-height: 1.1;
+  .af-werkzeuge > * { box-sizing: border-box; width: 3.4rem; min-height: 3rem; border-radius: var(--radius-l); border: 1px solid var(--rand); background: var(--surface); color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; font: inherit; font-size: var(--schrift-xs); font-weight: 650; line-height: 1.1;
     text-decoration: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .28); cursor: pointer; padding: .25rem 0; }
   .af-werkzeuge svg { width: 1.25rem; height: 1.25rem; }
-  .af-werkzeuge .zoom { font-size: 1.45rem; font-weight: 500; min-height: 2.7rem; }
+  .af-werkzeuge .zoom { font-size: var(--schrift-xl); font-weight: 500; min-height: 2.7rem; }
   .af-werkzeuge .af-ebene-an { background: var(--akzent-voll); border-color: var(--akzent-voll); color: #fff; }
   .af-fenster { top: 3.7rem; left: calc(.5rem + var(--sicher-links, 0px)); width: min(26rem, calc(100% - 5.1rem - var(--sicher-links, 0px) - var(--sicher-rechts, 0px)));
     bottom: calc(var(--af-unten-h, 4rem) + 1rem + var(--sicher-unten, 0px)); overflow: hidden; pointer-events: none; display: flex; flex-direction: column; gap: .5rem; }
   /* Fenster teilen sich die Höhe der Spalte und scrollen jeweils in sich (Kopf mit × bleibt stehen); die Spalte selbst scrollt nicht –
      sie lässt Berührungen zur Karte durch und ließe sich auf dem Gerät nicht wischen */
   .af-panel { pointer-events: auto; display: flex; flex-direction: column; flex: none; min-height: 0; max-height: 100%; overflow: hidden; box-sizing: border-box;
-    background: var(--surface); border: 1px solid var(--rand); border-radius: .9rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .32); }
+    background: var(--surface); border: 1px solid var(--rand); border-radius: var(--radius-l); box-shadow: 0 6px 22px rgba(0, 0, 0, .32); }
   .af-panel[hidden] { display: none; }
   .af-panel-kopf { flex: none; display: flex; align-items: center; gap: .5rem; padding: .35rem .4rem .35rem .85rem; border-bottom: 1px solid var(--line); }
-  #anfahrtansicht .af-panel-kopf h2 { margin: 0; flex: 1; font-size: 1.05rem; font-weight: 650; color: var(--ink); text-transform: none; letter-spacing: 0; }
-  .af-panel-kopf h2 small { font-weight: 500; color: var(--muted); font-size: max(13px, .8rem); }
-  .af-panel-kopf button { flex: none; width: 44px; height: 44px; border: 0; border-radius: .55rem; background: transparent; color: var(--ink2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #anfahrtansicht .af-panel-kopf h2 { margin: 0; flex: 1; font-size: var(--schrift-m); font-weight: 650; color: var(--ink); text-transform: none; letter-spacing: 0; }
+  .af-panel-kopf h2 small { font-weight: 500; color: var(--muted); font-size: var(--schrift-xs); }
+  .af-panel-kopf button { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--ink2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .af-panel-kopf button svg { width: 1.2rem; height: 1.2rem; }
   .af-panel-inhalt { padding: .75rem .85rem .85rem; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .af-unten { left: calc(.5rem + var(--sicher-links, 0px)); right: calc(.5rem + var(--sicher-rechts, 0px)); bottom: calc(.5rem + var(--sicher-unten, 0px)); z-index: 6;
-    background: var(--surface); border: 1px solid var(--rand); border-radius: .9rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .35); padding: .6rem .7rem;
+    background: var(--surface); border: 1px solid var(--rand); border-radius: var(--radius-l); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); padding: .6rem .7rem;
     display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem; }
   @media (min-width: 760px) { .af-unten { right: auto; width: min(26rem, calc(100% - 5.1rem)); box-sizing: border-box; } }
   /* niedrige Bildschirme (Handy quer): untere Leiste einzeilig und breiter – Text links, Knöpfe rechts –, damit Fenster Platz haben */
   @media (max-height: 500px) and (min-width: 600px) {
     .af-unten { width: min(44rem, calc(100% - 9rem - var(--sicher-links, 0px) - var(--sicher-rechts, 0px))); flex-wrap: nowrap; padding: .4rem .55rem; gap: .6rem; }
     .af-unten-zeile { flex: 1 1 auto; } .af-unten-zeile > svg { width: 2rem; height: 2rem; }
-    .af-unten-text b { font-size: 1rem; } .af-unten-text small { font-size: 13px; }
+    .af-unten-text b { font-size: var(--schrift-m); } .af-unten-text small { font-size: 13px; }
     .af-unten-knoepfe { flex: 0 0 auto; } .af-unten-knoepfe .knopf { min-height: 2.75rem !important; padding: .3rem .8rem; } }
   .af-unten-zeile { display: flex; align-items: center; gap: .6rem; flex: 1 1 14rem; min-width: 0; }
   .af-unten-zeile > svg { width: 2.5rem; height: 2.5rem; flex: none; }
   .af-unten-zeile > svg.af-unten-ort { color: var(--crit); width: 1.8rem; height: 1.8rem; }
   .af-unten-text { min-width: 0; }
-  .af-unten-text b { display: block; font-size: 1.12rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .af-unten-text small { display: block; color: var(--ink2); font-size: max(13px, .82rem); line-height: 1.3; margin-top: .1rem; }
+  .af-unten-text b { display: block; font-size: var(--schrift-l); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .af-unten-text small { display: block; color: var(--ink2); font-size: var(--schrift-s); line-height: 1.3; margin-top: .1rem; }
   .af-unten-knoepfe { display: flex; gap: .45rem; flex: 1 1 11rem; }
   .af-unten-knoepfe .knopf { flex: 1; min-height: 3rem !important; font-weight: 700; }
   .af-unten-knoepfe .knopf svg { width: 1.1rem; height: 1.1rem; }
   .af-suche { display: flex; gap: .45rem; }
-  .af-suche input, .af-stoff input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: .65rem .75rem; border-radius: .55rem; border: 1px solid var(--rand);
+  .af-suche input, .af-stoff input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: .65rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
     background: var(--surface2); color: var(--ink); box-sizing: border-box; width: 100%; }
   .af-suche button { flex: none; }
   .af-knoepfe { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .55rem; }
-  .af-knoepfe .knopf { font-size: .88rem; }
+  .af-knoepfe .knopf { font-size: var(--schrift-s); }
   .af-treffer { list-style: none; margin: .55rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
   .af-treffer button { width: 100%; text-align: left; font: inherit; display: flex; flex-direction: column; gap: .1rem; padding: .6rem .75rem; min-height: 44px;
-    border-radius: .55rem; border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
+    border-radius: var(--radius-m); border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
   .af-treffer button { flex-direction: row; align-items: center; gap: .6rem; }
   .af-treffer-text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
-  .af-treffer button b { font-weight: 600; overflow-wrap: anywhere; } .af-treffer button small { color: var(--muted); font-size: max(13px, .8125rem); }
-  .af-nr { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--akzent-voll); color: #fff; font-weight: 700; font-size: .85rem; display: flex; align-items: center; justify-content: center; }
+  .af-treffer button b { font-weight: 600; overflow-wrap: anywhere; } .af-treffer button small { color: var(--muted); font-size: var(--schrift-s); }
+  .af-nr { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--akzent-voll); color: #fff; font-weight: 700; font-size: var(--schrift-s); display: flex; align-items: center; justify-content: center; }
   .af-km { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .gk-treffer { background: none; border: 0; }
   .gk-vorschlag { background: none; border: 0; } .gk-vorschlag svg { display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
@@ -300,45 +300,45 @@
     border: 2px solid #fff; font: 700 13px/1 system-ui, -apple-system, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
   .af-gewaehlt { display: flex; align-items: flex-start; gap: .6rem; }
   .af-gewaehlt > svg { width: 1.5rem; height: 1.5rem; color: var(--crit); flex: none; margin-top: .1rem; }
-  .af-gewaehlt b { font-size: 1.05rem; line-height: 1.3; display: block; }
-  .af-gewaehlt small { color: var(--muted); font-size: max(13px, .8125rem); }
+  .af-gewaehlt b { font-size: var(--schrift-m); line-height: 1.3; display: block; }
+  .af-gewaehlt small { color: var(--muted); font-size: var(--schrift-s); }
   .af-gewaehlt .knopf { margin-left: auto; flex: none; }
   .af-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
-  .af-chips button { font: inherit; font-size: .84rem; font-weight: 600; padding: .4rem .7rem; min-height: 40px; border-radius: .55rem; border: 1px solid var(--rand);
+  .af-chips button { font: inherit; font-size: var(--schrift-s); font-weight: 600; padding: .4rem .7rem; min-height: 40px; border-radius: var(--radius-m); border: 1px solid var(--rand);
     background: var(--surface2); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
   .af-kern { display: flex; align-items: center; gap: .9rem; }
   .af-pfeil { width: 4.4rem; height: 4.4rem; flex: none; color: var(--good); }
-  .af-kern b.af-gross { font-size: 1.45rem; line-height: 1.15; display: block; }
-  .af-kern span { color: var(--ink2); font-size: .92rem; line-height: 1.35; display: block; margin-top: .15rem; }
+  .af-kern b.af-gross { font-size: var(--schrift-xl); line-height: 1.15; display: block; }
+  .af-kern span { color: var(--ink2); font-size: var(--schrift-s); line-height: 1.35; display: block; margin-top: .15rem; }
   .af-werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .55rem; margin-top: .8rem; }
-  .af-wert { background: var(--surface2); border-radius: .7rem; padding: .6rem .7rem; border-left: 4px solid var(--c, var(--akzent)); }
-  .af-wert b { display: block; font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .af-wert span { font-size: max(13px, .8rem); color: var(--ink2); line-height: 1.3; display: block; margin-top: .15rem; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
-  .af-pruefung { display: flex; gap: .55rem; align-items: flex-start; margin-top: .8rem; padding: .65rem .75rem; border-radius: .6rem; background: var(--surface2); line-height: 1.4; font-size: .92rem; }
+  .af-wert { background: var(--surface2); border-radius: var(--radius-l); padding: .6rem .7rem; }
+  .af-wert b { display: block; font-size: var(--schrift-xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .af-wert span { font-size: var(--schrift-xs); color: var(--ink2); line-height: 1.3; display: block; margin-top: .15rem; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  .af-pruefung { display: flex; gap: .55rem; align-items: flex-start; margin-top: .8rem; padding: .65rem .75rem; border-radius: var(--radius-l); background: var(--surface2); line-height: 1.4; font-size: var(--schrift-s); }
   .af-pruefung > svg { width: 1.3rem; height: 1.3rem; flex: none; margin-top: .05rem; }
   .af-pruefung.gut { background: var(--good-t); } .af-pruefung.gut > svg { color: var(--good); }
   .af-pruefung.seitlich { background: var(--warn-t); } .af-pruefung.seitlich > svg { color: var(--warn); }
   .af-pruefung.gegen { background: var(--crit-t); } .af-pruefung.gegen > svg { color: var(--crit); }
   .af-navi { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: .85rem; }
-  .af-navi .knopf { flex: 1 1 9rem; min-height: 3rem !important; font-size: 1rem !important; font-weight: 700; }
+  .af-navi .knopf { flex: 1 1 9rem; min-height: 3rem !important; font-size: var(--schrift-m) !important; font-weight: 700; }
   .af-navi .knopf svg { width: 1.15rem; height: 1.15rem; }
-  .af-navi .knopf.zweit { flex: 1 1 100%; min-height: 2.6rem !important; font-size: .9rem !important; font-weight: 600; }
-  .af-navi .af-start { flex: 1 1 100%; min-height: 3.4rem !important; font-size: 1.12rem !important; }
+  .af-navi .knopf.zweit { flex: 1 1 100%; min-height: 2.6rem !important; font-size: var(--schrift-s) !important; font-weight: 600; }
+  .af-navi .af-start { flex: 1 1 100%; min-height: 3.4rem !important; font-size: var(--schrift-l) !important; }
   .af-navi-extern { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .6rem; }
-  .af-navi-extern > span { font-size: max(13px, .84rem); color: var(--muted); flex: 0 0 auto; }
-  .af-navi-extern .knopf { flex: 1 1 8rem; font-size: .9rem; }
+  .af-navi-extern > span { font-size: var(--schrift-s); color: var(--muted); flex: 0 0 auto; }
+  .af-navi-extern .knopf { flex: 1 1 8rem; font-size: var(--schrift-s); }
   .af-navi-extern .knopf.zweit { flex: 1 1 100%; }
   .af-navi-extern .knopf svg { width: 1.05rem; height: 1.05rem; }
-  .af-wind-zeile { margin-top: .75rem; font-size: max(13px, .84rem); color: var(--ink2); line-height: 1.4; }
+  .af-wind-zeile { margin-top: .75rem; font-size: var(--schrift-s); color: var(--ink2); line-height: 1.4; }
   .af-kompass { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; margin-top: .45rem; }
-  .af-kompass button { font: inherit; font-weight: 700; padding: .55rem 0; min-height: 44px; border-radius: .55rem; border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
+  .af-kompass button { font: inherit; font-weight: 700; padding: .55rem 0; min-height: 44px; border-radius: var(--radius-m); border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
   .af-kompass button.an { background: var(--akzent-voll); color: #fff; border-color: var(--akzent-voll); }
   .af-seg { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; margin-top: .6rem; }
-  .af-seg button { font: inherit; font-size: .86rem; font-weight: 600; padding: .5rem .4rem; min-height: 44px; border-radius: .55rem; border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
+  .af-seg button { font: inherit; font-size: var(--schrift-s); font-weight: 600; padding: .5rem .4rem; min-height: 44px; border-radius: var(--radius-m); border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
   .af-seg button[aria-pressed="true"], .af-seg button[aria-checked="true"] { background: var(--akzent-voll); border-color: var(--akzent-voll); color: #fff; }
   .af-merk li { margin-bottom: .35rem; line-height: 1.4; }
   #af-merk .af-merk-details { border-top: 0; margin-top: 0; padding-top: 0; }
-  .af-quelle { font-size: max(13px, .78rem); color: var(--muted); margin-top: .5rem; line-height: 1.4; }
+  .af-quelle { font-size: var(--schrift-xs); color: var(--muted); margin-top: .5rem; line-height: 1.4; }
   `;
   document.head.appendChild(stil);
 
@@ -438,7 +438,7 @@
         <section class="af-panel" data-panel="hinweise" id="af-merk">${kopf('hinweise', 'Hinweise')}<div class="af-panel-inhalt">
           <div class="lg-legende" style="margin-top:0"><span><i style="--c:#e5484d"></i>Gefahrenbereich (Absperrgrenze)</span><span><i style="--c:#26a95b"></i>Absperrbereich</span><span><i style="--c:#1f9d55"></i>Anfahrt gegen den Wind</span><span><i style="--c:#8e4ec6"></i>Bereich in Windrichtung</span><span><i style="--c:#2f6fe0"></i>Route der Navigation</span><span><i style="--c:#1f9d55"></i>bessere Route (gestrichelt)</span><span><i style="--c:#7b8794"></i>andere Route (gestrichelt)</span><span><i style="--c:#4c8df0"></i>mein Standort</span></div>
           <div class="lg-klein" style="margin:.5rem 0 .6rem">Einsatzstelle setzen oder verschieben: auf die Karte tippen. Kartenart rechts oben (Straße bzw. Hybrid mit Luftbild).</div>
-          <b style="font-size:.95rem">Merkpunkte zur Anfahrt</b>
+          <b style="font-size:var(--schrift-m)">Merkpunkte zur Anfahrt</b>
           <ul class="af-merk lg-klein" style="padding-left:1.05rem;margin:.35rem 0 0">${MERK.map(([t, x, q]) => `<li><b>${esc(t)}:</b> ${esc(x)} <i>(${esc(q)})</i></li>`).join('')}</ul></div></section>
       </div>
       <div class="af-ueber af-unten" data-af-unten aria-live="polite"></div>
@@ -660,7 +660,7 @@
     const s = z.stoff;
     const seg = `<div class="af-seg" role="radiogroup" aria-label="Lage"><button type="button" role="radio" data-af-brand="0" aria-checked="${!z.brand}">Austritt / unklar</button>
       <button type="button" role="radio" data-af-brand="1" aria-checked="${!!z.brand}">Brand oder Explosionsgefahr</button></div>` +
-      (s && (abstaende().klasse.k2 || abstaende().klasse.k3) ? `<div class="af-seg" style="grid-template-columns:1fr"><button type="button" data-af-tank aria-pressed="${!!z.tank}" aria-checked="${!!z.tank}">${z.tank ? '✓ ' : ''}Tank-, Kesselwagen oder Industrietank</button></div>` : '');
+      (s && (abstaende().klasse.k2 || abstaende().klasse.k3) ? `<div class="af-seg" style="grid-template-columns:1fr"><button type="button" data-af-tank aria-pressed="${!!z.tank}" aria-checked="${!!z.tank}">Tank-, Kesselwagen oder Industrietank</button></div>` : '');
     if (s) {
       const e = GG.unEintraege(s.un)[0];
       ziel.innerHTML = `<div class="af-gewaehlt"><span style="flex:none">${E.miniTafel ? E.miniTafel({ un: s.un, kemler: s.kemler || (e && e.gefahrnummer) || '' }) : ''}</span>

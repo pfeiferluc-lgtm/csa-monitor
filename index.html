@@ -354,8 +354,8 @@ body:not([data-ansicht]) > * { visibility: hidden; }
   <div class="kennz" id="kennz"></div>
   <div class="rechts">
     <div class="uhr"><b id="uhrzeit" class="zahl"></b><span id="datum"></span></div>
-    <button class="knopf" id="modus" title="Hell / Dunkel">◐</button>
-    <button class="knopf" id="vollbild" title="Vollbild (F11 / ⌃⌘F)">⛶ Vollbild</button>
+    <button class="knopf" id="modus" title="Hell / Dunkel"></button>
+    <button class="knopf" id="vollbild" title="Vollbild (F11 / ⌃⌘F)"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.25em"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg> Vollbild</button>
   </div>
 </header>
 
@@ -399,7 +399,7 @@ body:not([data-ansicht]) > * { visibility: hidden; }
 
 <script>
 // let statt const: Das Programm CSA-Monitor setzt die Daten nach dem Einlesen der Excel-Datei neu (start.js)
-let DATEN = {"leute":[],"app":true,"quelle":"wird geladen …","erzeugt":"2026-12-01T08:28"};
+let DATEN = {"leute":[],"app":true,"quelle":"wird geladen …","erzeugt":"2026-12-01T17:47"};
 
 const KAT = {
   1: { label: 'überfällig', c: 'var(--crit)' },
@@ -443,27 +443,32 @@ $('pa').value = S.get('csa-pa', '6');
 // Alle Knöpfe ◐ laufen über GSZModus: Automatisch → Hell → Dunkel → Automatisch.
 window.GSZModus = (() => {
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
-  const ZEICHEN = { auto: '◐', hell: '☀', dunkel: '☾' };
-  const NAME = { auto: 'automatisch (wie das Gerät)', hell: 'hell', dunkel: 'dunkel' };
-  const NAECHST = { auto: 'hell', hell: 'dunkel', dunkel: 'auto' };
-  const stand = () => { const m = S.get('csa-modus', 'auto'); return m === 'hell' || m === 'dunkel' ? m : 'auto'; };
+  const ZEICHEN = { auto: '<svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.25em"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+    hell: '<svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.25em"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>',
+    dunkel: '<svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.25em"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>' };
+  ZEICHEN.sonne = ZEICHEN.hell;
+  const NAME = { auto: 'automatisch (wie das Gerät)', hell: 'hell', dunkel: 'dunkel', sonne: 'Sonne (höchster Kontrast)' };
+  const NAECHST = { auto: 'hell', hell: 'dunkel', dunkel: 'auto', sonne: 'auto' };
+  const stand = () => { const m = S.get('csa-modus', 'auto'); return ['hell', 'dunkel', 'sonne'].includes(m) ? m : 'auto'; };
   const istHell = () => document.documentElement.classList.contains('hell');
   function anwenden() {
-    const m = stand(), hell = m === 'hell' || (m === 'auto' && !!(mq && mq.matches));
+    const m = stand(), hell = m === 'hell' || m === 'sonne' || (m === 'auto' && !!(mq && mq.matches));
     const vorher = istHell();
     document.documentElement.classList.toggle('hell', hell);
+    document.documentElement.classList.toggle('sonne', m === 'sonne');
     for (const k of document.querySelectorAll('[data-modus-knopf]')) {
-      k.textContent = ZEICHEN[m];
+      k.innerHTML = ZEICHEN[m];
       k.title = `Darstellung: ${NAME[m]} – tippen für ${NAME[NAECHST[m]]}`;
       k.setAttribute('aria-label', k.title);
     }
     if (vorher !== hell) document.dispatchEvent(new Event('gsz-modus'));
   }
-  function wechseln() { S.set('csa-modus', NAECHST[stand()]); anwenden(); return stand(); }
+  function setzen(m) { S.set('csa-modus', m); anwenden(); }
+  function wechseln() { setzen(NAECHST[stand()]); return stand(); }
   function knopf(k) { if (k) { k.dataset.modusKnopf = '1'; anwenden(); } }
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', anwenden); else if (mq.addListener) mq.addListener(anwenden); }
   anwenden();
-  return { stand, wechseln, anwenden, knopf, NAME };
+  return { stand, setzen, wechseln, anwenden, knopf, NAME };
 })();
 
 // Qualifikationen hinter dem Namen (seit 2.16.0): ABC-B, ABC1, GF, ZF, VF aus „Personal aktiv“ (nur Anzeige für die
@@ -859,6 +864,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) zeic
 <script src="neuigkeiten.js"></script>
 <script src="oberflaeche.js"></script>
 <script src="gefahrgut-daten.js"></script>
+<script src="ericards-daten.js"></script>
 <script src="gefahrgut.js"></script>
 <script src="karte.js"></script>
 <script src="lage.js"></script>
@@ -867,11 +873,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) zeic
 <script src="messstrategie.js"></script>
 <script src="messstrategie-stoffe.js"></script>
 <script src="messen.js"></script>
+<script src="messwerte.js"></script>
 <script src="probenahme.js"></script>
 <script src="navigation.js"></script>
 <script src="anfahrt.js"></script>
 <script src="claude-direkt.js"></script>
 <script src="sdb-import.js"></script>
+<script src="fuehrung.js"></script>
+<script src="leitstand.js"></script>
 <script src="aussehen.js"></script>
 <script src="breit.js"></script>
 <script src="web-start.js"></script>

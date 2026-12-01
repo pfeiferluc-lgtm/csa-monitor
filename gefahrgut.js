@@ -6,10 +6,12 @@
 (function (wurzel, fabrik) {
   const daten = (typeof module === 'object' && module.exports) ? (() => { try { return require('./gefahrgut-daten'); } catch { return null; } })()
     : wurzel.GSZGefahrgutDaten;
-  const m = fabrik(daten || {});
+  const eri = (typeof module === 'object' && module.exports) ? (() => { try { return require('./ericards-daten'); } catch { return null; } })()
+    : wurzel.GSZEricardsDaten;
+  const m = fabrik(daten || {}, eri || { un: {}, karten: {}, saetze: [] });
   if (typeof module === 'object' && module.exports) module.exports = m;
   else wurzel.GSZGefahrgut = m;
-})(typeof self !== 'undefined' ? self : this, function (D) {
+})(typeof self !== 'undefined' ? self : this, function (D, E) {
   const K = D.kemler || { ziffern: {}, nummern: {}, x: '' };
 
   // ------------------------------------------------------------------ Gefahrnummer (Kemler-Zahl)
@@ -55,6 +57,17 @@
       if (pos >= 0) aus.push({ un, name, klasse: klasse || '', gefahrnummer: g || '', rang: (pos === 0 ? 0 : 1) * 1000 + n.length });
     }
     return aus.sort((a, b) => a.rang - b.rang).slice(0, max).map(({ rang, ...x }) => x);
+  }
+
+  // ------------------------------------------------------------------ ERI-Cards (Cefic, Stand ADR 2021), Wortlaut unverändert
+  // → [{ hin, nr, titel, teile: [{ ebene, kopf, punkte }], passt }]; „passt“ trägt die Karte zur Gefahrnummer, ohne bekannte
+  // Gefahrnummer die von Cefic dafür bestimmte (*), bei nur einer Karte diese
+  function eriCards(un, kemler) {
+    const l = E.un[unNorm(un)] || [], k = String(kemler || '').toUpperCase().replace(/\s/g, '');
+    const genau = l.filter(x => k && x[0] === k);
+    const gilt = genau.length ? genau : k && l.length > 1 ? [] : l.length === 1 ? l : l.filter(x => x[2]);
+    return l.map(x => ({ hin: x[0], nr: x[1], titel: E.karten[x[1]][0], passt: gilt.length === 1 && gilt[0] === x,
+      teile: E.karten[x[1]][1].map(([ebene, kopf, punkte]) => ({ ebene, kopf: E.saetze[kopf], punkte: punkte.map(i => E.saetze[i]) })) }));
   }
 
   // ------------------------------------------------------------------ ERG 2024: Leitfäden und Abstände
@@ -312,7 +325,7 @@
     return { ankunftGrad, abweichung, bewertung, imWindM: Math.round(imWindM), kritisch, durchGefahr, rest_m: Math.round(rest_m) };
   }
 
-  return { gefahrnummer, tafelPasst, unEintraege, unSuchen, erg, absperrung, windklasse, istNacht, fwdv500, rlp, regeln, GRUNDLAGEN, warntafelText,
+  return { gefahrnummer, tafelPasst, eriCards, unEintraege, unSuchen, erg, absperrung, windklasse, istNacht, fwdv500, rlp, regeln, GRUNDLAGEN, warntafelText,
     koordinatenLesen, abstandM, peilung, winkelDiff, anfahrtAbstaende, routePruefen,
     himmelsrichtung, ausbreitungsrichtung, beaufort, RICHTUNG_LANG, AUSBREITUNG, ausbreitung, olivenForm, windDreht,
     quellen: D.quellen || {}, hatDaten: () => !!(D.un || D.ergUn) };

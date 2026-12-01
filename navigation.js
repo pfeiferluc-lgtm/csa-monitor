@@ -165,46 +165,46 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
   /* Karte im sicheren Bereich (nicht unter Statusleiste, Aussparung und Home-Balken) */
   .nv-karte { position: absolute; top: var(--sicher-oben, 0px); bottom: var(--sicher-unten, 0px); left: var(--sicher-links, 0px); right: var(--sicher-rechts, 0px); background: #dfe3e8; }
   .nv-oben { position: absolute; z-index: 600; left: calc(.5rem + var(--sicher-links, 0px)); right: calc(.5rem + var(--sicher-rechts, 0px)); top: calc(.5rem + var(--sicher-oben, 0px));
-    background: #14532d; border-radius: .9rem; padding: .7rem .85rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); display: grid; grid-template-columns: auto 1fr; gap: .1rem .8rem; align-items: center; }
+    background: #14532d; border-radius: var(--radius-l); padding: .7rem .85rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); display: grid; grid-template-columns: auto 1fr; gap: .1rem .8rem; align-items: center; }
   .nv-oben.grenze { background: #b42318; } .nv-oben.warten { background: #262c35; }
   .nv-symbol { grid-row: span 2; width: 3.6rem; height: 3.6rem; display: flex; align-items: center; justify-content: center; }
   .nv-symbol svg { width: 3.3rem; height: 3.3rem; }
-  .nv-weite { font-size: 2rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
-  .nv-text { font-size: 1.12rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
-  .nv-danach { grid-column: 1 / -1; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid rgba(255, 255, 255, .25); font-size: .9rem; opacity: .92; display: flex; gap: .4rem; align-items: center; }
+  .nv-weite { font-size: var(--schrift-3xl); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .nv-text { font-size: var(--schrift-l); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+  .nv-danach { grid-column: 1 / -1; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid rgba(255, 255, 255, .25); font-size: var(--schrift-s); opacity: .92; display: flex; gap: .4rem; align-items: center; }
   .nv-danach svg { width: 1.2rem; height: 1.2rem; flex: none; }
-  .nv-warn { grid-column: 1 / -1; margin-top: .45rem; background: rgba(0, 0, 0, .28); border-radius: .5rem; padding: .35rem .55rem; font-size: .9rem; font-weight: 650; }
+  .nv-warn { grid-column: 1 / -1; margin-top: .45rem; background: rgba(0, 0, 0, .28); border-radius: var(--radius-m); padding: .35rem .55rem; font-size: var(--schrift-s); font-weight: 650; }
   .nv-unten { position: absolute; z-index: 600; left: calc(.5rem + var(--sicher-links, 0px)); right: calc(.5rem + var(--sicher-rechts, 0px)); bottom: calc(.5rem + var(--sicher-unten, 0px));
-    background: rgba(13, 16, 20, .94); border-radius: .9rem; padding: .6rem .7rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); }
+    background: rgba(13, 16, 20, .94); border-radius: var(--radius-l); padding: .6rem .7rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); }
   .nv-rest { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; margin: 0 .15rem .55rem; }
-  .nv-rest b { font-size: 1.35rem; font-variant-numeric: tabular-nums; } .nv-rest span { font-size: .88rem; color: #c9d1da; }
+  .nv-rest b { font-size: var(--schrift-xl); font-variant-numeric: tabular-nums; } .nv-rest span { font-size: var(--schrift-s); color: #c9d1da; }
   .nv-knoepfe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
-  .nv-knoepfe button { font: inherit; font-size: .82rem; font-weight: 700; min-height: 48px; border-radius: .6rem; border: 1px solid rgba(255, 255, 255, .22); background: #1e242c; color: #fff;
+  .nv-knoepfe button { font: inherit; font-size: var(--schrift-s); font-weight: 700; min-height: 48px; border-radius: var(--radius-l); border: 1px solid rgba(255, 255, 255, .22); background: #1e242c; color: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; cursor: pointer; padding: .3rem .2rem; }
   .nv-knoepfe button svg { width: 1.25rem; height: 1.25rem; }
   .nv-knoepfe button.ende { background: #b42318; border-color: #b42318; }
-  .nv-hinweis { font-size: .8rem; color: #c9d1da; margin: .45rem .15rem 0; line-height: 1.35; }
+  .nv-hinweis { font-size: var(--schrift-xs); color: #c9d1da; margin: .45rem .15rem 0; line-height: 1.35; }
   .nv-hinweis:empty { display: none; }
   .nv-ich { width: 34px; height: 34px; } .nv-ich svg { width: 34px; height: 34px; display: block; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
-  .nv-zentrieren { position: absolute; z-index: 600; right: calc(.6rem + var(--sicher-rechts, 0px)); font: inherit; font-weight: 700; font-size: .85rem; border: 0; border-radius: 999px;
+  .nv-zentrieren { position: absolute; z-index: 600; right: calc(.6rem + var(--sicher-rechts, 0px)); font: inherit; font-weight: 700; font-size: var(--schrift-s); border: 0; border-radius: var(--radius-m);
     padding: .55rem .9rem; min-height: 44px; background: #2563c9; color: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, .4); cursor: pointer; }
   .nv-zentrieren[hidden] { display: none; }
   /* Wind am Einsatzort – immer eingeblendet: oben rechts, unter dem Hinweis, wenn der die ganze Breite einnimmt (windLage) */
   .nv-wind { position: absolute; z-index: 600; right: calc(.5rem + var(--sicher-rechts, 0px)); top: calc(.5rem + var(--sicher-oben, 0px)); max-width: min(26rem, calc(100% - 1rem - var(--sicher-links, 0px) - var(--sicher-rechts, 0px)));
-    background: rgba(10, 12, 15, .84); color: #fff; border-radius: .6rem; padding: .4rem .65rem; font-size: .85rem; font-weight: 700; line-height: 1.3;
+    background: rgba(10, 12, 15, .84); color: #fff; border-radius: var(--radius-l); padding: .4rem .65rem; font-size: var(--schrift-s); font-weight: 700; line-height: 1.3;
     display: flex; align-items: center; gap: .45rem; box-shadow: 0 3px 12px rgba(0, 0, 0, .4); pointer-events: none; }
   .nv-wind svg { width: 1.35rem; height: 1.35rem; color: #ffd27a; flex: none; }
   .nv-wind.unklar svg { color: #c9d1da; }
-  .nv-wind small { display: block; font-size: .74rem; font-weight: 600; color: #c9d1da; }
+  .nv-wind small { display: block; font-size: var(--schrift-xs); font-weight: 600; color: #c9d1da; }
   .nv-pille { position: fixed; z-index: 3900; left: 50%; transform: translateX(-50%); bottom: calc(4.6rem + var(--sicher-unten, 0px)); max-width: calc(100% - 1.5rem);
-    background: #14532d; color: #fff; border: 0; border-radius: 999px; padding: .6rem 1rem; min-height: 46px; font: inherit; font-weight: 700; font-size: .9rem;
+    background: #14532d; color: #fff; border: 0; border-radius: var(--radius-m); padding: .6rem 1rem; min-height: 46px; font: inherit; font-weight: 700; font-size: var(--schrift-s);
     box-shadow: 0 6px 20px rgba(0, 0, 0, .4); display: flex; align-items: center; gap: .5rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nv-pille[hidden] { display: none; } .nv-pille svg { width: 1.3rem; height: 1.3rem; flex: none; }
   .nv-pille.grenze { background: #b42318; }
   .nv .leaflet-control-attribution { font-size: 10px; }
   @media (orientation: landscape) and (max-height: 500px) {
     .nv-oben { right: auto; width: min(24rem, 46%); } .nv-unten { left: auto; width: min(24rem, 46%); }
-    .nv-weite { font-size: 1.6rem; } .nv-symbol { width: 3rem; height: 3rem; } .nv-symbol svg { width: 2.7rem; height: 2.7rem; } }
+    .nv-weite { font-size: var(--schrift-xl); } .nv-symbol { width: 3rem; height: 3rem; } .nv-symbol svg { width: 2.7rem; height: 2.7rem; } }
   `;
   document.head.appendChild(stil);
 
@@ -438,7 +438,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
       oben.className = 'nv-oben' + (N.gps ? '' : ' warten');
       oben.innerHTML = `<div class="nv-symbol">${PFEIL[a.symbol] || PFEIL.gerade}</div><div class="nv-weite">${NL.meterAnzeige(bis)}</div><div class="nv-text">${esc(a.text)}</div>` +
         (da ? `<div class="nv-danach">${PFEIL[da.symbol] || PFEIL.gerade}<span>Danach: ${esc(da.text)}</span></div>` : '') +
-        (naechsteWind !== undefined ? `<div class="nv-warn">⚠ ${naechsteWind > 0 ? 'In ' + NL.meterAnzeige(naechsteWind) + ' ' : ''}durch den Bereich in Windrichtung</div>` : '');
+        (naechsteWind !== undefined ? `<div class="nv-warn">${naechsteWind > 0 ? 'In ' + NL.meterAnzeige(naechsteWind) + ' ' : ''}durch den Bereich in Windrichtung</div>` : '');
     }
     const restZeit = N.route.m > 0 ? N.route.s * (bisGrenze / N.route.m) : 0;
     rest.innerHTML = N.angekommen ? `<b>Angekommen</b><span>${N.art === 'bereitstellung' ? esc(N.ziel.name || N.T.ziel) : `Absperrgrenze ${NL.meterAnzeige(N.grenze_m)} · ${esc(N.grund || '')}`}</span>` :

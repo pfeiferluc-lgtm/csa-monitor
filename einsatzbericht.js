@@ -22,40 +22,74 @@
   // ---------------------------------------------------------------- Zustand
   let ein = null;
   try { ein = JSON.parse(localStorage.getItem(AKTIV) || 'null'); } catch { ein = null; }
-  function sichern() { try { if (ein) localStorage.setItem(AKTIV, JSON.stringify(ein)); else localStorage.removeItem(AKTIV); } catch { /* voll/privat */ } }
+  function sichern() {
+    try { if (ein) localStorage.setItem(AKTIV, JSON.stringify(ein)); else localStorage.removeItem(AKTIV); }
+    catch { meldung('Der Einsatz konnte nicht gespeichert werden – Gerätespeicher voll oder gesperrt. Einträge zusätzlich auf Papier festhalten.', 0); }
+    document.dispatchEvent(new Event('gsz-einsatz'));      // Band, Lagebild, Zeitachse
+  }
   const aktiv = () => !!(ein && !ein.ende);
-  function eintragen(text, art = 'notiz') { if (!ein) return; ein.tagebuch.unshift({ zeit: Date.now(), text: String(text).trim(), art }); sichern(); }
+  // die Zeit ist zugleich der Schlüssel zum Korrigieren und Streichen – deshalb je Eintrag eindeutig
+  function eintragen(text, art = 'notiz') { if (!ein) return; let zeit = Date.now(); while (ein.tagebuch.some(t => t.zeit === zeit)) zeit++; ein.tagebuch.unshift({ zeit, text: String(text).trim(), art }); sichern(); }
+  // Dokumentenecht (2.18.0): Nichts verschwindet. Ein Eintrag oder eine Messung behält ihre erste Fassung; „korr“ sind die Korrekturen mit eigener
+  // Uhrzeit, „weg“ die Uhrzeit des Streichens. Gültig ist die letzte Fassung, alle früheren stehen durchgestrichen darüber.
+  const fassungen = x => [x, ...(x.korr || [])].map((f, i, a) => ({ f, gestrichen: !!x.weg || i < a.length - 1, korrektur: i > 0 }));
+  const gueltig = x => x.weg ? null : fassungen(x).pop().f;
+  function korrigieren(x, neu) { x.korr = [...(x.korr || []), { ...neu, zeit: Date.now() }]; sichern(); }
+  function streichen(x) { x.weg = Date.now(); sichern(); }
 
   // ---------------------------------------------------------------- Stile
   const stil = document.createElement('style');
   stil.textContent = `
-  .eb-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border-radius: 999px; background: var(--crit); color: #fff;
-    font-weight: 700; font-size: .85rem; text-decoration: none; box-shadow: var(--schatten); }
-  .eb-chip i { width: .55rem; height: .55rem; border-radius: 50%; background: #fff; animation: eb-puls 1.6s ease-in-out infinite; }
-  @keyframes eb-puls { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { .eb-chip i { animation: none; } }
+  .eb-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border-radius: var(--radius-s); background: var(--crit); color: #fff;
+    font-weight: 700; font-size: var(--schrift-s); text-decoration: none; box-shadow: var(--schatten); }
+  .eb-chip i { width: .55rem; height: .55rem; border-radius: 50%; background: #fff; }
   .eb-start { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
-  .eb-start b { font-size: 1.02rem; } .eb-start .ez-klein { flex-basis: 100%; }
-  .eb-feld { display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; color: var(--ink2); font-weight: 600; }
-  .eb-feld input, .eb-feld select, .eb-feld textarea { font: inherit; font-size: 16px; font-weight: 400; padding: .55rem .65rem; border-radius: .55rem;
+  .eb-start b { font-size: var(--schrift-m); } .eb-start .ez-klein { flex-basis: 100%; }
+  .eb-feld { display: flex; flex-direction: column; gap: .25rem; font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
+  .eb-feld input, .eb-feld select, .eb-feld textarea { font: inherit; font-size: 16px; font-weight: 400; padding: .55rem .65rem; border-radius: var(--radius-m);
     border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); width: 100%; box-sizing: border-box; }
   :root.gross .eb-feld input, :root.gross .eb-feld select, :root.gross .eb-feld textarea { font-size: 19px; }
   .eb-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .55rem; }
   .eb-zeile { display: flex; gap: .5rem; flex-wrap: wrap; align-items: flex-end; }
   .eb-zeile > .eb-feld { flex: 1 1 12rem; }
-  .eb-schnell { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
-  .eb-schnell button { font: inherit; font-size: .8rem; padding: .35rem .6rem; border-radius: 999px; border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
+  .eb-schnell { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .eb-schnell button { font: inherit; font-weight: 600; text-align: left; hyphens: auto; -webkit-hyphens: auto; line-height: 1.25; min-height: 60px; padding: .5rem .75rem; border-radius: var(--radius-m);
+    border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
+  /* Zeitachse: neueste oben, Linie mit Marke je Eintrag (Kreis, Wind und System als Quadrat, Auffälliges als Raute) */
+  .eb-achse { list-style: none; margin: 0; padding: 0; }
+  .eb-achse > li { position: relative; display: grid; grid-template-columns: 3.4rem 1.2rem minmax(0, 1fr) auto; column-gap: .5rem; align-items: start; padding: .55rem 0; }
+  .eb-achse > li + li { border-top: 1px solid var(--line); }
+  .eb-achse > li::before { content: ""; position: absolute; left: calc(3.9rem + .6rem - 1px); top: 0; bottom: -1px; width: 2px; background: var(--line); }
+  .eb-achse > li:first-child::before { top: 1rem; } .eb-achse > li:last-child::before { bottom: auto; height: 1rem; }
+  .eb-achse .zeit { font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; }
+  .eb-achse .marke { position: relative; padding: 0; width: .75rem; height: .75rem; margin: .3rem auto 0; border-radius: 50%; background: var(--rand-stark); box-shadow: 0 0 0 3px var(--surface); }
+  .eb-achse .marke.system { border-radius: 2px; background: var(--akzent); }
+  .eb-achse .marke.krit { border-radius: 2px; background: var(--crit); transform: rotate(45deg); }
+  .eb-achse .inhalt { margin: 0; padding: 0; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+  .eb-achse .inhalt > div + div { margin-top: .2rem; }
+  .eb-achse .eb-wert { display: block; color: inherit; text-decoration: none; }
+  .eb-achse .korr { padding-left: .6rem; border-left: 2px solid var(--akzent); }
+  .eb-achse small, .eb-liste small { display: block; color: var(--muted); font-size: var(--schrift-xs); }
+  .eb-achse del, .eb-liste del, .eb-papier del { color: var(--muted); text-decoration-thickness: 1.5px; }
+  .eb-papier del { color: #555; }
+  .eb-achse .aendern { min-width: 44px; min-height: 44px; margin: -.55rem 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; border-radius: var(--radius-m); }
+  .eb-achse .aendern svg { width: 1.15rem; height: 1.15rem; }
+  .eb-korr { grid-column: 1 / -1; display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; padding: .6rem; background: var(--surface2); border-radius: var(--radius-m); position: relative; }
+  .eb-korr .knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+  .eb-leer > h2 { align-self: stretch; } .eb-leer { display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; color: var(--muted); }
   .eb-liste { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
-  .eb-liste li { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: .5rem; align-items: baseline; font-size: .9rem; line-height: 1.35;
-    padding: .4rem .5rem; border-radius: .5rem; background: var(--surface2); }
+  .eb-liste li { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: .5rem; align-items: baseline; font-size: var(--schrift-s); line-height: 1.35;
+    padding: .4rem .5rem; border-radius: var(--radius-m); background: var(--surface2); }
+  .eb-liste a { color: var(--akzent); }
   .eb-liste li b.zeit { font-variant-numeric: tabular-nums; color: var(--akzent); }
-  .eb-liste li button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; }
+  .eb-liste li button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: var(--schrift-m); }
   .eb-mess { display: flex; gap: .35rem; flex-wrap: wrap; }
-  .eb-mess span { border-radius: .4rem; padding: 0 .35rem; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .eb-mess span { border-radius: var(--radius-m); padding: 0 .35rem; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .eb-mess span.warn { background: var(--crit-t); border-color: var(--crit); color: var(--crit); font-weight: 700; }
   /* Bericht: wie Papier (auch im dunklen Modus), beim Drucken nur der Bericht */
-  .eb-papier { background: #fff; color: #111; border-radius: .6rem; padding: 1.4rem 1.5rem; box-shadow: var(--schatten); font-size: 14px; line-height: 1.45; }
-  #berichtansicht .eb-papier h1, .eb-papier h1 { font-size: 1.35rem; margin: 0; color: #111; text-transform: none; letter-spacing: 0; }
-  #berichtansicht .eb-papier h2, .eb-papier h2 { font-size: 1rem; margin: 1.1rem 0 .4rem; border-bottom: 1.5px solid #111; padding-bottom: .15rem; color: #111; text-transform: none; letter-spacing: 0; }
+  .eb-papier { background: #fff; color: #111; border-radius: var(--radius-l); padding: 1.4rem 1.5rem; box-shadow: var(--schatten); font-size: 14px; line-height: 1.45; }
+  #berichtansicht .eb-papier h1, .eb-papier h1 { font-size: var(--schrift-xl); margin: 0; color: #111; text-transform: none; letter-spacing: 0; }
+  #berichtansicht .eb-papier h2, .eb-papier h2 { font-size: var(--schrift-m); margin: 1.1rem 0 .4rem; border-bottom: 1.5px solid #111; padding-bottom: .15rem; color: #111; text-transform: none; letter-spacing: 0; }
   .eb-papier table { width: 100%; border-collapse: collapse; font-size: 12.5px; } .eb-papier td, .eb-papier th { border-bottom: 1px solid #ccc; padding: .25rem .35rem; text-align: left; vertical-align: top; }
   .eb-papier .kopf { display: flex; justify-content: space-between; gap: 1rem; align-items: center; border-bottom: 3px solid #c8102e; padding-bottom: .6rem; }
   .eb-papier .kopf img { height: 64px; width: auto; }
@@ -129,83 +163,110 @@
   addEventListener('hashchange', () => { if (/^#?einsatz$/.test(location.hash.replace(/^#/, '')) || location.hash === '#einsatz') setTimeout(einsatzSeiteErgaenzen, 0); });
   setInterval(() => { if (aktiv() && document.getElementById('eb-start-karte') && !document.hidden) chipZeigen(); }, 30000);
 
-  // ---------------------------------------------------------------- Ansicht #doku
+  // ---------------------------------------------------------------- Ansicht #doku (Tagebuch)
   const dEl = E.ansichtElement('dokuansicht');
+  const STIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/></svg>';
+  const SCHNELL = ['Erkundung abgeschlossen', 'Gefahrenbereich festgelegt', 'Absperrung steht', 'Dekon-Platz aufgebaut', 'Messung begonnen', 'Nachalarmierung', 'Lagemeldung an ELW', 'Stoff identifiziert'];
+  let offen = null;          // Eintrag, dessen Korrekturfeld gerade offen ist
+  const unterZeile = () => { const n = ein.tagebuch.length + ein.messungen.length; return `seit ${uhr(ein.beginn)} · ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`; };
   function dokuZeigen() {
     dEl.innerHTML = '';
-    dEl.appendChild(E.kopf({ titel: 'Einsatz-Dokumentation', unter: aktiv() ? `läuft seit ${uhr(ein.beginn)} · ${datum(ein.beginn)}` : 'Einsatztagebuch, Messwerte, Stoffe', eltern: 'einsatz' }));
+    dEl.classList.toggle('laeuft', aktiv());
+    dEl.appendChild(E.kopf({ titel: 'Tagebuch', unter: aktiv() ? unterZeile() : 'Einsatztagebuch und Berichte', eltern: 'start' }));
     if (!aktiv()) {
       dEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Einsatz beginnen</h2>
         <div class="eb-zeile"><label class="eb-feld">Stichwort<input id="eb-stichwort" placeholder="z. B. ABC 2 – Gefahrstoffaustritt" maxlength="120" autocomplete="off"></label>
           <label class="eb-feld">Einsatzort<input id="eb-ort" placeholder="Straße, Ort" maxlength="160" autocomplete="off" value="${esc(window.GSZAnfahrt && GSZAnfahrt.ortText ? GSZAnfahrt.ortText() : '')}"></label></div>
-        <p><button class="knopf" id="eb-beginnen" style="background:var(--crit);color:#fff;border-color:var(--crit)">${I.plus}Einsatz jetzt beginnen</button></p>
         <div class="ez-klein">Ab jetzt merkt sich die App jeden geöffneten Stoff mit Uhrzeit. Der Einsatz bleibt auch nach einem Neustart erhalten.</div></section>
-        <section class="kachel ez-karte"><h2>Frühere Berichte</h2><div id="eb-alte"><div class="ez-leer">wird geladen …</div></div></section>`);
-      dEl.querySelector('#eb-beginnen').addEventListener('click', () => {
-        ein = { id: neueId(), beginn: Date.now(), stichwort: dEl.querySelector('#eb-stichwort').value.trim(), ort: dEl.querySelector('#eb-ort').value.trim(),
-          tagebuch: [], messungen: [], stoffe: [], wind: [], ende: null, grundlage: window.GSZLage && GSZLage.grundlage ? GSZLage.grundlage() : 'rlp' };
-        eintragen('Einsatz begonnen' + (ein.stichwort ? ': ' + ein.stichwort : ''), 'system');
-        windMerken();
-        dokuZeigen(); chipZeigen();
-      });
+        <section class="kachel ez-karte"><h2>Frühere Berichte</h2><div id="eb-alte"><div class="ez-leer">wird geladen …</div></div></section>
+        <div class="gsz-fuss"><button type="button" class="knopf primaer" id="eb-beginnen">${I.plus}Einsatz jetzt beginnen</button></div>`);
+      dEl.querySelector('#eb-beginnen').addEventListener('click', () => { beginnen(dEl.querySelector('#eb-stichwort').value.trim(), dEl.querySelector('#eb-ort').value.trim()); dokuZeigen(); });
       alteZeigen(dEl.querySelector('#eb-alte'));
       return;
     }
     dEl.insertAdjacentHTML('beforeend', `
-      <section class="kachel ez-karte"><h2>Einsatz</h2>
+      <section class="kachel ez-karte" id="eb-eingabe"><h2>Eintrag</h2>
+        <form id="eb-tb" class="eb-zeile"><label class="eb-feld">Eigener Eintrag<input id="eb-tb-text" placeholder="Lage, Maßnahme, Rückmeldung" maxlength="400" autocomplete="off" enterkeyhint="send"></label>
+          <button class="knopf primaer" type="submit">Eintragen</button></form>
+        <h3 class="eb-zwischen">Schnelleintrag</h3>
+        <div class="eb-schnell">${SCHNELL.map(t => `<button type="button" data-schnell="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>
+      <section class="kachel ez-karte" id="eb-verlauf"><h2>Verlauf</h2><ul class="eb-achse" id="eb-tb-liste"></ul>
+        <div class="ez-klein" style="margin-top:.6rem">Das Tagebuch ist dokumentenecht: Gestrichenes bleibt durchgestrichen stehen, die Korrektur steht direkt darunter.</div></section>
+      <section class="kachel ez-karte" id="eb-daten"><h2>Einsatz</h2>
         <div class="eb-zeile"><label class="eb-feld">Stichwort<input id="eb-stichwort" value="${esc(ein.stichwort)}" maxlength="120" autocomplete="off"></label>
           <label class="eb-feld">Einsatzort<input id="eb-ort" value="${esc(ein.ort)}" maxlength="160" autocomplete="off"></label></div>
-        <div class="lg-knoepfe" style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.6rem"><button class="knopf" id="eb-wind">Wind festhalten</button></div>
+        <div class="lg-knoepfe" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><button class="knopf" id="eb-wind">${I.wind}Wind festhalten</button></div>
         <div class="ez-klein" id="eb-wind-text" style="margin-top:.4rem">${ein.wind.length ? windZeile(ein.wind[ein.wind.length - 1]) : ''}</div></section>
-      <section class="kachel ez-karte"><h2>Einsatztagebuch</h2>
-        <form id="eb-tb" class="eb-zeile"><label class="eb-feld">Eintrag<input id="eb-tb-text" placeholder="Lage, Maßnahme, Rückmeldung …" maxlength="400" autocomplete="off" enterkeyhint="send"></label>
-          <button class="knopf" type="submit">Eintragen</button></form>
-        <div class="eb-schnell">${['Erkundung abgeschlossen', 'Gefahrenbereich festgelegt', 'Absperrung steht', 'Dekon-Platz aufgebaut', 'Messung begonnen', 'Nachalarmierung', 'Lagemeldung an ELW', 'Stoff identifiziert']
-          .map(t => `<button type="button" data-schnell="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-        <ul class="eb-liste" id="eb-tb-liste"></ul></section>
-      <section class="kachel ez-karte"><h2>Messwerte <small style="font-weight:400;color:var(--muted)">X-am 5000</small></h2>
-        <form id="eb-mess"><div class="eb-raster">${KANAL.map(k => `<label class="eb-feld">${k.name} (${k.einheit})<input inputmode="decimal" data-kanal="${k.id}" autocomplete="off"></label>`).join('')}</div>
-          <div class="eb-zeile" style="margin-top:.5rem"><label class="eb-feld">Messpunkt<input id="eb-mess-ort" placeholder="z. B. Kanaldeckel Hauptstraße, 20 m in Windrichtung" maxlength="160" autocomplete="off"></label>
-            <label class="eb-feld">Weiterer Wert<input id="eb-mess-extra" placeholder="z. B. PID 12 ppm, pH 2" maxlength="120" autocomplete="off"></label>
-            <button class="knopf" type="submit">Messung eintragen</button></div></form>
-        <ul class="eb-liste" id="eb-mess-liste"></ul>
-        <div class="ez-klein" style="margin-top:.4rem">Rot markiert: Ex ab 10 % UEG, O₂ unter 19 bzw. über 23 Vol.-%, CO über 30 ppm, CO₂ über 0,5 Vol.-% (AGW).</div></section>
-      <section class="kachel ez-karte"><h2>Stoffe</h2><ul class="eb-liste" id="eb-stoffe"></ul>
+      <section class="kachel ez-karte" id="eb-mess-karte"><h2>Messwerte</h2><ul class="eb-liste" id="eb-mess-liste"></ul>
+        <div class="ez-aktionen" style="margin-top:.6rem"><a class="knopf" href="#messung/neu">${I.plus}Neue Messung</a></div></section>
+      <section class="kachel ez-karte" id="eb-stoff-karte"><h2>Stoffe</h2><ul class="eb-liste" id="eb-stoffe"></ul>
         <div class="ez-klein" style="margin-top:.4rem">Jeder während des Einsatzes geöffnete Stoff kommt automatisch hierher.</div></section>
-      <section class="kachel ez-karte"><h2>Einsatz beenden</h2>
+      <section class="kachel ez-karte" id="eb-ende-karte"><h2>Einsatz beenden</h2>
         <p class="ez-klein" style="margin-top:0">Danach entsteht der Bericht (Drucken bzw. PDF) und wird – mit Dropbox-Verbindung – unter Einsatz › Einsatzberichte abgelegt.</p>
-        <button class="knopf" id="eb-ende">Einsatz beenden und Bericht erstellen</button> <button class="knopf" id="eb-verwerfen">Verwerfen</button></section>`);
+        <button class="knopf" id="eb-ende">Einsatz beenden und Bericht erstellen</button></section>
+      <div class="gsz-fuss"><button type="button" class="knopf primaer" id="eb-neu">Eintrag schreiben</button><a class="knopf" href="#messung/neu">Neue Messung</a></div>`);
+    dEl.querySelector('#eb-neu').addEventListener('click', () => { const f = dEl.querySelector('#eb-tb-text'); f.focus(); f.scrollIntoView({ block: 'center' }); });
     const st = dEl.querySelector('#eb-stichwort'), ort = dEl.querySelector('#eb-ort');
-    st.addEventListener('change', () => { ein.stichwort = st.value.trim(); sichern(); chipZeigen(); });
-    ort.addEventListener('change', () => { ein.ort = ort.value.trim(); sichern(); });
-    dEl.querySelector('#eb-tb').addEventListener('submit', e => { e.preventDefault(); const f = dEl.querySelector('#eb-tb-text'); if (!f.value.trim()) return; eintragen(f.value); f.value = ''; listenZeigen(); });
-    for (const b of dEl.querySelectorAll('[data-schnell]')) b.addEventListener('click', () => { eintragen(b.dataset.schnell); listenZeigen(); meldung('Eingetragen: ' + b.dataset.schnell, 2000); });
-    dEl.querySelector('#eb-mess').addEventListener('submit', e => {
-      e.preventDefault();
-      const werte = {};
-      for (const f of dEl.querySelectorAll('[data-kanal]')) werte[f.dataset.kanal] = zahl(f.value);
-      const extra = dEl.querySelector('#eb-mess-extra').value.trim(), mOrt = dEl.querySelector('#eb-mess-ort').value.trim();
-      if (Object.values(werte).every(v => v === null) && !extra) { meldung('Bitte mindestens einen Messwert eintragen.'); return; }
-      ein.messungen.unshift({ zeit: Date.now(), werte, extra, ort: mOrt });
-      sichern();
-      for (const f of dEl.querySelectorAll('[data-kanal]')) f.value = '';
-      dEl.querySelector('#eb-mess-extra').value = '';
-      listenZeigen();
-    });
-    dEl.querySelector('#eb-wind').addEventListener('click', async () => { await windMerken(true); dEl.querySelector('#eb-wind-text').innerHTML = ein.wind.length ? windZeile(ein.wind[ein.wind.length - 1]) : 'Wind nicht abrufbar.'; });
+    const feld = (el, name, wort) => el.addEventListener('change', () => { const neu = el.value.trim(), alt = ein[name]; if (neu === alt) return;
+      ein[name] = neu; eintragen(`${wort} geändert: „${alt || '–'}“ → „${neu || '–'}“`, 'system'); });
+    feld(st, 'stichwort', 'Stichwort'); feld(ort, 'ort', 'Einsatzort');
+    dEl.querySelector('#eb-tb').addEventListener('submit', e => { e.preventDefault(); const f = dEl.querySelector('#eb-tb-text'); if (!f.value.trim()) return; eintragen(f.value); f.value = ''; });
+    for (const b of dEl.querySelectorAll('[data-schnell]')) b.addEventListener('click', () => { eintragen(b.dataset.schnell); meldung('Eingetragen: ' + b.dataset.schnell, 2000); });
+    dEl.querySelector('#eb-wind').addEventListener('click', async () => { await windMerken(true); const t = dEl.querySelector('#eb-wind-text'); if (t && ein) t.innerHTML = ein.wind.length ? windZeile(ein.wind[ein.wind.length - 1]) : 'Wind nicht abrufbar.'; });
     dEl.querySelector('#eb-ende').addEventListener('click', beenden);
-    dEl.querySelector('#eb-verwerfen').addEventListener('click', () => { if (!confirm('Laufenden Einsatz verwerfen? Alle Einträge gehen verloren.')) return; ein = null; sichern(); chipZeigen(); dokuZeigen(); });
     listenZeigen();
   }
+  function beginnen(stichwort = '', ort = '') {
+    if (aktiv()) return;
+    ein = { id: neueId(), beginn: Date.now(), stichwort, ort, tagebuch: [], messungen: [], stoffe: [], wind: [], trupps: [], gams: {}, ende: null,
+      grundlage: window.GSZLage && GSZLage.grundlage ? GSZLage.grundlage() : 'rlp' };
+    eintragen('Einsatz begonnen' + (stichwort ? ': ' + stichwort : ''), 'system');
+    windMerken();
+    chipZeigen();
+  }
+  // Tagebuch und Messungen in einer Reihe, neueste zuerst
+  const verlauf = b => [...b.tagebuch.map(t => ({ art: t.art, zeit: t.zeit, x: t })), ...b.messungen.map(m => ({ art: 'wert', zeit: m.zeit, x: m }))].sort((p, q) => q.zeit - p.zeit);
+  const kritisch = m => KANAL.some(k => m.werte[k.id] !== null && m.werte[k.id] !== undefined && k.auff(m.werte[k.id]));
+  // Darstellung einer Meldung mit allen Fassungen; inhalt(f): Inhalt einer Fassung (HTML)
+  const fassungenHtml = (x, inhalt) => fassungen(x).map(({ f, gestrichen, korrektur }) =>
+    `<div${korrektur ? ' class="korr"' : ''}>${gestrichen ? `<del>${inhalt(f)}</del>` : inhalt(f)}${korrektur ? `<small>Korrektur ${uhr(f.zeit)}</small>` : ''}</div>`).join('') +
+    (x.weg ? `<small>gestrichen ${uhr(x.weg)}</small>` : '');
+  const messInhalt = m => `<span class="eb-mess">${messText(m)}</span>${m.ort ? `<span class="ez-klein">${esc(m.ort)}</span>` : ''}`;
+  const achseHtml = (b, { anzahl = Infinity, aendern = false } = {}) => verlauf(b).slice(0, anzahl).map(({ art, zeit, x }) => {
+    const wert = art === 'wert', g = gueltig(x), krit = wert ? !!g && kritisch(g) : false;
+    const inhalt = wert ? fassungenHtml(x, messInhalt) : fassungenHtml(x, f => esc(f.text));
+    const knopf = aendern && !x.weg && art !== 'system' ? `<button type="button" class="aendern" data-aendern="${art === 'wert' ? 'm' : 't'}:${zeit}" aria-label="Eintrag ${uhr(zeit)} korrigieren oder streichen">${STIFT}</button>` : '<span></span>';
+    const form = aendern && offen === x ? `<form class="eb-korr" data-korr="${art === 'wert' ? 'm' : 't'}:${zeit}">${wert ? '' : `<label class="eb-feld">Korrigierte Meldung<input maxlength="400" autocomplete="off" value="${esc(g.text)}"></label>`}
+      <div class="knoepfe">${wert ? `<a class="knopf primaer" href="#messung/korr/${zeit}">Werte korrigieren</a>` : '<button class="knopf primaer" type="submit">Korrektur eintragen</button>'}
+        <button class="knopf" type="button" data-streichen>Streichen</button><button class="knopf" type="button" data-zu>Abbrechen</button></div></form>` : '';
+    return `<li><span class="zeit">${uhr(zeit)}</span><span class="marke${krit ? ' krit' : ['system', 'wind'].includes(art) ? ' system' : ''}" aria-hidden="true"></span>
+      <div class="inhalt">${wert && !x.weg && !offen ? `<a class="eb-wert" href="#messung/zeigen/${zeit}">${inhalt}</a>` : inhalt}</div>${knopf}${form}</li>`; }).join('');
   function listenZeigen() {
     const tb = dEl.querySelector('#eb-tb-liste'), ml = dEl.querySelector('#eb-mess-liste'), sl = dEl.querySelector('#eb-stoffe');
     if (!tb || !ein) return;
-    tb.innerHTML = ein.tagebuch.map((t, i) => `<li><b class="zeit">${uhr(t.zeit)}</b><span>${esc(t.text)}</span>${t.art === 'system' ? '<span></span>' : `<button type="button" data-weg-tb="${i}" aria-label="Eintrag löschen">×</button>`}</li>`).join('') || '<li><span></span><span class="ez-klein">noch keine Einträge</span></li>';
-    ml.innerHTML = ein.messungen.map((m, i) => `<li><b class="zeit">${uhr(m.zeit)}</b><span><span class="eb-mess">${messText(m)}</span>${m.ort ? `<span class="ez-klein">${esc(m.ort)}</span>` : ''}</span><button type="button" data-weg-mess="${i}" aria-label="Messung löschen">×</button></li>`).join('');
+    dEl.querySelector('.ez-titel > div').textContent = unterZeile();
+    tb.innerHTML = achseHtml(ein, { aendern: true });
+    ml.innerHTML = ein.messungen.map(m => `<li><b class="zeit">${uhr(m.zeit)}</b><span>${fassungenHtml(m, messInhalt)}</span><span></span></li>`).join('') || '<li><span></span><span class="ez-klein">noch keine</span></li>';
     sl.innerHTML = ein.stoffe.map(s => `<li><b class="zeit">${uhr(s.zeit)}</b><a href="#stoff/${esc(s.zvg)}">${esc(s.name)}${s.un ? ' · UN ' + esc(s.un) : ''}</a><span></span></li>`).join('') || '<li><span></span><span class="ez-klein">noch keine</span></li>';
-    for (const b of tb.querySelectorAll('[data-weg-tb]')) b.addEventListener('click', () => { ein.tagebuch.splice(Number(b.dataset.wegTb), 1); sichern(); listenZeigen(); });
-    for (const b of ml.querySelectorAll('[data-weg-mess]')) b.addEventListener('click', () => { ein.messungen.splice(Number(b.dataset.wegMess), 1); sichern(); listenZeigen(); });
+    const feld = tb.querySelector('.eb-korr input'); if (feld) feld.focus();
   }
+  const suchen = schluessel => { const [art, zeit] = schluessel.split(':'); return (art === 'm' ? ein.messungen : ein.tagebuch).find(x => String(x.zeit) === zeit); };
+  dEl.addEventListener('click', e => {
+    const auf = e.target.closest('[data-aendern]'), form = e.target.closest('[data-korr]');
+    if (auf) { const x = suchen(auf.dataset.aendern); offen = offen === x ? null : x; listenZeigen(); }
+    else if (form && e.target.closest('[data-zu]')) { offen = null; listenZeigen(); }
+    else if (form && e.target.closest('[data-streichen]')) { const x = suchen(form.dataset.korr); offen = null; streichen(x); }
+    else if (form && e.target.closest('a')) offen = null;
+  });
+  dEl.addEventListener('submit', e => {
+    const form = e.target.closest('[data-korr]'); if (!form) return;
+    e.preventDefault();
+    const x = suchen(form.dataset.korr), text = form.querySelector('input').value.trim();
+    offen = null;
+    if (text && text !== gueltig(x).text) korrigieren(x, { text }); else listenZeigen();
+  });
+  // Neue Einträge (auch aus anderen Modulen) sofort zeigen; ein offenes Korrekturfeld bleibt stehen
+  document.addEventListener('gsz-einsatz', () => { if (GSZ.aktuell.ansicht === 'doku' && aktiv() && !offen) listenZeigen(); });
   const windZeile = w => w ? `Wind ${uhr(w.zeit)}: aus ${esc(w.text)}${w.kmh !== null && w.kmh !== undefined ? `, ${Math.round(w.kmh)} km/h` : ''} (${esc(w.quelle)})` : '';
   async function windMerken(laut = false) {
     if (!ein || !window.GSZLage || !window.GSZGefahrgut) return;
@@ -221,22 +282,38 @@
   }
   async function beenden() {
     if (!aktiv()) return;
-    if (!confirm('Einsatz jetzt beenden und den Bericht erstellen?')) return;
-    ein.ende = Date.now();
-    eintragen('Einsatz beendet', 'system');
-    const bericht = ein;
+    if (!(await endeFragen())) return;
+    // erst den Bericht sichern, dann den laufenden Einsatz räumen – schlägt das Speichern fehl, läuft der Einsatz weiter
+    const ende = Date.now(), bericht = { ...ein, ende, tagebuch: [{ zeit: ende, text: 'Einsatz beendet', art: 'system' }, ...ein.tagebuch] };
+    try { await SP.setze('meta', 'bericht:' + bericht.id, bericht); }
+    catch (e) { meldung('Bericht nicht gespeichert (' + e.message + ') – der Einsatz läuft weiter.', 8000); return; }
     ein = null; sichern(); chipZeigen();
-    await SP.setze('meta', 'bericht:' + bericht.id, bericht).catch(() => {});
     GSZ.zeige('bericht/' + bericht.id);
     ablegen(bericht);
+  }
+  // Einsatz beenden als eigenes Fenster: was in den Bericht kommt, was noch offen ist; „Weiter im Einsatz“ zuerst
+  function endeFragen() {
+    const n = (x, einzahl, mehrzahl) => `${x} ${x === 1 ? einzahl : mehrzahl}`;
+    const offene = window.GSZFuehrung ? GSZFuehrung.offenes(ein) : [];
+    const d = document.createElement('dialog');
+    d.className = 'gsz-ebene eb-fenster';
+    d.innerHTML = `<h2>Einsatz beenden?</h2><p>${n(ein.tagebuch.length, 'Eintrag', 'Einträge')}, ${n(ein.messungen.length, 'Messung', 'Messungen')} und ${n(ein.stoffe.length, 'Stoff', 'Stoffe')} kommen in den Bericht.
+      Danach sind keine Einträge mehr möglich.</p>${offene.length ? `<ul class="eb-offen">${offene.map(o => `<li><b>${esc(o.was)}</b> ${esc(o.text)}</li>`).join('')}</ul>` : ''}
+      <div class="knoepfe"><button class="knopf primaer" value="weiter" autofocus>Weiter im Einsatz</button><button class="knopf" value="ende" id="eb-ende-ja">Beenden und Bericht erstellen</button></div>`;
+    document.body.appendChild(d);
+    return new Promise(ok => {
+      d.addEventListener('click', e => { const k = e.target.closest('button'); if (k) d.close(k.value); });
+      d.addEventListener('close', () => { d.remove(); ok(d.returnValue === 'ende'); });
+      d.showModal();
+    });
   }
   async function alteZeigen(el) {
     let l = [];
     try { l = (await SP.alle('meta')).filter(x => String(x.schluessel).startsWith('bericht:')).map(x => x.wert).sort((a, b) => b.beginn - a.beginn); } catch { l = []; }
     el.innerHTML = l.length ? `<ul class="eb-liste">${l.slice(0, 30).map(b => `<li><b class="zeit">${uhr(b.beginn)}</b><a href="#bericht/${esc(b.id)}">${datum(b.beginn)} · ${esc(b.stichwort || 'ohne Stichwort')}</a>
-      <span class="ez-klein">${b.abgelegt ? '✓ Dropbox' : ''}</span></li>`).join('')}</ul>` : '<div class="ez-leer">Noch keine Berichte auf diesem Gerät.</div>';
+      <span class="ez-klein">${b.abgelegt ? 'in der Dropbox' : 'nur auf diesem Gerät'}</span></li>`).join('')}</ul>` : '<div class="ez-leer">Noch keine Berichte auf diesem Gerät. Der erste entsteht, wenn ein Einsatz beendet wird.</div>';
   }
-  GSZ.ansicht('doku', { element: dEl, titel: () => 'Einsatz-Dokumentation', anzeigen() { dokuZeigen(); } });
+  GSZ.ansicht('doku', { element: dEl, titel: () => 'Tagebuch', anzeigen() { offen = null; dokuZeigen(); } });
 
   // ---------------------------------------------------------------- Bericht (#bericht/<id>)
   const bEl = E.ansichtElement('berichtansicht');
@@ -251,9 +328,13 @@
         ${logo ? `<img src="${logo}" alt="GSZ Rhein-Lahn-Kreis">` : ''}</div>
       ${b.stoffe.length ? `<h2>Stoffe</h2><table>${b.stoffe.map(s => zeile(uhr(s.zeit), `${esc(s.name)}${s.un ? ' · UN ' + esc(s.un) : ''}${s.kemler ? ' · Gefahrnummer ' + esc(s.kemler) : ''}`)).join('')}</table>` : ''}
       ${b.wind.length ? `<h2>Wind</h2><table>${b.wind.map(w => zeile(uhr(w.zeit), `aus ${esc(w.text)}${w.kmh !== null && w.kmh !== undefined ? ', ' + Math.round(w.kmh) + ' km/h' : ''} – ${esc(w.quelle)}`)).join('')}</table>` : ''}
-      ${b.messungen.length ? `<h2>Messwerte</h2><table><tr><th>Zeit</th><th>Werte</th><th>Messpunkt</th></tr>${[...b.messungen].reverse().map(m => `<tr><td>${uhr(m.zeit)}</td><td>${KANAL.filter(k => m.werte[k.id] !== null && m.werte[k.id] !== undefined)
-        .map(k => `<span class="${k.auff(m.werte[k.id]) ? 'warn' : ''}">${k.name} ${String(m.werte[k.id]).replace('.', ',')} ${k.einheit}</span>`).join(' · ')}${m.extra ? ' · ' + esc(m.extra) : ''}</td><td>${esc(m.ort || '')}</td></tr>`).join('')}</table>` : ''}
-      <h2>Einsatztagebuch</h2><table>${[...b.tagebuch].reverse().map(t => zeile(uhr(t.zeit), esc(t.text))).join('')}</table>
+      ${b.messungen.length ? `<h2>Messwerte</h2><table><tr><th>Zeit</th><th>Werte</th><th>Messpunkt</th></tr>${[...b.messungen].reverse().map(m => fassungen(m).map(({ f, gestrichen, korrektur }) => {
+        const del = t => gestrichen && t ? `<del>${t}</del>` : t;
+        return `<tr><td>${uhr(f.zeit)}</td><td>${korrektur ? 'Korrektur: ' : ''}${del(KANAL.filter(k => f.werte[k.id] !== null && f.werte[k.id] !== undefined)
+          .map(k => `<span class="${k.auff(f.werte[k.id]) ? 'warn' : ''}">${k.name} ${String(f.werte[k.id]).replace('.', ',')} ${k.einheit}</span>`).join(' · ') + (f.extra ? ' · ' + esc(f.extra) : ''))}${m.weg ? ` <span class="klein">gestrichen ${uhr(m.weg)}</span>` : ''}</td>
+          <td>${del(esc(f.ort || ''))}${f.pin ? `<div class="klein">${f.pin.lat.toFixed(5)}, ${f.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`; }).join('')).join('')}</table>` : ''}
+      <h2>Einsatztagebuch</h2><table>${[...b.tagebuch].reverse().map(t => fassungen(t).map(({ f, gestrichen, korrektur }) =>
+        zeile(uhr(f.zeit), `${korrektur ? 'Korrektur: ' : ''}${gestrichen ? `<del>${esc(f.text)}</del>` : esc(f.text)}${t.weg ? ` <span class="klein">gestrichen ${uhr(t.weg)}</span>` : ''}`)).join('')).join('')}</table>
       <p class="klein" style="margin-top:1.2rem">Erstellt mit der App „Gefahrstoffzug TE Miehlen“ · ${datum(Date.now())} ${uhr(Date.now())}</p></article>`;
   }
   async function berichtZeigen(id) {
@@ -262,11 +343,13 @@
     const b = await SP.hole('meta', 'bericht:' + id).catch(() => null);
     if (!b) { bEl.insertAdjacentHTML('beforeend', '<div class="ez-leer">Bericht nicht gefunden.</div>'); return; }
     bEl.insertAdjacentHTML('beforeend', `<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="knopf" id="eb-drucken">${I.teilen}Drucken / als PDF</button>
-      <button class="knopf" id="eb-ablegen">${b.abgelegt ? '✓ In der Dropbox – erneut ablegen' : 'In der Dropbox ablegen'}</button>
-      <button class="knopf" id="eb-loeschen">${I.muell}Vom Gerät löschen</button></div>` + berichtHtml(b));
+      <button class="knopf" id="eb-ablegen">${b.abgelegt ? 'In der Dropbox – erneut ablegen' : 'In der Dropbox ablegen'}</button>
+      ${b.abgelegt ? `<button class="knopf" id="eb-loeschen">${I.muell}Vom Gerät löschen</button>` : ''}</div>` + berichtHtml(b));
     bEl.querySelector('#eb-drucken').addEventListener('click', () => window.print());
     bEl.querySelector('#eb-ablegen').addEventListener('click', () => ablegen(b, true));
-    bEl.querySelector('#eb-loeschen').addEventListener('click', async () => { if (!confirm('Bericht von diesem Gerät löschen? (Die Ablage in der Dropbox bleibt.)')) return;
+    // dokumentenecht: Vom Gerät darf nur weg, was in der Dropbox liegt
+    const weg = bEl.querySelector('#eb-loeschen');
+    if (weg) weg.addEventListener('click', async () => { if (!confirm('Bericht von diesem Gerät löschen? (Die Ablage in der Dropbox bleibt.)')) return;
       await SP.loesche('meta', 'bericht:' + id).catch(() => {}); GSZ.zeige('doku'); });
   }
   async function ablegen(b, laut = false) {
@@ -290,5 +373,5 @@
   // Einsatz-Seite ergänzen, sobald sie aufgebaut ist
   const beobachter = new MutationObserver(() => { const e = document.getElementById('einsatz'); if (e && e.firstChild && !e.querySelector('#eb-start-karte')) einsatzSeiteErgaenzen(); });
   beobachter.observe(document.body, { childList: true, subtree: true });
-  window.GSZBericht = { aktiv, get einsatz() { return ein; }, eintragen, berichtHtml, KANAL };
+  window.GSZBericht = { aktiv, get einsatz() { return ein; }, eintragen, sichern, beginnen, beenden, berichtHtml, KANAL, kritisch, fassungen, gueltig, korrigieren, streichen, achseHtml, windMerken, uhr };
 })();

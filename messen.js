@@ -1,7 +1,7 @@
 // Messen mit Prüfröhrchen – interaktiv nach der Dräger-Messstrategie 1.5 (Daten und Ablauf: messstrategie.js, Stoffblätter:
 // messstrategie-stoffe.js). Ansichten: #messen (Lage wählen, Protokoll), #messen/unbekannt (geführter Ablauf Blatt A–E),
 // #messen/brand (Simultantest und Einzelröhrchen), #messen/bekannt[/<CAS>] (Stoffblatt und passendes Röhrchen).
-// Je Röhrchen: Hubzahl wählen, Hübe zählen mit Messzeit, Ergebnis eintragen, sofort gegen ETW-4/ETW-1 bewertet.
+// Je Röhrchen: Hubzahl wählen, Ergebnis eintragen, sofort gegen ETW-4/ETW-1 bewertet.
 // Läuft ein Einsatz, wird jedes Ergebnis ins Einsatztagebuch geschrieben; die Messwerte des Mehrgasmessgeräts auf Wunsch.
 'use strict';
 (function () {
@@ -15,8 +15,6 @@
     feuer: SVG('<path d="M12 3c1 3 4 4.5 4 8.5A4 4 0 0 1 8 11.5c0-1.5.6-2.6 1.4-3.4.2 1.2.9 2 1.6 2.4C11 7.6 11.2 5 12 3z"/><path d="M6.5 14.5A5.5 5.5 0 0 0 12 21a5.5 5.5 0 0 0 5.5-6.5"/>'),
     frage: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
     stoff: SVG('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/>'),
-    plus: SVG('<path d="M12 5v14M5 12h14"/>'), minus: SVG('<path d="M5 12h14"/>'),
-    start: SVG('<path d="M7 4v16l13-8z"/>'), stop: SVG('<rect x="6" y="6" width="12" height="12" rx="1.5"/>'),
     haken: SVG('<path d="m5 12 5 5 9-10"/>', 2.6), kreuz: SVG('<path d="M6 6l12 12M18 6 6 18"/>', 2.4),
     pfeil: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>'), doku: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'),
     neu: SVG('<path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10M4 14a8 8 0 0 0 14 4l2-4"/>'),
@@ -45,75 +43,67 @@
   const st = document.createElement('style');
   st.textContent = `
   .ms-lagen { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .7rem; }
-  .ms-lage { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .2rem .8rem; align-items: center; padding: .9rem 1rem; border-radius: .7rem; background: var(--surface2);
-    border: 1px solid var(--line); border-left: 4px solid var(--c, var(--akzent)); color: var(--ink); text-decoration: none; min-height: 44px; }
-  .ms-lage svg { width: 2rem; height: 2rem; color: var(--c, var(--akzent)); grid-row: span 2; }
-  .ms-lage b { font-size: 1.05rem; } .ms-lage span { color: var(--ink2); font-size: .85rem; grid-column: 2; } .ms-lage .pf { grid-row: 1 / span 2; grid-column: 3; color: var(--muted); font-size: 1.4rem; }
+  .ms-lage { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .2rem .8rem; align-items: center; padding: .9rem 1rem; border-radius: var(--radius-l); background: var(--surface2);
+    border: 1px solid var(--line); color: var(--ink); text-decoration: none; min-height: 44px; }
+  .ms-lage svg { width: 2rem; height: 2rem; color: var(--ink2); grid-row: span 2; }
+  .ms-lage b { font-size: var(--schrift-m); } .ms-lage span { color: var(--ink2); font-size: var(--schrift-s); grid-column: 2; } .ms-lage .pf { grid-row: 1 / span 2; grid-column: 3; color: var(--muted); display: flex; align-items: center; } .ms-lage .pf svg { width: 1.3rem; height: 1.3rem; color: inherit; }
   .ms-kopfzeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .55rem; }
-  .ms-feld { display: flex; flex-direction: column; gap: .25rem; font-size: .78rem; color: var(--ink2); font-weight: 600; }
-  .ms-feld input, .ms-feld select { font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; padding: 0 .65rem; border-radius: .5rem; border: 1px solid var(--line);
+  .ms-feld { display: flex; flex-direction: column; gap: .25rem; font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
+  .ms-feld input, .ms-feld select { font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; padding: 0 .65rem; border-radius: var(--radius-m); border: 1px solid var(--line);
     background: var(--surface2); color: var(--ink); box-sizing: border-box; width: 100%; font-variant-numeric: tabular-nums; }
   .ms-feld.warn input { border-color: var(--crit); box-shadow: inset 0 0 0 1px var(--crit); }
   .ms-feld small { font-weight: 400; color: var(--crit); min-height: 1em; }
   .ms-seg { display: flex; flex-wrap: wrap; gap: .4rem; }
-  .ms-seg button { font: inherit; font-size: .9rem; font-weight: 600; min-height: 44px; padding: .4rem .8rem; border-radius: .5rem; border: 1px solid var(--line); background: var(--surface2);
+  .ms-seg button { font: inherit; font-size: var(--schrift-s); font-weight: 600; min-height: 44px; padding: .4rem .8rem; border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface2);
     color: var(--ink); cursor: pointer; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .05rem; text-align: left; }
-  .ms-seg button small { font-weight: 400; font-size: .74rem; color: var(--ink2); }
+  .ms-seg button small { font-weight: 400; font-size: var(--schrift-xs); color: var(--ink2); }
   .ms-seg button[aria-pressed="true"] { background: var(--akzent-voll, #2563c9); border-color: var(--akzent-voll, #2563c9); color: #fff; }
   .ms-seg button[aria-pressed="true"] small { color: rgba(255,255,255,.88); }
-  .ms-seg button .stern { font-size: .7rem; font-weight: 700; color: var(--good); }
+  .ms-seg button .stern { font-size: var(--schrift-xs); font-weight: 700; color: var(--good); }
   .ms-seg button[aria-pressed="true"] .stern { color: #fff; }
   .ms-schritte { display: flex; gap: .35rem; flex-wrap: wrap; margin: 0 0 .8rem; padding: 0; list-style: none; }
-  .ms-schritte li { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface2); font-size: .8rem; font-weight: 600; color: var(--ink2); }
+  @media (max-width: 1099.98px) { .ms-inhalt, .pr-inhalt { display: flex; flex-direction: column; gap: .8rem; } .ms-inhalt > .ms-warn, .pr-inhalt > .pr-hinweis { margin-bottom: 0 !important; } }
+  .ms-schritte li { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface2); font-size: var(--schrift-xs); font-weight: 600; color: var(--ink2); }
   .ms-schritte li.an { background: var(--akzent-voll, #2563c9); border-color: var(--akzent-voll, #2563c9); color: #fff; }
   .ms-schritte li.fertig { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
   .ms-ablauf { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
   .ms-ablauf > li > button.zeile { width: 100%; display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .2rem .7rem; align-items: center; text-align: left; font: inherit; color: var(--ink);
-    padding: .55rem .7rem; min-height: 44px; border-radius: .6rem; border: 1px solid var(--line); background: var(--surface2); cursor: pointer; border-left: 4px solid var(--c, var(--line)); }
-  .ms-ablauf .nr { font-weight: 800; font-size: .8rem; color: var(--ink2); font-variant-numeric: tabular-nums; }
-  .ms-ablauf .zeile small { display: block; color: var(--ink2); font-size: .76rem; }
-  .ms-ablauf .stand { font-size: .8rem; font-weight: 700; white-space: nowrap; }
+    padding: .55rem .7rem; min-height: 44px; border-radius: var(--radius-l); border: 1px solid var(--c, var(--line)); background: var(--surface2); cursor: pointer; }
+  .ms-ablauf .nr { font-weight: 800; font-size: var(--schrift-xs); color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .ms-ablauf .zeile small { display: block; color: var(--ink2); font-size: var(--schrift-xs); }
+  .ms-ablauf .stand { font-size: var(--schrift-xs); font-weight: 700; white-space: nowrap; }
   .ms-ablauf li.jetzt > button.zeile { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
   .ms-frage { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .55rem; margin-top: .6rem; }
-  .ms-frage button { font: inherit; min-height: 64px; padding: .7rem .9rem; border-radius: .7rem; border: 2px solid var(--line); background: var(--surface2); color: var(--ink); cursor: pointer;
+  .ms-frage button { font: inherit; min-height: 64px; padding: .7rem .9rem; border-radius: var(--radius-l); border: 2px solid var(--line); background: var(--surface2); color: var(--ink); cursor: pointer;
     display: flex; align-items: center; gap: .7rem; text-align: left; font-weight: 600; }
-  .ms-frage button i { width: 2.2rem; height: 2.2rem; border-radius: .45rem; flex: none; background: var(--f, var(--line)); border: 1px solid rgba(0,0,0,.25); }
-  .ms-frage button small { display: block; font-weight: 400; color: var(--ink2); font-size: .8rem; }
+  .ms-frage button i { width: 2.2rem; height: 2.2rem; border-radius: var(--radius-m); flex: none; background: var(--f, var(--line)); border: 1px solid rgba(0,0,0,.25); }
+  .ms-frage button small { display: block; font-weight: 400; color: var(--ink2); font-size: var(--schrift-xs); }
   .ms-frage button[aria-pressed="true"] { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 12%, var(--surface2)); }
-  .ms-r { border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); padding: .8rem .85rem; display: flex; flex-direction: column; gap: .65rem; margin-top: .45rem; }
+  .ms-r { border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); padding: .8rem .85rem; display: flex; flex-direction: column; gap: .65rem; margin-top: .45rem; }
   .ms-r-kopf { display: flex; align-items: flex-start; gap: .7rem; }
-  .ms-r-kopf .nr { flex: none; min-width: 2.6rem; height: 2.6rem; border-radius: .5rem; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); font-weight: 800; font-variant-numeric: tabular-nums; }
-  .ms-r-kopf h3 { margin: 0; font-size: 1.08rem; } .ms-r-kopf .etw { font-size: .82rem; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .ms-r-kopf .nr { flex: none; min-width: 2.6rem; height: 2.6rem; border-radius: var(--radius-m); display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ms-r-kopf h3 { margin: 0; font-size: var(--schrift-l); } .ms-r-kopf .etw { font-size: var(--schrift-s); color: var(--ink2); font-variant-numeric: tabular-nums; }
   .ms-tags { display: flex; gap: .3rem; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
-  .ms-tag { font-size: .7rem; font-weight: 800; padding: .12rem .4rem; border-radius: .3rem; color: #fff; background: var(--grau-voll, #5f6873); }
+  .ms-tag { font-size: var(--schrift-xs); font-weight: 800; padding: .12rem .4rem; border-radius: var(--radius-s); color: #fff; background: var(--grau-voll, #5f6873); }
   .ms-tag.ex { background: #a33d12; } .ms-tag.pid { background: #8a5a00; }
-  .ms-umschlag { display: flex; align-items: center; gap: .45rem; font-size: .88rem; flex-wrap: wrap; }
-  .ms-umschlag i { width: 1.6rem; height: 1.1rem; border-radius: .25rem; border: 1px solid rgba(0,0,0,.3); display: inline-block; background: var(--f); }
-  .ms-zaehler { display: grid; grid-template-columns: 1fr auto; gap: .6rem .9rem; align-items: center; padding: .7rem .8rem; border-radius: .65rem; background: var(--surface2); border: 1px solid var(--line); }
-  .ms-zaehler .zahl { font-size: 2.6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-  .ms-zaehler .zahl small { font-size: 1rem; font-weight: 600; color: var(--ink2); }
-  .ms-zaehler .zeit { font-size: .85rem; color: var(--ink2); font-variant-numeric: tabular-nums; }
-  .ms-zaehler .balken { grid-column: 1 / -1; height: .5rem; border-radius: 999px; background: var(--line); overflow: hidden; }
-  .ms-zaehler .balken i { display: block; height: 100%; width: var(--p, 0%); background: var(--akzent); transition: width .2s; }
-  .ms-zaehler .knoepfe { display: flex; gap: .45rem; grid-column: 1 / -1; flex-wrap: wrap; }
-  .ms-hub { flex: 1 1 10rem; min-height: 64px !important; font-size: 1.15rem !important; font-weight: 800 !important; background: var(--akzent-voll, #2563c9) !important; border-color: var(--akzent-voll, #2563c9) !important; color: #fff !important; }
-  .ms-zaehler.voll { border-color: var(--good); } .ms-zaehler.voll .balken i { background: var(--good); }
+  .ms-umschlag { display: flex; align-items: center; gap: .45rem; font-size: var(--schrift-s); flex-wrap: wrap; }
+  .ms-umschlag i { width: 1.6rem; height: 1.1rem; border-radius: var(--radius-s); border: 1px solid rgba(0,0,0,.3); display: inline-block; background: var(--f); }
   .ms-erg { display: flex; flex-wrap: wrap; gap: .45rem; align-items: stretch; }
   .ms-erg .knopf { min-height: 52px; font-weight: 700; }
   .ms-erg .wert { display: flex; align-items: center; gap: .4rem; flex: 1 1 14rem; min-width: 0; max-width: 100%; }
-  .ms-erg .wert input { flex: 1; min-width: 0; min-height: 52px; font-size: 1.3rem; font-weight: 700; padding: 0 .7rem; border-radius: .55rem; border: 1px solid var(--line);
+  .ms-erg .wert input { flex: 1; min-width: 0; min-height: 52px; font-size: var(--schrift-xl); font-weight: 700; padding: 0 .7rem; border-radius: var(--radius-m); border: 1px solid var(--line);
     background: var(--surface2); color: var(--ink); font-variant-numeric: tabular-nums; }
-  .ms-erg .wert span { font-weight: 700; color: var(--ink2); font-size: .9rem; flex: none; }
-  .ms-bew { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; padding: .6rem .75rem; border-radius: .6rem; border-left: 5px solid var(--c, var(--line)); background: var(--surface2); }
-  .ms-bew b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-  .ms-schild { display: inline-flex; align-items: center; padding: .2rem .6rem; border-radius: .35rem; font-weight: 800; font-size: .82rem; color: #fff; background: var(--c-voll, var(--grau-voll, #5f6873)); }
-  .ms-hinweis { font-size: .85rem; color: var(--ink2); line-height: 1.45; } .ms-hinweis b { color: var(--ink); }
+  .ms-erg .wert span { font-weight: 700; color: var(--ink2); font-size: var(--schrift-s); flex: none; }
+  .ms-bew { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; padding: .6rem .75rem; border-radius: var(--radius-l); border: 1px solid var(--c, var(--line)); background: var(--surface2); }
+  .ms-bew b { font-size: var(--schrift-m); font-variant-numeric: tabular-nums; }
+  .ms-schild { display: inline-flex; align-items: center; padding: .2rem .6rem; border-radius: var(--radius-m); font-weight: 800; font-size: var(--schrift-s); color: #fff; background: var(--c-voll, var(--grau-voll, #5f6873)); }
+  .ms-hinweis { font-size: var(--schrift-s); color: var(--ink2); line-height: 1.45; } .ms-hinweis b { color: var(--ink); }
   .ms-r-a, .ms-r-b { display: contents; }
-  .ms-folge { font-size: .85rem; font-weight: 700; color: var(--akzent); }
+  .ms-folge { font-size: var(--schrift-s); font-weight: 700; color: var(--akzent); }
   .ms-folge svg { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
   .ms-auswertung { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
-  .ms-auswertung li { padding: .5rem .7rem; border-radius: .55rem; background: var(--surface2); border-left: 4px solid var(--ser); font-size: .9rem; }
-  .ms-auswertung li.bestaetigt { border-left-color: var(--crit); font-weight: 700; }
+  .ms-auswertung li { padding: .5rem .7rem; border-radius: var(--radius-m); background: var(--surface2); border: 1px solid var(--line); font-size: var(--schrift-s); }
+  .ms-auswertung li.bestaetigt { border-color: var(--crit); font-weight: 700; }
   .ms-kanal { display: grid; grid-template-columns: minmax(8rem, 1fr) auto; gap: .4rem .7rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--line); }
   .ms-kanal:first-of-type { border-top: 0; }
   .ms-kanal .ms-seg button { min-width: 5.4rem; }
@@ -121,39 +111,39 @@
   @media (max-width: 560px) { .ms-kanal { grid-template-columns: 1fr; } }
   .ms-werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .35rem .9rem; margin: 0; }
   .ms-werte div { display: flex; flex-direction: column; padding: .4rem 0; border-bottom: 1px solid var(--line); }
-  .ms-werte dt { font-size: .74rem; color: var(--ink2); } .ms-werte dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ms-werte dt { font-size: var(--schrift-xs); color: var(--ink2); } .ms-werte dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
   .ms-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
-  .ms-liste a { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .6rem .75rem; min-height: 44px; border-radius: .55rem; background: var(--surface2);
+  .ms-liste a { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .6rem .75rem; min-height: 44px; border-radius: var(--radius-m); background: var(--surface2);
     border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
   .ms-liste a small { color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .ms-proto { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  .ms-proto { width: 100%; border-collapse: collapse; font-size: var(--schrift-s); }
   .ms-proto th, .ms-proto td { text-align: left; padding: .4rem .45rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .ms-proto th { font-size: .74rem; color: var(--ink2); font-weight: 700; }
+  .ms-proto th { font-size: var(--schrift-xs); color: var(--ink2); font-weight: 700; }
   .ms-proto td.w { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
-  .ms-bild { margin: 0; display: flex; flex-direction: column; gap: .35rem; padding: .55rem .7rem .5rem; border-radius: .45rem; background: #fff; border: 1px solid var(--line); }
+  .ms-bild { margin: 0; display: flex; flex-direction: column; gap: .35rem; padding: .55rem .7rem .5rem; border-radius: var(--radius-m); background: #fff; border: 1px solid var(--line); }
   .ms-bild > div { display: flex; flex-direction: column; gap: .1rem; }
-  .ms-bild span { font-size: max(13px, .8125rem); color: #4b535c; font-weight: 600; }
+  .ms-bild span { font-size: var(--schrift-s); color: #4b535c; font-weight: 600; }
   .ms-bild img, .ms-bild svg { width: 100%; max-width: 34rem; height: auto; display: block; }
   .ms-bild figcaption { font-size: max(12px, .75rem); color: #5f6873; }
-  .ms-quer { font-size: .88rem; } .ms-quer > b { display: block; margin-bottom: .2rem; }
-  .ms-quer ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .15rem; } .ms-quer li span { font-weight: 600; } .ms-quer small { color: var(--ink2); font-size: max(13px, .8125rem); }
+  .ms-quer { font-size: var(--schrift-s); } .ms-quer > b { display: block; margin-bottom: .2rem; }
+  .ms-quer ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .15rem; } .ms-quer li span { font-weight: 600; } .ms-quer small { color: var(--ink2); font-size: var(--schrift-s); }
   .ms-treffer { list-style: none; margin: .3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
-  .ms-treffer li { padding: .6rem .75rem; border-radius: .55rem; background: var(--surface2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: .3rem; }
+  .ms-treffer li { padding: .6rem .75rem; border-radius: var(--radius-m); background: var(--surface2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: .3rem; }
   .ms-treffer li .kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem .8rem; align-items: center; }
-  .ms-treffer li small { color: var(--ink2); font-size: max(13px, .8125rem); }
+  .ms-treffer li small { color: var(--ink2); font-size: var(--schrift-s); }
   .ms-treffer .knopf { align-self: flex-start; }
-  .ms-gruppe { margin: .9rem 0 .2rem; font-size: max(13px, .875rem); font-weight: 600; color: var(--ink2); }
-  .ms-set-tab { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .ms-gruppe { margin: .9rem 0 .2rem; font-size: var(--schrift-s); font-weight: 600; color: var(--ink2); }
+  .ms-set-tab { width: 100%; border-collapse: collapse; font-size: var(--schrift-s); }
   .ms-set-tab th, .ms-set-tab td { text-align: left; padding: .45rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .ms-set-tab th { font-size: max(13px, .78rem); color: var(--ink2); font-weight: 600; }
+  .ms-set-tab th { font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
   .ms-set-tab td.z { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .ms-set-bild { width: 100%; max-width: 26rem; border-radius: .5rem; background: #fff; display: block; }
+  .ms-set-bild { width: 100%; max-width: 26rem; border-radius: var(--radius-m); background: #fff; display: block; }
   .ms-set { margin-top: 1.4rem; border: 1px solid var(--rand-stark, var(--rand)) !important; }
   .ms-set > .ms-set-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin: -.8rem -.9rem .8rem; padding: .75rem 1rem .75rem .9rem;
-    background: var(--surface3, var(--surface2)); border-bottom: 1px solid var(--rand-stark, var(--rand)); border-left: 6px solid var(--c, var(--akzent)); border-radius: var(--rund) var(--rund) 0 0; }
-  .ms-set > .ms-set-kopf h2 { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; min-height: 0 !important; font-size: 1.15rem !important; font-weight: 700 !important; color: var(--ink) !important; flex: 1 1 14rem; }
-  .ms-set-kopf .ms-schild { font-size: .8rem; }
-  .ms-warn { padding: .6rem .75rem; border-radius: .55rem; border-left: 4px solid var(--crit); background: color-mix(in srgb, var(--crit) 10%, var(--surface2)); font-size: .88rem; }
+    background: var(--surface3, var(--surface2)); border-bottom: 1px solid var(--rand-stark, var(--rand)); border-radius: var(--rund) var(--rund) 0 0; }
+  .ms-set > .ms-set-kopf h2 { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; min-height: 0 !important; font-size: var(--schrift-l) !important; font-weight: 700 !important; color: var(--ink) !important; flex: 1 1 14rem; }
+  .ms-set-kopf .ms-schild { font-size: var(--schrift-xs); }
+  .ms-warn { padding: .6rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--crit); background: color-mix(in srgb, var(--crit) 10%, var(--surface2)); font-size: var(--schrift-s); }
   `;
   document.head.appendChild(st);
 
@@ -202,9 +192,8 @@
     pos: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'Anzeige'] };
   const etwText = r => [r.etw1 !== null && r.etw1 !== undefined ? `ETW-1 ${zt(r.etw1)} ${r.einheit || 'ppm'}` : 'ETW-1 –', r.etw4 !== null && r.etw4 !== undefined ? `ETW-4 ${zt(r.etw4)} ${r.einheit || 'ppm'}` : 'ETW-4 –'].join(' · ');
 
-  // ---------------------------------------------------------------- Röhrchen-Karte: Hubzahl, Hübe zählen, Ergebnis, Bewertung
+  // ---------------------------------------------------------------- Röhrchen-Karte: Hubzahl, Ergebnis, Bewertung
   // r: Röhrchen (Messkonzept oder aus dem Stoffblatt); e: gemerktes Ergebnis; opt: { huebe, extraStufen, aendern(e), titelZusatz }
-  const zaehler = new Map();            // Schlüssel -> { n, start, ziel }
   function ergebnisText(r, e) {
     if (!e) return '';
     if (r.qualitativ || r.sensor) return e.anzeige ? 'Anzeige' + (e.farbe ? ' (' + e.farbe + ')' : '') + (e.wert ? ' ' + zt(M.zahl(e.wert)) + ' ' + (r.einheit || 'ppm') : '') : 'keine Anzeige';
@@ -221,22 +210,9 @@
     const k = `${opt.schluessel || 'r'}-${r.nr || r.name}`;
     const stufen = [...(r.stufen || []), ...(opt.extraStufen || [])];
     const hz = Number((e && e.huebe) || opt.huebe || (stufen.find(s => s.empf) || stufen[0] || {}).n || 0) || 0;
-    const st_ = stufen.find(s => s.n === hz);
-    const z = zaehler.get(k);
     const bew = bewertungVon(r, e), farb = bew ? STUFE[bew.stufe] || STUFE.ohne : null;
     const tags = (r.ex ? '<span class="ms-tag ex" title="in hohen Konzentrationen auch mit katalytischem Ex-Sensor erfassbar">EX</span>' : '') +
       (r.pid ? '<span class="ms-tag pid" title="in hohen Konzentrationen auch mit PID erfassbar">PID</span>' : '');
-    const zaehlerHtml = !stufen.length || r.sensor ? '' : (() => {
-      const n = z ? z.n : 0, ziel = hz || null, sek = z && z.start ? Math.round((Date.now() - z.start) / 1000) : 0;
-      return `<div class="ms-zaehler${ziel && n >= ziel ? ' voll' : ''}" data-zaehler="${esc(k)}" style="--p:${ziel ? Math.min(100, Math.round(n / ziel * 100)) : 0}%">
-        <div class="zahl" aria-live="polite"><span data-hubzahl>${n}</span><small>${ziel ? ` / ${ziel} ${ziel === 1 ? 'Hub' : 'Hübe'}` : ' Hübe'}</small></div>
-        <div class="zeit"><span data-zeit>${z && z.start ? dauer(sek) : '–'}</span>${st_ && st_.s ? ` von ca. ${dauer(st_.s)}` : ''}</div>
-        <div class="balken" aria-hidden="true"><i></i></div>
-        <div class="knoepfe"><button type="button" class="knopf ms-hub" data-hub="${esc(k)}">${ICON.plus}Hub gezählt</button>
-          <button type="button" class="knopf" data-hub-minus="${esc(k)}" aria-label="Einen Hub zurück">${ICON.minus}</button>
-          <button type="button" class="knopf" data-hub-null="${esc(k)}">Neu</button></div>
-        <div class="ms-hinweis" style="grid-column:1/-1">${ziel && n >= ziel ? '<b>Hubzahl erreicht – Röhrchen ablesen.</b>' : 'Nach jedem Hub tippen, sobald die Hubende-Anzeige der Pumpe erscheint.'}</div></div>`;
-    })();
     const stufenHtml = stufen.length > 1 ? `<div><div class="ms-hinweis" style="margin-bottom:.3rem">Hubzahl</div><div class="ms-seg" role="group" aria-label="Hubzahl">${stufen.map(s =>
       `<button type="button" data-huebe="${s.n}" aria-pressed="${s.n === hz}">${s.n} ${s.n === 1 ? 'Hub' : 'Hübe'}${s.empf ? ' <span class="stern">empfohlen</span>' : ''}<small>${s.s ? 'ca. ' + dauer(s.s) : ''}${s.bis !== undefined ? ` · ${zt(s.von)}–${zt(s.bis)} ${r.einheit || 'ppm'}` : ''}${s.quelle ? ' · ' + esc(s.quelle) : ''}</small></button>`).join('')}</div></div>`
       : stufen.length === 1 ? `<div class="ms-hinweis"><b>${stufen[0].n} ${stufen[0].n === 1 ? 'Hub' : 'Hübe'}</b>${stufen[0].s ? ` · ca. ${dauer(stufen[0].s)}` : ''}${stufen[0].bis !== undefined ? ` · Messbereich ${zt(stufen[0].von)}–${zt(stufen[0].bis)} ${r.einheit || 'ppm'}` : ''}</div>`
@@ -244,41 +220,30 @@
     const wertFeld = !r.qualitativ;
     const ergHtml = `<div class="ms-erg" role="group" aria-label="Ergebnis">
         <button type="button" class="knopf" data-erg="nein" aria-pressed="${!!(e && !e.anzeige)}">${ICON.kreuz}${r.sensor ? 'Keine Anzeige' : 'Keine Verfärbung'}</button>
-        ${r.farben ? r.farben.map(f => `<button type="button" class="knopf" data-erg="ja" data-farbe="${esc(f)}" aria-pressed="${!!(e && e.anzeige && e.farbe === f)}"><i style="display:inline-block;width:1rem;height:1rem;border-radius:.2rem;background:${farbe(f)}"></i>Verfärbung ${esc(f)}</button>`).join('')
+        ${r.farben ? r.farben.map(f => `<button type="button" class="knopf" data-erg="ja" data-farbe="${esc(f)}" aria-pressed="${!!(e && e.anzeige && e.farbe === f)}"><i style="display:inline-block;width:1rem;height:1rem;border-radius:var(--radius-s);background:${farbe(f)}"></i>Verfärbung ${esc(f)}</button>`).join('')
           : r.qualitativ ? `<button type="button" class="knopf" data-erg="ja" aria-pressed="${!!(e && e.anzeige)}">${ICON.haken}Verfärbung</button>` : ''}
         ${wertFeld ? `<label class="wert"><span>${r.sensor ? 'Messwert' : 'Abgelesen'}</span><input inputmode="decimal" autocomplete="off" data-wert placeholder="Wert" value="${e && e.anzeige && e.wert !== undefined && e.wert !== null ? esc(String(e.wert).replace('.', ',')) : ''}" aria-label="Abgelesener Wert in ${esc(r.einheit || 'ppm')}"><span>${esc(r.einheit || 'ppm')}</span></label>
           <button type="button" class="knopf los" data-erg="wert">${ICON.haken}Übernehmen</button>` : ''}</div>`;
     const bewHtml = bew ? `<div class="ms-bew" style="--c:${farb[0]}"><span class="ms-schild" style="--c-voll:${farb[1]}">${esc(bew.stufe === 'unter' || bew.stufe === 'etw4' || bew.stufe === 'etw1' ? STUFE[bew.stufe][2] : STUFE[bew.stufe] ? STUFE[bew.stufe][2] : '')}</span>
         <b>${esc(ergebnisText(r, e))}</b><span>${esc(bew.text || '')}</span>${bew.bereich ? `<span class="ms-hinweis" style="flex-basis:100%"><b>Hinweis:</b> ${esc(bew.bereich)}</span>` : ''}</div>` : '';
-    // zwei Hüllen ohne eigenes Aussehen (display: contents): Kopf, Zeichnung, Umschlag, Hubzahl | Zähler, Querempfindlichkeit, Ergebnis,
+    // zwei Hüllen ohne eigenes Aussehen (display: contents): Kopf, Zeichnung, Umschlag, Hubzahl | Querempfindlichkeit, Ergebnis,
     // Bewertung – beim bekannten Stoff ab 1100 px zwei feste Spalten (breit.js), sonst wie bisher untereinander
     return `<div class="ms-r" data-roehrchen="${esc(k)}"><div class="ms-r-a">
       <div class="ms-r-kopf">${r.nr ? `<span class="nr">${r.nr}</span>` : ''}<div><h3>${esc(r.name)}${opt.titelZusatz ? ` <small style="font-weight:400;color:var(--ink2)">${esc(opt.titelZusatz)}</small>` : ''}</h3>
         <div class="etw">${r.quer ? `Nachweis von ${esc(r.quer)} über Querempfindlichkeit – nur qualitativ` : r.qualitativ ? 'qualitativer Test' : r.sensor ? esc(r.sensor) + ' · ' + etwText(r) : etwText(r)}${r.bestellnr ? ` · Best.-Nr. ${esc(r.bestellnr)}` : ''}</div></div><div class="ms-tags">${tags}</div></div>
       ${bildHtml(r)}${umschlagHtml(r.umschlag)}
-      ${stufenHtml}</div><div class="ms-r-b">${zaehlerHtml}
+      ${stufenHtml}</div><div class="ms-r-b">
       ${opt.quer ? '' : querHtml(r)}
       ${ergHtml}${bewHtml}
       ${r.folgeText && e && e.anzeige ? `<div class="ms-folge">${ICON.pfeil} ${esc(r.folgeText)}</div>` : ''}</div></div>`;
   }
   // Ereignisse einer Ansicht mit Röhrchen-Karten (Delegation); finde(k) -> { r, e, setzen(neu) }
-  function kartenBedienen(el, finde, neuZeichnen) {
+  function kartenBedienen(el, finde) {
     el.addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
       const karte = t.closest('[data-roehrchen]'); if (!karte) return;
       const k = karte.dataset.roehrchen, f = finde(k); if (!f) return;
       if (t.dataset.huebe) { f.setzen({ ...(f.e || { anzeige: null }), huebe: Number(t.dataset.huebe) }, true); return; }
-      if (t.dataset.hub || t.dataset.hubMinus || t.dataset.hubNull) {
-        const z = zaehler.get(k) || { n: 0, start: 0 };
-        if (t.dataset.hub) { if (!z.start) z.start = Date.now(); z.n++; if (navigator.vibrate) try { navigator.vibrate(18); } catch { /* egal */ } }
-        else if (t.dataset.hubMinus) z.n = Math.max(0, z.n - 1);
-        else { z.n = 0; z.start = 0; }
-        zaehler.set(k, z);
-        const ziel = Number((f.e && f.e.huebe) || f.huebe || 0);
-        if (ziel && z.n === ziel && navigator.vibrate) try { navigator.vibrate([60, 60, 60]); } catch { /* egal */ }
-        neuZeichnen(k, 'data-hub' + (t.dataset.hub ? '' : t.dataset.hubMinus ? '-minus' : '-null'));
-        return;
-      }
       if (t.dataset.erg) {
         const huebe = Number((f.e && f.e.huebe) || f.huebe || 0) || null;
         if (t.dataset.erg === 'nein') f.setzen({ anzeige: false, huebe, zeit: Date.now() });
@@ -289,10 +254,6 @@
     });
     el.addEventListener('keydown', ev => { const i = ev.target.closest('[data-wert]'); if (i && ev.key === 'Enter') { ev.preventDefault(); i.closest('.ms-erg').querySelector('[data-erg="wert"]').click(); } });
   }
-  // Zeitanzeige der laufenden Zähler
-  setInterval(() => { for (const zEl of document.querySelectorAll('[data-zaehler]')) { const z = zaehler.get(zEl.dataset.zaehler); const s = zEl.querySelector('[data-zeit]');
-    if (z && z.start && s) s.textContent = dauer(Math.round((Date.now() - z.start) / 1000)); } }, 1000);
-
   // ---------------------------------------------------------------- Kopf einer Messung: Ort, Höhe, Trupp, Mehrgasmessgerät
   const HOEHE = [['boden', 'Bodennähe'], ['150', 'ca. 1,50 m'], ['decke', 'unter der Raumdecke']];
   function kopfHtml(m, { pid = true } = {}) {
@@ -306,9 +267,11 @@
       <div class="ms-kopfzeile">${M.MEHRGAS.filter(k => pid || k.id !== 'pid').map(k => { const v = M.zahl(mg[k.id]); const w = v !== null && k.warn(v);
         return `<label class="ms-feld${w ? ' warn' : ''}">${k.name} (${k.einheit})<input inputmode="decimal" data-mehrgas="${k.id}" value="${mg[k.id] !== undefined && mg[k.id] !== null ? esc(String(mg[k.id]).replace('.', ',')) : ''}" autocomplete="off"><small>${w ? esc(k.warnText) : ''}</small></label>`; }).join('')}</div>
       <div class="ms-hinweis">Während der Messung kontinuierlich auf Ex/OX prüfen und ggf. Maßnahmen ergreifen.</div>
+      <div data-pinfeld></div>
       ${bericht() ? `<div class="ez-aktionen"><button type="button" class="knopf" data-mehrgas-doku>${ICON.doku}Mehrgaswerte ins Einsatztagebuch</button></div>` : ''}</section>`;
   }
   function kopfBedienen(el, m, neu) {
+    if (bericht()) GSZMesswerte.pinFeld(el.querySelector('[data-pinfeld]'), m.pin, p => { m.pin = p; sichern(); });
     el.addEventListener('input', ev => {
       const f = ev.target.closest('[data-feld]'); if (f) { m[f.dataset.feld] = f.value; sichern(); return; }
       const g = ev.target.closest('[data-mehrgas]');
@@ -323,9 +286,8 @@
         const b = bericht(); if (!b) return;
         const werte = {}; for (const k of b.KANAL) werte[k.id] = M.zahl((m.mehrgas || {})[k.id]);
         if (Object.values(werte).every(v => v === null) && M.zahl((m.mehrgas || {}).pid) === null) { meldung('Noch keine Messwerte eingetragen.', 3000); return; }
-        b.einsatz.messungen.unshift({ zeit: Date.now(), werte, extra: M.zahl((m.mehrgas || {}).pid) !== null ? `PID ${zt(M.zahl(m.mehrgas.pid))} ppm` : '', ort: ortText(m) });
+        b.einsatz.messungen.unshift({ zeit: Date.now(), werte, extra: M.zahl((m.mehrgas || {}).pid) !== null ? `PID ${zt(M.zahl(m.mehrgas.pid))} ppm` : '', ort: ortText(m), ...(m.pin ? { pin: m.pin } : {}) });
         b.eintragen(`Messung Mehrgasmessgerät${m.ort ? ' (' + m.ort + ')' : ''} übernommen`, 'messung');
-        try { localStorage.setItem('gsz-einsatz-aktiv', JSON.stringify(b.einsatz)); } catch { /* voll */ }
         meldung('Mehrgaswerte ins Einsatztagebuch übernommen.', 3000);
       }
     });
@@ -333,7 +295,7 @@
   const ortText = m => [m.ort, (HOEHE.find(h => h[0] === m.hoehe) || [])[1], m.trupp].filter(Boolean).join(' · ');
   function ergebnisInsTagebuch(m, r, e, zusatz = '') {
     const b = bewertungVon(r, e);
-    tagebuch(`Röhrchen ${r.nr ? 'Nr. ' + r.nr + ' ' : ''}${r.name}${e.huebe ? ', ' + e.huebe + (e.huebe === 1 ? ' Hub' : ' Hübe') : ''}: ${ergebnisText(r, e)}${b && b.text && e.anzeige ? ' – ' + b.text : ''}${zusatz}${ortText(m) ? ' · ' + ortText(m) : ''}`);
+    tagebuch(`Röhrchen ${r.nr ? 'Nr. ' + r.nr + ' ' : ''}${r.name}${e.huebe ? ', ' + e.huebe + (e.huebe === 1 ? ' Hub' : ' Hübe') : ''}: ${ergebnisText(r, e)}${b && b.text && e.anzeige ? ' – ' + b.text : ''}${zusatz}${ortText(m) ? ' · ' + ortText(m) : ''}${m.pin ? ` · Messpunkt ${m.pin.lat.toFixed(5)}, ${m.pin.lon.toFixed(5)}` : ''}`);
   }
 
   // ---------------------------------------------------------------- Ansicht #messen
@@ -351,15 +313,16 @@
     if (unterseite === 'simultan') return simultanZeigen();
     startZeigen();
   }
+  const PFEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   function startZeigen() {
     const c = neu({ titel: 'Messen', unter: 'Prüfröhrchen nach Dräger-Messstrategie', eltern: 'start' });
     const letzte = daten.messungen.find(x => x.id === daten.aktiv && !x.ende);
-    c.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Lage wählen</h2>
+    c.insertAdjacentHTML('beforeend', `${GSZMesswerte.karteHtml()}<section class="kachel ez-karte"><h2>Lage wählen</h2>
       <div class="ms-lagen">
-        <a class="ms-lage" href="#messen/unbekannt" style="--c:var(--ser)">${ICON.frage}<b>Unbekannter Gefahrstoff</b><span>Geführter Ablauf Blatt A–E: Säuretest bzw. pH, dann Röhrchen nach Anzeige</span><span class="pf">›</span></a>
-        <a class="ms-lage" href="#messen/brand" style="--c:var(--crit)">${ICON.feuer}<b>Brand</b><span>Mehrgasmessgerät, Simultantest (Leitsubstanzen bzw. Set I), Einzelröhrchen</span><span class="pf">›</span></a>
-        <a class="ms-lage" href="#messen/bekannt" style="--c:var(--akzent)">${ICON.stoff}<b>Bekannter Gefahrstoff</b><span>44 Stoffe der ETW-Liste: passendes Röhrchen, Hübe, Anzeige von Sensoren</span><span class="pf">›</span></a>
-        <a class="ms-lage" href="#messen/simultan" style="--c:var(--ink2)">${ICON.roehrchen}<b>Simultantest-Sets</b><span>Was misst welches Set: Kanäle, Markierungen, Bewertung gegen ETW</span><span class="pf">›</span></a>
+        <a class="ms-lage" href="#messen/unbekannt">${ICON.frage}<b>Unbekannter Gefahrstoff</b><span>Geführter Ablauf Blatt A–E: Säuretest bzw. pH, dann Röhrchen nach Anzeige</span><span class="pf">${PFEIL}</span></a>
+        <a class="ms-lage" href="#messen/brand">${ICON.feuer}<b>Brand</b><span>Mehrgasmessgerät, Simultantest (Leitsubstanzen bzw. Set I), Einzelröhrchen</span><span class="pf">${PFEIL}</span></a>
+        <a class="ms-lage" href="#messen/bekannt">${ICON.stoff}<b>Bekannter Gefahrstoff</b><span>44 Stoffe der ETW-Liste: passendes Röhrchen, Hübe, Anzeige von Sensoren</span><span class="pf">${PFEIL}</span></a>
+        <a class="ms-lage" href="#messen/simultan">${ICON.roehrchen}<b>Simultantest-Sets</b><span>Was misst welches Set: Kanäle, Markierungen, Bewertung gegen ETW</span><span class="pf">${PFEIL}</span></a>
       </div>
       ${letzte && letzte.lage !== 'einzel' ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${letzte.lage || 'unbekannt'}">${ICON.pfeil}Laufende Messung fortsetzen (${esc(letzte.lage === 'brand' ? 'Brand' : letzte.lage === 'bekannt' ? 'bekannter Stoff' : 'unbekannter Stoff')}, seit ${uhr(letzte.beginn)})</a>
         <a class="knopf" href="#messen/protokoll">${ICON.doku}Protokoll</a></div>` : daten.messungen.length ? `<div class="ez-aktionen"><a class="knopf" href="#messen/protokoll">${ICON.doku}Protokoll der Messungen</a></div>` : ''}
@@ -369,6 +332,7 @@
       <div id="ms-was-erg"></div></section>
     <section class="kachel ez-karte"><h2>Grundsätze</h2><ul class="ez-zeilen">${M.HINWEISE.map(h => `<li data-z="•">${esc(h)}</li>`).join('')}</ul>
       <div class="ez-klein" style="margin-top:.5rem">${esc(M.QUELLE)}. Maßgeblich sind Aufdruck und Gebrauchsanweisung des jeweiligen Röhrchens.</div></section>`);
+    if (bericht()) el.insertAdjacentHTML('beforeend', '<div class="gsz-fuss"><a class="knopf primaer" href="#messung/neu">Neue Messung</a></div>');
     const was = c.querySelector('#ms-was'), erg = c.querySelector('#ms-was-erg');
     let t = null;
     was.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { erg.innerHTML = suchErgebnisHtml(was.value); }, 150); });
@@ -411,15 +375,14 @@
     const k = key + '|' + quer, e = m.querErg[k];
     const qe = quer ? M.QUER.filter(x => (r0.nr && x.nr === r0.nr) || x.r === r0.name).find(x => x.stoffe.some(sx => sx.toLowerCase() === quer.toLowerCase())) || M.QUER.find(x => (r0.nr && x.nr === r0.nr) || x.r === r0.name) : null;
     const r = quer ? { ...r0, qualitativ: true, quer, umschlag: qe && qe.farbe ? [(Array.isArray(r0.umschlag) ? r0.umschlag[0] : String(r0.umschlag || '').split('→')[0].trim()), qe.farbe] : r0.umschlag, querFarbe: qe && qe.farbe } : r0;
-    c.insertAdjacentHTML('beforeend', `${quer ? `<div class="ms-warn" style="border-left-color:var(--akzent);background:var(--akzent-t, rgba(92,157,245,.14));margin-bottom:.8rem">
+    c.insertAdjacentHTML('beforeend', `${quer ? `<div class="ms-warn" style="border-color:var(--akzent);background:var(--akzent-t, rgba(92,157,245,.14));margin-bottom:.8rem">
         <b>${esc(quer)}</b> wird von ${esc(r0.name)} angezeigt${qe ? ': ' + esc(qe.wie) : ''}. Die Skala gilt für ${esc(r0.stoff || r0.name.replace(/ [\d,%/a-d]+$/, ''))} – das Ergebnis ist nur ein Hinweis (Verfärbung ja/nein), keine Konzentration von ${esc(quer)}. Möglichst mit einer zweiten Methode bestätigen.${qe && qe.s ? ` <span class="ez-klein">Quelle: Stoffblatt S. ${qe.s}.</span>` : ''}</div>` : ''}
       ${kopfHtml(m, { pid: true })}
       <section class="kachel ez-karte" id="ms-messen"><h2>Messen</h2>${roehrchenKarte(r, e, { schluessel: 'q', quer })}</section>
       ${r0.stoffblatt ? `<div class="ez-aktionen"><a class="knopf" href="#messen/bekannt/${encodeURIComponent(r0.stoffblatt.cas.split(' ')[0])}">${ICON.pfeil}Stoffblatt ${esc(kurz(r0.stoffblatt))}</a></div>` : ''}`);
     kopfBedienen(c, m, () => {});
     kartenBedienen(c, () => ({ r, e: m.querErg[k], huebe: (r.stufen.find(x => x.empf) || r.stufen[0] || {}).n, setzen(neu, nurHuebe) { m.querErg[k] = { ...neu, roehrchen: r0.name, quer }; sichern();
-      if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, quer ? ` (auf ${quer} über Querempfindlichkeit)` : ''); roehrchenSeite(key, quer); } }),
-      (kk, knopf) => { roehrchenSeite(key, quer); const b = el.querySelector(`[data-roehrchen="${kk}"] [${knopf}]`); if (b) b.focus(); });
+      if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, quer ? ` (auf ${quer} über Querempfindlichkeit)` : ''); roehrchenSeite(key, quer); } }));
     bilderLaden(c);
   }
   // ---------------------------------------------------------------- Übersicht: was misst welches Simultantest-Set
@@ -476,7 +439,7 @@
       <section class="kachel ez-karte" id="ms-ablauf"><h2>Ablauf</h2>${schritteHtml}
         ${frageHtml}
         ${p.schritte.length ? `<ol class="ms-ablauf" style="margin-top:.8rem">${p.schritte.map(zeile).join('')}</ol>` : ''}
-        ${p.naechste.art === 'fertig' ? `<div class="ms-warn" style="margin-top:.8rem;border-left-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--surface2))"><b>Ablauf abgeschlossen.</b> Zur Sicherheit sollten alle Röhrchen des Messkonzepts, mindestens alle des jeweiligen Blattes gemessen werden.</div>
+        ${p.naechste.art === 'fertig' ? `<div class="ms-warn" style="margin-top:.8rem;border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--surface2))"><b>Ablauf abgeschlossen.</b> Zur Sicherheit sollten alle Röhrchen des Messkonzepts, mindestens alle des jeweiligen Blattes gemessen werden.</div>
           ${p.optional.length ? `<div class="ms-hinweis" style="margin-top:.6rem">Weitere Röhrchen des Messkonzepts:</div><div class="ms-seg" style="margin-top:.3rem">${p.optional.map(n => `<button type="button" data-zusatz="${n}">Nr. ${n} ${esc(M.roehrchen(n).name)}</button>`).join('')}</div>` : ''}` : ''}
         ${zusatzHtml(m)}
         ${blattHinweise ? `<details class="ez-mehr" style="margin-top:.7rem"><summary>Hinweise zu den Blättern</summary><div class="inhalt"><ul class="ez-zeilen">${blattHinweise}</ul></div></details>` : ''}
@@ -498,7 +461,7 @@
         unbekanntZeigen(nurHuebe || (vorher.naechste.nr !== nr && neu.anzeige !== null && typeof neu.anzeige === 'boolean' ? undefined : nr));
         if (!nurHuebe && typeof neu.anzeige === 'boolean') { const n2 = M.plan(m).naechste; const ziel = n2.nr ? el.querySelector(`[data-schritt="${n2.nr}"]`) : el.querySelector('#ms-auswertung');
           if (ziel) ziel.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }; };
-    kartenBedienen(c, findeKarte, (k, knopf) => { unbekanntZeigen(Number(k.split('-').pop())); const b = el.querySelector(`[data-roehrchen="${k}"] [${knopf}]`); if (b) b.focus(); });
+    kartenBedienen(c, findeKarte);
     bilderLaden(c);
   }
   function auswertungHtml(m) {
@@ -522,25 +485,18 @@
     const c = neu({ titel: 'Messen bei Bränden', unter: 'Messen · Simultantest und Einzelröhrchen', eltern: 'messen' });
     const set = M.SETS.find(s => s.id === m.setWahl) || M.SETS[0];
     const werte = m.sets[set.id] || {};
-    const k = 'brand-set-' + set.id, z = zaehler.get(k);
     const kanal = (kn, i) => { const w = werte[i], b = w !== undefined && w !== null ? M.kanalBewerten(kn, w) : null, f = b ? STUFE[b.stufe] : null;
       const knopf = (stufe, text) => `<button type="button" data-kanal="${i}" data-stufe="${stufe}" aria-pressed="${w === stufe}"${stufe && kn.marken[stufe - 1] === null ? ' disabled' : ''}>${text}</button>`;
       return `<div class="ms-kanal"><div><b>${esc(kn.name)}</b><div class="ms-hinweis">ETW-4 ${zt(kn.etw4)} · ETW-1 ${kn.etw1 !== null ? zt(kn.etw1) : '–'} ppm</div></div>
         <div class="ms-seg" role="group" aria-label="${esc(kn.name)}">${knopf(0, 'keine Anzeige')}${knopf(1, kn.marken[0] !== null ? `1. Marke<small>${zt(kn.marken[0])} ppm</small>` : '1. Marke<small>–</small>')}${knopf(2, kn.marken[1] !== null ? `2. Marke<small>${zt(kn.marken[1])} ppm</small>` : '2. Marke<small>–</small>')}</div>
         ${b ? `<div class="ms-bew" style="--c:${f[0]}"><span class="ms-schild" style="--c-voll:${f[1]}">${esc(f[2])}</span><span>${esc(b.text)}</span></div>` : ''}
         ${kn.anm ? `<div class="ms-hinweis" style="grid-column:1/-1">${esc(kn.anm)}</div>` : ''}</div>`; };
-    const zaehlerHtml = `<div class="ms-zaehler${set.huebe && z && z.n >= set.huebe ? ' voll' : ''}" data-zaehler="${k}" style="--p:${set.huebe && z ? Math.min(100, Math.round(z.n / set.huebe * 100)) : 0}%">
-      <div class="zahl"><span>${z ? z.n : 0}</span><small>${set.huebe ? ` / ${set.huebe} Hübe` : ' Hübe'}</small></div><div class="zeit"><span data-zeit>${z && z.start ? dauer(Math.round((Date.now() - z.start) / 1000)) : '–'}</span></div>
-      <div class="balken" aria-hidden="true"><i></i></div>
-      <div class="knoepfe"><button type="button" class="knopf ms-hub" data-set-hub>${ICON.plus}Hub gezählt</button><button type="button" class="knopf" data-set-hub-minus aria-label="Einen Hub zurück">${ICON.minus}</button><button type="button" class="knopf" data-set-hub-null>Neu</button></div>
-      <div class="ms-hinweis" style="grid-column:1/-1">${set.huebe ? (z && z.n >= set.huebe ? '<b>Hubzahl erreicht – Markierungen ablesen.</b>' : 'Nach jedem Hub tippen.') : 'Hubzahl nach Gebrauchsanweisung des Sets.'}</div></div>`;
     // Die Einzelröhrchen stehen in einer eigenen Hülle (.ms-einzel-karten, ohne eigenes Aussehen): ab 1100 px stehen die Karten darin
     // nebeneinander (breit.js), Überschrift und Hinweis des Panels bleiben darüber
     c.insertAdjacentHTML('beforeend', `${kopfHtml(m, { pid: false })}
       <section class="kachel ez-karte" id="ms-set"><h2>Dräger-Simultantest</h2>
         <div class="ms-seg" role="group" aria-label="Simultantest-Set">${M.SETS.filter(s => !s.begasung).map(s => `<button type="button" data-set="${s.id}" aria-pressed="${s.id === set.id}">${esc(s.name.replace('Simultantest-', '').replace('Simultantest ', ''))}<small>${s.huebe ? s.huebe + ' Hübe' : 'Hübe laut Anleitung'}${s.brand ? ' · Brand-Blatt' : ''}</small></button>`).join('')}</div>
         <div class="ms-hinweis" style="margin:.5rem 0"><a href="#messen/simultan">Was misst welches Set?</a> · ${set.brand ? 'Bei Bränden nach der Messstrategie: Leitsubstanzen vfdb (20 Hübe) <b>oder</b> Set I (10 Hübe).' : 'Ergänzend, z. B. bei Verdacht auf weitere Brand- und Zersetzungsgase.'} ${set.hinweis ? esc(set.hinweis) : ''}</div>
-        ${zaehlerHtml}
         <div style="margin-top:.6rem">${set.kanaele.map(kanal).join('')}</div></section>
       <section class="kachel ez-karte" id="ms-einzel"><h2>Dräger-Einzelröhrchen</h2><div class="ms-hinweis">Nach dem Brand-Blatt der Messstrategie mit diesen Hubzahlen.</div>
         <div class="ms-einzel-karten">${M.BRAND_EINZEL.map(x => { const r = M.roehrchen(x.nr), e = (m.einzel || {})[x.nr];
@@ -554,24 +510,18 @@
       if (t.dataset.kanal !== undefined) { const i = Number(t.dataset.kanal), s = Number(t.dataset.stufe); m.sets[set.id] = m.sets[set.id] || {}; m.sets[set.id][i] = s; sichern();
         const kn = set.kanaele[i], b = M.kanalBewerten(kn, s); tagebuch(`Simultantest ${set.name.replace(/^Simultantest(-Set)? ?/, '')} · ${kn.name}: ${s ? s + '. Marke' : 'keine Anzeige'}${b ? ' – ' + b.text : ''}${ortText(m) ? ' · ' + ortText(m) : ''}`);
         brandZeigen(); const f = el.querySelector(`[data-kanal="${i}"][data-stufe="${s}"]`); if (f) f.focus(); return; }
-      if (t.hasAttribute('data-set-hub') || t.hasAttribute('data-set-hub-minus') || t.hasAttribute('data-set-hub-null')) {
-        const zz = zaehler.get(k) || { n: 0, start: 0 };
-        if (t.hasAttribute('data-set-hub')) { if (!zz.start) zz.start = Date.now(); zz.n++; if (navigator.vibrate) try { navigator.vibrate(set.huebe && zz.n === set.huebe ? [60, 60, 60] : 18); } catch { /* egal */ } }
-        else if (t.hasAttribute('data-set-hub-minus')) zz.n = Math.max(0, zz.n - 1); else { zz.n = 0; zz.start = 0; }
-        zaehler.set(k, zz); brandZeigen(); const f = el.querySelector(t.hasAttribute('data-set-hub') ? '[data-set-hub]' : t.hasAttribute('data-set-hub-minus') ? '[data-set-hub-minus]' : '[data-set-hub-null]'); if (f) f.focus(); return; }
       if (t.hasAttribute('data-neu')) { if (!confirm('Neue Messung beginnen? Die bisherige bleibt im Protokoll.')) return; m.ende = Date.now(); sichern(); aktiveMessung('brand'); brandZeigen(); }
     });
     kartenBedienen(c, kk => { const nr = Number(kk.split('-').pop()), r = M.roehrchen(nr), x = M.BRAND_EINZEL.find(y => y.nr === nr); if (!r || !x) return null;
-      return { r, e: (m.einzel || {})[nr], huebe: x.huebe, setzen(neu, nurHuebe) { m.einzel = m.einzel || {}; m.einzel[nr] = neu; sichern(); if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, ' (Brand)'); brandZeigen(); } }; },
-      (kk, knopf) => { brandZeigen(); const b = el.querySelector(`[data-roehrchen="${kk}"] [${knopf}]`); if (b) b.focus(); });
+      return { r, e: (m.einzel || {})[nr], huebe: x.huebe, setzen(neu, nurHuebe) { m.einzel = m.einzel || {}; m.einzel[nr] = neu; sichern(); if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, ' (Brand)'); brandZeigen(); } }; });
     bilderLaden(c);
   }
 
   // ---------------------------------------------------------------- bekannter Gefahrstoff
   const kurz = s => s.name.replace(/\s*\(.*$/, '');
   const stoffVon = cas => STOFFE.find(s => s.cas.split(/\s*\/\s*/).includes(cas)) || null;
-  const nfpaHtml = n => `<span title="NFPA 704: Gesundheit ${esc(n[0])}, Brand ${esc(n[1])}, Reaktion ${esc(n[2])}${n[3] ? ', ' + esc(n[3]) : ''}" style="display:inline-grid;grid-template-columns:repeat(3,1.6rem);gap:2px;font-weight:800;font-size:.85rem;text-align:center">
-    <span style="background:#2457b3;color:#fff;border-radius:.2rem">${esc(n[0])}</span><span style="background:#c62828;color:#fff;border-radius:.2rem">${esc(n[1])}</span><span style="background:#f0d23c;color:#111;border-radius:.2rem">${esc(n[2])}</span></span>${n[3] ? ` <b>${esc(n[3])}</b>` : ''}`;
+  const nfpaHtml = n => `<span title="NFPA 704: Gesundheit ${esc(n[0])}, Brand ${esc(n[1])}, Reaktion ${esc(n[2])}${n[3] ? ', ' + esc(n[3]) : ''}" style="display:inline-grid;grid-template-columns:repeat(3,1.6rem);gap:2px;font-weight:800;font-size:var(--schrift-s);text-align:center">
+    <span style="background:#2457b3;color:#fff;border-radius:var(--radius-s)">${esc(n[0])}</span><span style="background:#c62828;color:#fff;border-radius:var(--radius-s)">${esc(n[1])}</span><span style="background:#f0d23c;color:#111;border-radius:var(--radius-s)">${esc(n[2])}</span></span>${n[3] ? ` <b>${esc(n[3])}</b>` : ''}`;
   function roehrchenAusStoff(s, rr) {
     if (rr.nr) { const r = M.roehrchen(rr.nr); return { ...r, bestellnr: rr.bestellnr || r.bestellnr, etw1: s.etw1, etw4: s.etw4, einheit: r.einheit, seite: s.seite }; }
     return { name: rr.name, bestellnr: rr.bestellnr, etw1: s.etw1, etw4: s.etw4, einheit: 'ppm', umschlag: rr.umschlag, stufen: rr.stufen || [], seite: s.seite,
@@ -619,8 +569,7 @@
         <div class="ez-klein" style="margin-top:.5rem">Stoffblatt der Dräger-Messstrategie 1.5, S. ${s.seite}. ETW nach vfdb-RL 10/01 (2023).</div></section>`);
     kartenBedienen(c, k => { const i = Number(k.replace(/^k(\d+)-.*/, '$1')); const rr = s.roehrchen[i]; if (!rr) return null; const r = roehrchenAusStoff(s, rr);
       return { r, e: (m.stoffErg || {})[i], huebe: (r.stufen.find(x => x.empf) || r.stufen[0] || {}).n, setzen(neu, nurHuebe) { m.stoffErg = m.stoffErg || {}; m.stoffErg[i] = neu; sichern();
-        if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, ' (' + kurz(s) + ')'); bekanntZeigen(cas); } }; },
-      (k, knopf) => { bekanntZeigen(cas); const b = el.querySelector(`[data-roehrchen="${k}"] [${knopf}]`); if (b) b.focus(); });
+        if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, ' (' + kurz(s) + ')'); bekanntZeigen(cas); } }; });
     bilderLaden(c);
   }
 
@@ -629,17 +578,17 @@
     const z = [];
     if (mm.lage === 'unbekannt') {
       if (mm.fluessig !== null && mm.fluessig !== undefined) z.push(['Blatt A', mm.fluessig ? 'Flüssigkeit sichtbar' + (mm.ph ? ` – pH ${mm.ph === 'sauer' ? '< 7' : mm.ph === 'basisch' ? '> 7' : '≈ 7'}` : '') : 'gasförmig', '']);
-      for (const [nr, e] of Object.entries(mm.erg || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit]); } }
+      for (const [nr, e] of Object.entries(mm.erg || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     } else if (mm.lage === 'brand') {
-      for (const s of M.SETS) for (const [i, w] of Object.entries((mm.sets || {})[s.id] || {})) { const kn = s.kanaele[i], b = M.kanalBewerten(kn, w); z.push([`${s.name.replace(/^Simultantest(-Set)? ?/, '')}: ${kn.name}`, w ? w + '. Marke' : 'keine Anzeige', b ? b.text : '']); }
-      for (const [nr, e] of Object.entries(mm.einzel || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name} · ${e.huebe || '?'} H.`, ergebnisText(r, e), b ? b.text : '', e.zeit]); } }
+      for (const s of M.SETS) for (const [i, w] of Object.entries((mm.sets || {})[s.id] || {})) { const kn = s.kanaele[i], b = M.kanalBewerten(kn, w); z.push([`${s.name.replace(/^Simultantest(-Set)? ?/, '')}: ${kn.name}`, w ? w + '. Marke' : 'keine Anzeige', b ? b.text : '', null, w ? (b && b.stufe) || 'ohne' : 'neg']); }
+      for (const [nr, e] of Object.entries(mm.einzel || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name} · ${e.huebe || '?'} H.`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     } else if (mm.lage === 'einzel') {
       for (const [k, e] of Object.entries(mm.querErg || {})) { const r0 = roehrchenVon(k.split('|')[0]); if (!r0 || !e || typeof e.anzeige !== 'boolean') continue;
         const quer = k.split('|')[1]; const r = quer ? { ...r0, qualitativ: true, quer } : r0; const b = bewertungVon(r, e);
-        z.push([`${r0.name}${quer ? ' auf ' + quer : ''}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), quer ? 'Querempfindlichkeit – nur Hinweis' : b ? b.text : '', e.zeit]); }
+        z.push([`${r0.name}${quer ? ' auf ' + quer : ''}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), quer ? 'Querempfindlichkeit – nur Hinweis' : b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); }
     } else if (mm.lage === 'bekannt') {
       const s = stoffVon(mm.stoff);
-      if (s) for (const [i, e] of Object.entries(mm.stoffErg || {})) { const r = roehrchenAusStoff(s, s.roehrchen[i]); if (e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`${kurz(s)}: ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit]); } }
+      if (s) for (const [i, e] of Object.entries(mm.stoffErg || {})) { const r = roehrchenAusStoff(s, s.roehrchen[i]); if (e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`${kurz(s)}: ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     }
     const mg = mm.mehrgas || {};
     const mgText = M.MEHRGAS.filter(k => M.zahl(mg[k.id]) !== null).map(k => `${k.name} ${zt(M.zahl(mg[k.id]))} ${k.einheit}`).join(' · ');
@@ -658,10 +607,17 @@
     c.addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.ende) { const mm = daten.messungen.find(x => x.id === t.dataset.ende); if (mm) { mm.ende = Date.now(); sichern(); tagebuch('Messung abgeschlossen'); } zeigen('protokoll'); }
-      if (t.id === 'ms-leeren') { if (!confirm('Alle abgeschlossenen Messungen löschen? (Die Einträge im Einsatztagebuch bleiben.)')) return; daten.messungen = daten.messungen.filter(x => !x.ende); sichern(); zeigen('protokoll'); }
+      if (t.id === 'ms-leeren') { if (!confirm('Alle abgeschlossenen Messungen löschen? (Die Einträge im Einsatztagebuch bleiben.)')) return; daten.messungen = daten.messungen.filter(x => !x.ende || (bericht() && x.beginn >= bericht().einsatz.beginn)); sichern(); zeigen('protokoll'); }
     });
   }
 
   GSZ.ansicht('messen', { element: el, titel: () => 'Messen', anzeigen(p) { zeigen(p); } });
-  window.GSZMessenUI = { stoffVon, zeigen, daten: () => daten };
+  // zuletzt abgelesener Röhrchenwert (ppm) dieses Stoffs im laufenden Einsatz – Marke auf der Skala der Stoffseite
+  function letzterWert(cas) {
+    const b = bericht(), s = stoffVon(cas);
+    return !b || !s ? null : daten.messungen.filter(mm => mm.lage === 'bekannt' && mm.stoff === s.cas && mm.beginn >= b.einsatz.beginn)
+      .flatMap(mm => Object.entries(mm.stoffErg || {}).filter(([i, e]) => e && e.anzeige && M.zahl(e.wert) !== null && (roehrchenAusStoff(s, s.roehrchen[i]).einheit || 'ppm') === 'ppm').map(([, e]) => ({ ppm: M.zahl(e.wert), zeit: e.zeit })))
+      .sort((p, q) => q.zeit - p.zeit)[0] || null;
+  }
+  window.GSZMessenUI = { stoffVon, zeigen, letzterWert, daten: () => daten, stufen: mm => protokollZeilen(mm).map(z => z[4]).filter(Boolean) };
 })();

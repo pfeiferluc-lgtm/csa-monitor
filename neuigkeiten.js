@@ -5,6 +5,15 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.18.0', datum: '2026-12-01', punkte: [
+    'Unten (am Computer links) stehen immer Lage, Stoff, Karte, Messen und Tagebuch; im Einsatz zeigt ein Band oben Dauer, Stoff, Wind und CSA-Trupps.',
+    'Stoffseite: Kurzlage mit Warntafel und Symbolen, Reiter in Einsatzreihenfolge, Skala für Messwerte unter „Messen“.',
+    'Reiter „ERI-Card“: Maßnahmen nach den ERI-Cards (Cefic) zur UN-Nummer, ohne Netz.',
+    'Karte als Vollbild mit Windfahne und beschrifteten Ringen; sie sagt, ob ihr im Gefahren- oder Absperrbereich steht.',
+    'Messung: auf Wunsch Punkt per Pin auf der Karte. Das Zählen der Hübe am Prüfröhrchen ist entfallen.',
+    'Tagebuch dokumentenecht: Gestrichenes bleibt sichtbar, die Korrektur steht darunter.',
+    'CSA-Trupps mit Zeit, Sperrbildschirm mit Windfahne, Licht „Sonne“ im Menü.',
+  ] },
   { version: '2.17.0', datum: '2026-12-01', punkte: [
     'Am Laptop, am großen Bildschirm und am iPad quer nutzt die App jetzt die ganze Breite: Die Abschnitte stehen in Spalten nebeneinander (Stoff in drei Spalten, Datenblatt, PSA, Messen, Doku und Listen ebenso), es muss deutlich weniger gescrollt werden, und die Reiter stehen links statt unten. Handy und iPad hochkant bleiben wie bisher.',
     'In der Navigation ist der Wind am Einsatzort jetzt immer eingeblendet: woher er kommt, wie stark er ist und wohin sich ein Stoff ausbreitet – auch auf dem Weg zum Bereitstellungsraum. Wird der Wind neu abgerufen oder vor Ort eingegeben, übernimmt die laufende Navigation ihn sofort.',

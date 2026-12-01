@@ -2,7 +2,8 @@
 // Gefahrstoffkonzept RLP (Grundlage) bzw. der FwDV 500 (nur nach Freigabe, zentral umschaltbar mit Freigabe-PIN), ergänzt um
 // Anhaltswerte des ERG 2024, Karte mit Ausbreitungsolive (Keule in Zugrichtung, Zeit wählbar) bzw. Skizze; dazu die Warntafel
 // (eintippen oder fotografieren). Läuft im Browser; Wissen und Daten aus gefahrgut.js.
-// window.GSZLage = { wind, standortHolen, startHtml, beleben, stoffKarteHtml, stoffTeilHtml, warntafelOeffnen, skizzeSvg }
+// Lagekarte (#lagekarte): Karte vollflächig, „Lage“ als Fenster in drei Höhen; Stoffseite, Teil „lage“: dieselben Teile als Panels.
+// window.GSZLage = { wind, standortHolen, startHtml, beleben, kurzHtml, stoffTeilHtml, messenHtml, standLage, warntafelOeffnen, skizzeSvg, … }
 'use strict';
 (() => {
   const GG = window.GSZGefahrgut;
@@ -84,24 +85,45 @@
   stil.textContent = `
   .lg-wind { display: grid; grid-template-columns: auto 1fr; gap: .2rem .9rem; align-items: center; }
   .lg-rose { width: 4.6rem; height: 4.6rem; grid-row: span 4; align-self: start; color: var(--ink); }
-  .lg-wind b.gross { font-size: 1.15rem; } .lg-wind .zug { font-weight: 700; color: var(--akzent); }
-  .lg-wind small, .lg-klein { font-size: .78rem; color: var(--muted); line-height: 1.35; }
+  .lg-wind b.gross { font-size: var(--schrift-l); } .lg-wind .zug { font-weight: 700; color: var(--akzent); }
+  .lg-wind small, .lg-klein { font-size: var(--schrift-xs); color: var(--muted); line-height: 1.35; }
   .lg-wind small.lg-standort { color: var(--ink2); }
   .lg-wind small.lg-standort svg { width: 1em; height: 1em; vertical-align: -.15em; margin-right: .3rem; color: var(--akzent); }
-  .lg-wind small.lg-standort-warn, .lg-wind small.lg-standort-warn svg { color: var(--crit); }
+  .lg-wind small.lg-standort-warn, .lg-wind small.lg-standort-warn svg { color: var(--muted); }
+  .lg-wind.kompakt > * { grid-column: 2; } .lg-wind.kompakt > .lg-wind-pfeil { grid-column: 1; grid-row: 1 / span 2; width: 2.4rem; height: 2.4rem; color: var(--akzent); }
+  .lg-platz { min-height: 6.5rem; display: grid; place-items: center; text-align: center; padding: .6rem; box-sizing: border-box; border-radius: var(--radius-m); background: var(--surface2); color: var(--muted); font-size: var(--schrift-s); }
+  .lg-karte > .lg-platz { height: 100%; border-radius: 0; }
+  /* Stoffseite ab 1100 px: „Messen“ steht nicht mehr neben „Wind“ – Wind über die volle Breite, innen in Spalten */
+  @media screen and (min-width: 1100px) {
+    :root body :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt:not(.uebersicht):has(> section [data-lg-wind]) > section:has([data-lg-wind]) { grid-column: 1 / -1; }
+    [data-lg-wind="gross"] { columns: 26rem; column-gap: 1.6rem; } [data-lg-wind="gross"] > * { break-inside: avoid; }
+  }
+  /* Standort zum Unfallort */
+  .lg-stand { font-size: var(--schrift-s); line-height: 1.3; min-height: 1.3em; color: var(--ink2); } .lg-stand b { color: var(--ink); } .lg-stand > span { display: block; }
+  .lg-stand.karte { margin: 0 0 .5rem; min-height: 2.6em; display: flex; flex-direction: column; justify-content: center; }
+  .lg-stand .gefahr b { color: var(--crit); } .lg-stand .grau { color: var(--muted); } .lg-stand svg { width: 1em; height: 1em; vertical-align: -.15em; margin-right: .3rem; }
+  /* Linienmuster wie auf der Karte (statt Farbfeldern): durchgezogen, gestrichelt, gepunktet, schraffiert */
+  .lg-legende i, .lg-stand i, :root body [data-lg-bereiche] .lg-abstand > span:first-of-type::before { content: ""; display: inline-block; box-sizing: border-box; width: 1.5rem; height: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    border-top: 3px solid var(--c); vertical-align: .22em; margin-right: .4rem; }
+  .lg-legende i.strich, .lg-stand i.strich, :root body [data-lg-bereiche] .lg-abstand.strich > span:first-of-type::before { border-top-style: dashed; }
+  .lg-legende i.gepunktet { border-top-style: dotted; }
+  .lg-legende i.schraff { height: .8rem; border: 2px solid var(--c); background: repeating-linear-gradient(45deg, var(--c) 0 2px, transparent 2px 5px); vertical-align: -.08rem; }
+  .lg-legende i.punkt { width: .8rem; height: .8rem; border: 0; border-radius: 50%; background: var(--c); vertical-align: -.08rem; }
+  :root body .lg-abstand > span:first-of-type::before { content: none; }
+  :root body .lg-abstand b:has(> b), :root body .lg-abstand b b { line-height: 1.4; }
   /* Karte (Google Maps bzw. OpenStreetMap) */
   /* eigene Ebene: die Ebenen der Karte (bis z-index 1000) dürfen nicht über Reiterleiste und Kopf liegen */
   .lg-karte-rahmen { position: relative; z-index: 0; isolation: isolate; margin: .2rem 0 .5rem; }
   /* Hüllen im Panel „Absperren“ der Stoffseite (Karte mit Bedienung · Abstände und Texte): ohne eigene Box, erst
      app/breit.js stellt sie ab 1360 px nebeneinander */
   .lg-abs-karte, .lg-abs-text { display: contents; }
-  .lg-karte { height: min(62vh, 26rem); border-radius: .8rem; overflow: hidden; background: #dfe3e8; border: 1px solid var(--rand); }
+  .lg-karte { height: min(62vh, 26rem); border-radius: var(--radius-l); overflow: hidden; background: #dfe3e8; border: 1px solid var(--rand); }
   .lg-karte-rahmen.gross .lg-karte { height: calc(100vh - 9rem); }
   /* Vollbild: Karte über den ganzen Bildschirm, Zeit- und Winkelwahl unten auf der Karte, Schließen oben links */
   .lg-karte-rahmen.voll { position: fixed; inset: 0; z-index: 3000; margin: 0; background: var(--page); }
   .lg-karte-rahmen.voll .lg-karte { height: 100%; border-radius: 0; border: 0; }
   body.lg-voll { overflow: hidden; } body.lg-voll .ez-leiste { display: none; }
-  .lg-voll-auf, .lg-voll-zu { position: absolute; z-index: 600; font: inherit; font-size: .82rem; font-weight: 700; border: 0; border-radius: .55rem; cursor: pointer;
+  .lg-voll-auf, .lg-voll-zu { position: absolute; z-index: 600; font: inherit; font-size: var(--schrift-s); font-weight: 700; border: 0; border-radius: var(--radius-m); cursor: pointer;
     display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .7rem; min-height: 2.4rem; background: rgba(10, 12, 15, .82); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
   .lg-voll-auf svg, .lg-voll-zu svg { width: 1.05rem; height: 1.05rem; }
   .lg-voll-auf { right: .5rem; bottom: 1.9rem; }
@@ -110,27 +132,30 @@
   .lg-karte-rahmen.voll .lg-karte-wind { top: calc(3.6rem + var(--sicher-oben)); right: calc(.6rem + var(--sicher-rechts)); }
   .lg-karte-rahmen.voll .leaflet-top.leaflet-left { top: var(--sicher-oben); left: var(--sicher-links); }
   .lg-karte-rahmen.voll .lg-ausb { position: absolute; z-index: 600; margin: 0; left: calc(.5rem + var(--sicher-links)); right: calc(.5rem + var(--sicher-rechts));
-    bottom: calc(1.9rem + var(--sicher-unten)); padding: .55rem .65rem; border-radius: .8rem; background: color-mix(in srgb, var(--surface) 94%, transparent);
+    bottom: calc(1.9rem + var(--sicher-unten)); padding: .55rem .65rem; border-radius: var(--radius-l); background: color-mix(in srgb, var(--surface) 94%, transparent);
     box-shadow: 0 4px 18px rgba(0, 0, 0, .35); max-height: 45vh; overflow: auto; }
   .lg-karte-rahmen.voll .lg-ausb [data-lg-ausb-info] { display: none; }
   #lg-start > h2 { flex-wrap: wrap; row-gap: .45rem; }
   .ez-bereich > h2 .lg-kopf-knoepfe { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; max-width: 100%; }
-  .ez-bereich > h2 .lg-zum-messen { text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--ink); }
+  .ez-bereich > h2 .lg-zum-messen { text-transform: none; letter-spacing: 0; font-size: var(--schrift-s); color: var(--ink); }
   .ez-bereich > h2 .lg-zur-anfahrt, :root .ez .knopf.lg-zur-anfahrt { background: var(--akzent-voll); border-color: var(--akzent-voll); color: #fff; }
   .ez-bereich > h2 .lg-zur-anfahrt svg { width: 1em; height: 1em; }
-  .ez-bereich > h2 .lg-zur-karte { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--ink); }
-  .lg-karte-wind { position: absolute; top: .5rem; right: .5rem; z-index: 500; pointer-events: none; background: rgba(10, 12, 15, .78); color: #fff; border-radius: .6rem;
-    padding: .3rem .55rem; font-size: .75rem; font-weight: 700; display: flex; align-items: center; gap: .35rem; max-width: 70%; }
+  .ez-bereich > h2 .lg-zur-karte { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: var(--schrift-s); color: var(--ink); }
+  .lg-karte-wind { position: absolute; top: .5rem; right: .5rem; z-index: 500; pointer-events: none; background: rgba(10, 12, 15, .78); color: #fff; border-radius: var(--radius-l);
+    padding: .3rem .55rem; font-size: var(--schrift-xs); font-weight: 700; display: flex; align-items: center; gap: .35rem; max-width: 70%; }
   .lg-karte-wind svg { width: 1.1rem; height: 1.1rem; color: #ffd27a; flex: none; }
   .lg-karte-knoepfe { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .45rem; }
-  .lg-karte-knoepfe .knopf { font-size: .8rem; }
-  .lg-legende { display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-size: .74rem; color: var(--ink2); margin: .2rem 0 .5rem; }
+  .lg-karte-knoepfe .knopf { font-size: var(--schrift-xs); }
+  .lg-karte-knoepfe .knopf svg { width: 1.1em; height: 1.1em; flex: none; }
+  .lg-karte-knoepfe .knopf[aria-pressed="true"] { background: var(--akzent-voll); border-color: var(--akzent-voll); color: #fff; }
+  :root.hell [data-lg-k="nacht"] { display: none; }
+  .lg-legende { display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-size: var(--schrift-xs); color: var(--ink2); margin: .2rem 0 .5rem; }
   /* Schilder auf der Karte (OpenStreetMap: gk-schild, Google Maps: gk-gschild) */
   .gk-schild-anker { overflow: visible; background: none; border: 0; }
   .gk-schild { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
     font: 700 11px/1.3 system-ui, -apple-system, sans-serif; color: #111; background: rgba(255, 255, 255, .93); border: 2px solid var(--c, #555);
-    border-radius: 999px; padding: 1px 7px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
-  .gk-gschild { background: rgba(255, 255, 255, .93); border: 2px solid #555; border-radius: 999px; padding: 1px 7px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); white-space: nowrap; }
+    border-radius: 4px; padding: 1px 7px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+  .gk-gschild { background: rgba(255, 255, 255, .93); border: 2px solid #555; border-radius: 4px; padding: 1px 7px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); white-space: nowrap; }
   .gk-schild.f-gefahr, .gk-gschild.f-gefahr { --c: #e5484d; border-color: #e5484d; } .gk-schild.f-absperr, .gk-gschild.f-absperr { --c: #26a95b; border-color: #26a95b; }
   .gk-schild.f-erg, .gk-gschild.f-erg { --c: #f0794a; border-color: #f0794a; } .gk-schild.f-zone, .gk-gschild.f-zone { --c: #f2b01e; border-color: #f2b01e; }
   .gk-schild.f-still, .gk-gschild.f-still { --c: #8e4ec6; border-color: #8e4ec6; }
@@ -139,52 +164,95 @@
   /* Ausbreitung: Zeit und Öffnungswinkel */
   .lg-ausb { display: flex; flex-direction: column; gap: .4rem; margin: .1rem 0 .55rem; }
   .lg-ausb-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
-  .lg-ausb-titel { font-size: .78rem; font-weight: 700; color: var(--ink2); min-width: 7.2rem; }
+  .lg-ausb-titel { font-size: var(--schrift-xs); font-weight: 700; color: var(--ink2); min-width: 7.2rem; }
   .lg-seg { display: flex; flex-wrap: wrap; gap: .3rem; }
-  .lg-seg button { font: inherit; font-size: .8rem; font-weight: 700; padding: .42rem .6rem; min-height: 2.2rem; border-radius: .55rem; border: 1px solid var(--rand);
+  .lg-seg button { font: inherit; font-size: var(--schrift-xs); font-weight: 700; padding: .42rem .6rem; min-height: 2.2rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
     background: var(--surface2); color: var(--ink); cursor: pointer; }
   .lg-seg button[aria-checked="true"] { background: #8e4ec6; border-color: #8e4ec6; color: #fff; }
 
-  .lg-legende i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.1rem; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 25%, transparent); }
+  .gk-schild.f-ring { border-width: 1px; font-weight: 600; padding: 0 4px; }
+  .lg-stufe { display: flex; align-items: center; gap: .6rem; } .lg-stufe b { flex: 1; text-align: center; font-size: var(--schrift-l); font-variant-numeric: tabular-nums; }
+  .lg-stufe button { flex: none; width: 4.5rem; min-height: 56px; display: grid; place-items: center; border: 1px solid var(--rand-stark); border-radius: var(--radius-m); background: var(--surface2); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  .lg-stufe button:disabled { opacity: .4; } .lg-stufe svg { width: 1.6rem; height: 1.6rem; }
+  /* Lagekarte: Karte füllt den Raum zwischen Kopf und Navigation, „Lage“ liegt als Fenster darüber (drei Höhen), ab 1100 px
+     fest links. #lagekarteansicht > …: die Seitenregeln (62rem, Raster aus breit.js) gelten hier nicht. */
+  body[data-ansicht="lagekarte"] { overflow: hidden; overscroll-behavior: none; }
+  #lagekarteansicht > .lk-buehne { position: fixed; z-index: 1; top: var(--kopf-hoehe, 3.5rem); left: 0; right: 0; bottom: var(--nav-h, 0px); width: auto; max-width: none; margin: 0; padding: 0; background: var(--page); }
+  .lk-buehne > .lg-karte-rahmen { position: absolute; inset: 0; margin: 0; }
+  .lk-buehne .lg-karte { height: 100%; border: 0; border-radius: 0; }
+  .lk-buehne .leaflet-bottom { margin-bottom: var(--lk-unten, 88px); } .lk-buehne .leaflet-left { margin-left: var(--sicher-links, 0px); } .lk-buehne .leaflet-right { margin-right: var(--sicher-rechts, 0px); }
+  .lk-blatt { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; max-height: calc(100% - .5rem); box-sizing: border-box; display: flex; flex-direction: column; background: var(--surface);
+    border-top: 1px solid var(--rand-stark); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: var(--schatten-ebene); padding: 0 var(--sicher-rechts, 0px) 0 var(--sicher-links, 0px); }
+  .lk-blatt[data-hoehe="halb"] { height: 50%; } .lk-blatt[data-hoehe="voll"] { height: 100%; }
+  .lk-blatt[data-hoehe="klein"]:not(.zieht) > .lk-inhalt { display: none; }
+  .lk-griff { position: relative; flex: none; min-height: 88px; box-sizing: border-box; display: flex; align-items: center; gap: .45rem; padding: 1rem .6rem .5rem .9rem; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+  .lk-griff::before { content: ""; position: absolute; top: 6px; left: 50%; width: 2.6rem; height: 4px; margin-left: -1.3rem; border-radius: 2px; background: var(--rand-stark); }
+  .lk-kurz { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+  .lk-wind { display: flex; align-items: center; gap: .4rem; font-weight: 700; line-height: 1.2; } .lk-wind svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--akzent); }
+  .lk-knopf { flex: none; width: 3.6rem; min-height: 48px; padding: .1rem 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; border: 1px solid var(--rand); border-radius: var(--radius-m);
+    background: var(--surface2); color: var(--ink); font: inherit; font-size: var(--schrift-xs); font-weight: 600; cursor: pointer; }
+  .lk-knopf svg { width: 1.2rem; height: 1.2rem; } .lk-knopf:disabled { opacity: .4; }
+  .lk-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 .9rem 1rem; border-top: 1px solid var(--line); }
+  .lk-teil { padding: .8rem 0; border-bottom: 1px solid var(--line); } .lk-teil:last-child { border-bottom: 0; }
+  #lagekarteansicht .lk-teil > h2 { margin: 0 0 .5rem; font-size: var(--schrift-m); font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  /* auch iPhone quer: unten wäre neben dem Fenster kaum noch Karte zu sehen */
+  @media screen and (min-width: 1100px), screen and (min-width: 560px) and (max-height: 500px) {
+    #lagekarteansicht > .lk-buehne { left: var(--nav-b, 0px); display: grid; grid-template-columns: min(400px, 45%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .lk-buehne > .lg-karte-rahmen { position: relative; inset: auto; }
+    /* ohne Leiste unten (ab 1100 px) den Home-Balken selbst freihalten */
+    .lk-buehne { --lk-rest: max(0px, calc(var(--sicher-unten, 0px) - var(--nav-h, 0px))); }
+    .lk-buehne .leaflet-bottom { margin-bottom: var(--lk-rest); } .lk-buehne .leaflet-left { margin-left: 0; }
+    .lk-blatt, .lk-blatt[data-hoehe] { position: relative; height: auto; max-height: none; min-height: 0; padding-right: 0; padding-bottom: var(--lk-rest); border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+    .lk-blatt[data-hoehe]:not(.zieht) > .lk-inhalt { display: block; }
+    .lk-griff { min-height: 0; padding: .8rem .9rem; touch-action: auto; cursor: auto; } .lk-griff::before, .lk-knopf { display: none; }
+  }
   .gk-unfall span { display: block; width: 30px; height: 30px; border-radius: 50%; background: #e5484d; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .55); box-sizing: border-box; }
   .gk-unfall span::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; }
   .lg-knoepfe { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .55rem; }
-  .lg-knoepfe .knopf { font-size: .84rem; }
+  .lg-knoepfe .knopf { font-size: var(--schrift-s); }
   .lg-vorh { display: flex; gap: .35rem; overflow-x: auto; margin-top: .5rem; scrollbar-width: none; }
   .lg-vorh::-webkit-scrollbar { display: none; }
-  .lg-vorh span { flex: none; display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: .72rem; color: var(--ink2);
-    background: var(--surface2); border-radius: .5rem; padding: .3rem .45rem; min-width: 3.1rem; }
+  .lg-vorh span { flex: none; display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: var(--schrift-xs); color: var(--ink2);
+    background: var(--surface2); border-radius: var(--radius-m); padding: .3rem .45rem; min-width: 3.1rem; }
   .lg-vorh svg { width: 1.2rem; height: 1.2rem; color: var(--akzent); }
   .lg-kompass { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; margin-top: .5rem; }
-  .lg-kompass button { font: inherit; font-weight: 700; padding: .55rem 0; border-radius: .55rem; border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
+  .lg-kompass button { font: inherit; font-weight: 700; padding: .55rem 0; border-radius: var(--radius-m); border: 1px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; }
   .lg-kompass button.an { background: var(--akzent); color: #fff; border-color: var(--akzent); }
   .lg-abstaende { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .55rem; }
-  .lg-abstand { background: var(--surface2); border-radius: .7rem; padding: .6rem .7rem; border-left: 4px solid var(--c, var(--akzent)); }
-  .lg-abstand b { display: block; font-size: 1.35rem; line-height: 1.1; }
-  .lg-abstand span { font-size: .78rem; color: var(--ink2); line-height: 1.3; display: block; margin-top: .15rem; }
+  .lg-abstand { background: var(--surface2); border-radius: var(--radius-l); padding: .6rem .7rem; }
+  .lg-abstand b { display: block; font-size: var(--schrift-xl); line-height: 1.1; }
+  .lg-abstand span { font-size: var(--schrift-xs); color: var(--ink2); line-height: 1.3; display: block; margin-top: .15rem; }
   .lg-skizze { width: 100%; max-width: 22rem; display: block; margin: .3rem auto 0; color: var(--ink); }
   .lg-skizze text { font: 600 11px system-ui, -apple-system, sans-serif; fill: currentColor; }
   .lg-abstand b.jetzt, .ez-tabelle th.jetzt, .ez-tabelle td.jetzt { color: var(--akzent); } .lg-abstand b:not(.jetzt) + b.jetzt, .lg-abstand b.jetzt { text-decoration: underline; text-underline-offset: 3px; }
   .ez-tabelle td.jetzt, .lg-t3 span.jetzt { font-weight: 800; color: var(--akzent); text-decoration: underline; text-underline-offset: 3px; }
   .lg-t3 { width: 100%; } .lg-t3 td { -webkit-hyphens: auto; hyphens: auto; } .lg-t3 td.km { white-space: nowrap; font-variant-numeric: tabular-nums; } .lg-t3 th small { font-weight: 500; }
-  .lg-regel { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface2); border: 1px solid var(--rand); border-radius: 999px; padding: .2rem; margin: .1rem 0 .7rem; }
-  .lg-regel::before { content: ""; position: absolute; top: .2rem; bottom: .2rem; left: .2rem; width: calc(50% - .2rem); border-radius: 999px; background: var(--akzent); transition: transform .25s ease; }
+  .lg-regel { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface2); border: 1px solid var(--rand); border-radius: var(--radius-l); padding: .2rem; margin: .1rem 0 .7rem; }
+  .lg-regel::before { content: ""; position: absolute; top: .2rem; bottom: .2rem; left: .2rem; width: calc(50% - .2rem); border-radius: var(--radius-m); background: var(--akzent); transition: transform .25s ease; }
   .lg-regel[data-stand="fwdv500"]::before { transform: translateX(100%); background: var(--ser); }
-  .lg-regel button { position: relative; z-index: 1; font: inherit; font-size: .82rem; font-weight: 700; border: 0; background: transparent; color: var(--ink2); padding: .5rem .4rem; border-radius: 999px; cursor: pointer; }
+  .lg-regel button { position: relative; z-index: 1; font: inherit; font-size: var(--schrift-s); font-weight: 700; border: 0; background: transparent; color: var(--ink2); padding: .5rem .4rem; border-radius: var(--radius-m); cursor: pointer; }
   .lg-regel button[aria-checked="true"] { color: #fff; } .lg-regel small { font-weight: 500; opacity: .8; }
   @media (prefers-reduced-motion: reduce) { .lg-regel::before { transition: none; } }
-  .lg-ergaenzend { margin: .75rem 0 .35rem; font-size: .8rem; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; }
-  .lg-quelle { font-size: .74rem; color: var(--muted); margin-top: .5rem; line-height: 1.35; }
+  .lg-ergaenzend { margin: .75rem 0 .35rem; font-size: var(--schrift-xs); font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; }
+  .lg-quelle { font-size: var(--schrift-xs); color: var(--muted); margin-top: .5rem; line-height: 1.35; }
   .lg-fwdv li { margin-bottom: .3rem; }
   /* Warntafel zum Eintippen */
-  .lg-tafel-wahl { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
-  .lg-tafel { width: 10.5rem; flex: none; background: #f57c00; border: .3rem solid #111; border-radius: .25rem; display: grid; grid-template-rows: 1fr 1fr; }
-  .lg-tafel input { width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: center; font: 800 2.1rem/1.15 "Arial Narrow", Arial, sans-serif;
-    color: #111; padding: .25rem 0; letter-spacing: .04em; outline: none; }
+  #lg-warntafel { container-type: inline-size; }
+  .lg-tafel-wahl { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; }
+  .lg-tafel { width: 100%; max-width: 22rem; margin: 0 auto; box-sizing: border-box; background: #ec7c26; border: .3rem solid #121212; border-radius: var(--radius-s); display: grid; grid-template-rows: 1fr 1fr; }
+  .lg-tafel input { width: 100%; min-height: 4.6rem; box-sizing: border-box; background: transparent; border: 0; border-radius: 0; text-align: center; font: 800 3.3rem/1.15 "Arial Narrow", Arial, sans-serif;
+    color: #121212; padding: .25rem 0; letter-spacing: .04em; outline: none; cursor: pointer; }
   .lg-tafel input::placeholder { color: rgba(0, 0, 0, .35); }
-  .lg-tafel input:first-child { border-bottom: .3rem solid #111; }
-  .lg-tafel-info { flex: 1 1 13rem; min-width: 0; display: flex; flex-direction: column; gap: .45rem; font-size: .9rem; line-height: 1.4; }
-  .lg-tafel-info .gn b { font-size: 1.05rem; }
+  .lg-tafel input:first-child { border-bottom: .3rem solid #121212; }
+  .lg-tafel input.aktiv { box-shadow: inset 0 0 0 4px var(--akzent-voll); }
+  #lg-warntafel .gsz-ziffern button:disabled { opacity: .35; }
+  .lg-tafel-info { min-width: 0; display: flex; flex-direction: column; gap: .45rem; font-size: var(--schrift-s); line-height: 1.4; }
+  #lg-warntafel #lg-suchen { min-height: 56px; }
+  /* 27rem: darunter wären die Tasten neben der Tafel schmaler als 60 px */
+  @container (min-width: 27rem) { .lg-tafel-wahl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lg-tafel { max-width: none; } .lg-tafel-wahl > .gsz-ziffern { grid-column: 2; grid-row: 1 / span 2; } .lg-tafel-info { grid-column: 1; } }
+  /* iPad hochkant: die Warntafel braucht beide Säulen der Einsatz-Seite */
+  @media (min-width: 744px) and (max-width: 1099.98px) { :root body #einsatz:has(#lg-warntafel) > .ez-links { grid-column: 1 / -1; } }
+  .lg-tafel-info .gn b { font-size: var(--schrift-m); }
   .lg-tafel-info ul { margin: 0; padding-left: 1.05rem; }
   .lg-warn-x { color: var(--crit); font-weight: 700; }
   .lg-foto { position: relative; overflow: hidden; }
@@ -193,7 +261,7 @@
   document.head.appendChild(stil);
 
   // ---------------------------------------------------------------- Symbole
-  const SVGA = (inhalt, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inhalt}</svg>`;
+  const SVGA = (inhalt, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inhalt}</svg>`;
   const ICON = {
     wind: SVGA('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>'),
     ort: SVGA('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
@@ -205,6 +273,11 @@
     voll: SVGA('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
     zu: SVGA('<path d="M6 6l12 12M18 6 6 18"/>'),
     anfahrt: SVGA('<path d="M3 11 21 3l-8 18-2-8z"/>'),
+    kreis: SVGA('<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3"/>'),
+    ringe: SVGA('<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5"/>'),
+    mond: SVGA('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'),
+    auf: SVGA('<path d="m6 15 6-6 6 6"/>'), ab: SVGA('<path d="m6 9 6 6 6-6"/>'),
+    plus: SVGA('<path d="M12 5v14M5 12h14"/>'), minus: SVGA('<path d="M5 12h14"/>'),
   };
   // Pfeil in Zugrichtung (0° = nach Norden/oben)
   const zugPfeil = grad => `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(${Math.round(grad)} 12 12)"><path d="M12 20V5M6.5 10.5 12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
@@ -312,10 +385,11 @@
   function manuell() { const m = LS.get('gsz-wind-manuell'); return m && Date.now() - m.zeit < MANUELL_GUELTIG_MS ? m : null; }
   const windRichtung = w => { const m = manuell(); return m ? m.richtung : w ? w.richtung : null; };
 
-  function windHtml(w, fehler) {
+  // gross: mit Windrose (nur unter „Absperren“), sonst eine Zeile mit Pfeil
+  function windHtml(w, fehler, gross = false) {
     const m = manuell();
     const von = m ? m.richtung : w ? w.richtung : null;
-    if (von === null) return `<div class="lg-klein">${fehler ? 'Wind nicht abrufbar (' + esc(fehler) + ').' : 'Wind wird abgerufen …'}</div>`;
+    if (von === null) return `<div class="lg-platz">${fehler ? 'Wind nicht abrufbar (' + esc(fehler) + '). Neu abrufen oder den Wind vor Ort eingeben.' : 'Wind wird abgerufen …'}</div>`;
     const r = GG.himmelsrichtung(von), zug = GG.himmelsrichtung(GG.ausbreitungsrichtung(von));
     const kmh = !m && w && w.kmh !== null ? w.kmh : null;
     const staerke = kmh !== null ? `${Math.round(kmh)} km/h${w.boeen ? `, Böen ${Math.round(w.boeen)}` : ''} · ${GG.beaufort(kmh)} Bft` : '';
@@ -331,9 +405,12 @@
       : `<small class="lg-standort">${ICON.ort}Standort: ${esc(ortText(stand))}${veraltet ? ` · <b>Stand ${uhrzeit(new Date(stand.zeit).toISOString())} – nicht aktuell</b>` : ''}${anderswo ? ' · Wind noch für den vorigen Standort' : ''}</small>`;
     const vorh = !m && w && w.vorhersage && w.vorhersage.length ? `<div class="lg-vorh" aria-label="Vorhersage">${w.vorhersage.map(v =>
       `<span>${uhrzeit(v.zeit)}${zugPfeil(GG.ausbreitungsrichtung(v.richtung))}<b>${GG.himmelsrichtung(v.richtung)}</b>${v.kmh !== null ? Math.round(v.kmh) + ' km/h' : ''}</span>`).join('')}</div>` : '';
-    return `<div class="lg-wind">${rose(von)}
-      <b class="gross">Wind aus ${esc(GG.RICHTUNG_LANG[r] || r)} (${Math.round(von)}°)</b>
-      <span>Ausbreitung nach <span class="zug">${esc(GG.RICHTUNG_LANG[zug] || zug)}</span>${staerke ? ' · ' + staerke : ''}</span>
+    const aus = `Wind aus ${esc(GG.RICHTUNG_LANG[r] || r)} (${Math.round(von)}°)`, nach = esc(GG.RICHTUNG_LANG[zug] || zug);
+    return `<div class="lg-wind${gross ? '' : ' kompakt'}">${gross ? rose(von) + `
+      <b class="gross">${aus}</b>
+      <span>Ausbreitung nach <span class="zug">${nach}</span>${staerke ? ' · ' + staerke : ''}</span>` : zugPfeil(GG.ausbreitungsrichtung(von)).replace('<svg', '<svg class="lg-wind-pfeil"') + `
+      <b class="gross">Ausbreitung nach ${nach}</b>
+      <span>${aus}${staerke ? ' · ' + staerke : ''}</span>`}
       <small>${quelle}</small>${standHtml}</div>${vorh}
       <div class="lg-klein" style="margin-top:.45rem">Anfahrt und Aufstellung möglichst mit dem Wind im Rücken – also aus Richtung <b>${esc(GG.RICHTUNG_LANG[r] || r)}</b>.</div>`;
   }
@@ -348,7 +425,7 @@
     let w = LS.get('gsz-wind'), fehler = '';
     if (w && w.art === 'windy') w = null;                // Wert aus der Zeit mit Windy (2.3.0/2.4.0) nicht mehr zeigen
     const zeichnen = () => {
-      ziel.innerHTML = windHtml(w, fehler) + `
+      ziel.innerHTML = windHtml(w, fehler, ziel.dataset.lgWind === 'gross') + `
         <div class="lg-knoepfe">
         <button type="button" class="knopf" data-lg="neu">${ICON.neu}Neu abrufen</button>
         <button type="button" class="knopf" data-lg="gps">${ICON.ort}Standort neu bestimmen</button>
@@ -410,30 +487,30 @@
     const kacheln = [];
     const lfNr = a ? [...new Set(a.leitfaeden.map(l => l.nr + (l.polymer ? 'P' : '')))].join('/') : '';
     if (a && a.absperren_m) kacheln.push(`<div class="lg-abstand" style="--c:var(--crit)"><b>${meter(a.absperren_m)}</b><span>ERG: sofort in alle Richtungen absperren${a.absperren_fest_m ? ` (Feststoffe ${meter(a.absperren_fest_m)})` : ''} · Leitfaden ${esc(lfNr)}</span></div>`);
-    if (a && a.schutz && a.schutz.klein) kacheln.push(`<div class="lg-abstand" style="--c:var(--warn)"><span>Kleiner Austritt (bis ca. 200 l): absperren ${meter(a.schutz.klein.absperren_m)}, Schutz in Windrichtung</span><b style="font-size:1.05rem">${tn(a.schutz.klein)}</b></div>`);
-    if (a && a.schutz && a.schutz.gross) kacheln.push(`<div class="lg-abstand" style="--c:var(--ser)"><span>Großer Austritt: absperren ${meter(a.schutz.gross.absperren_m)}, Schutz in Windrichtung</span><b style="font-size:1.05rem">${tn(a.schutz.gross)}</b></div>`);
+    if (a && a.schutz && a.schutz.klein) kacheln.push(`<div class="lg-abstand" style="--c:var(--warn)"><span>Kleiner Austritt (bis ca. 200 l): absperren ${meter(a.schutz.klein.absperren_m)}, Schutz in Windrichtung</span><b style="font-size:var(--schrift-m)">${tn(a.schutz.klein)}</b></div>`);
+    if (a && a.schutz && a.schutz.gross) kacheln.push(`<div class="lg-abstand" style="--c:var(--ser)"><span>Großer Austritt: absperren ${meter(a.schutz.gross.absperren_m)}, Schutz in Windrichtung</span><b style="font-size:var(--schrift-m)">${tn(a.schutz.gross)}</b></div>`);
     if (a && !a.schutz && a.gross_m) kacheln.push(`<div class="lg-abstand" style="--c:var(--ser)"><b>${meter(a.gross_m)}</b><span>großer Austritt: Räumung ${a.grossRichtung ? 'in Windrichtung ' : ''}erwägen</span></div>`);
     if (a && a.brand_m) kacheln.push(`<div class="lg-abstand" style="--c:var(--ser)"><b>${meter(a.brand_m)}</b><span>${esc(a.brandText || 'Brand eines Tanks: in alle Richtungen absperren')}</span></div>`);
-    if (a && !a.schutz && a.schutzWasser && a.schutzWasser.klein) kacheln.push(`<div class="lg-abstand" style="--c:var(--akzent)"><span>Austritt in ein Gewässer (giftige Gase): absperren ${meter(a.schutzWasser.klein.absperren_m)}, Schutz</span><b style="font-size:1.05rem">${tn(a.schutzWasser.klein)}</b></div>`);
+    if (a && !a.schutz && a.schutzWasser && a.schutzWasser.klein) kacheln.push(`<div class="lg-abstand" style="--c:var(--akzent)"><span>Austritt in ein Gewässer (giftige Gase): absperren ${meter(a.schutzWasser.klein.absperren_m)}, Schutz</span><b style="font-size:var(--schrift-m)">${tn(a.schutzWasser.klein)}</b></div>`);
     // Tabelle 3: große Austritte der sechs häufigen giftigen Gase je Behälter und Wind
     let t3 = '';
-    if (a && a.tabelle3 && (voll || (a.schutz && a.schutz.tabelle3))) {
+    if (voll && a && a.tabelle3) {
       const wert = (x, i) => `<span class="${i === wk ? 'jetzt' : ''}">${km(x.km, x.plus).replace(' km', '')}</span>`;
-      t3 = `<details class="ez-mehr" style="margin-top:.55rem" ${voll ? 'open' : ''}><summary>Großer Austritt nach Behälter und Wind (ERG Tabelle 3)</summary><div class="inhalt">
+      t3 = `<details class="ez-mehr" style="margin-top:.55rem" open><summary>Großer Austritt nach Behälter und Wind (ERG Tabelle 3)</summary><div class="inhalt">
         <table class="ez-tabelle lg-t3"><thead><tr><th>Behälter</th><th>absperren</th><th>Schutz ${nacht ? 'nachts' : 'tags'} in km<br><small>Wind schwach · mäßig · stark</small></th></tr></thead>
         <tbody>${a.tabelle3.behaelter.map(b => `<tr><td>${esc(b.art)}</td><td>${meter(b.absperren_m)}</td><td class="km">${(nacht ? b.nacht : b.tag).map(wert).join(' · ')}</td></tr>`).join('')}</tbody></table>
         <div class="lg-klein">${nacht ? 'Nachtwerte – jetzt ist Nacht' : 'Tagwerte – jetzt ist Tag'} (Sonnenstand). Wind: schwach unter 10 km/h, mäßig 10–20, stark über 20${wk !== null ? '; der aktuelle Wind ist hervorgehoben' : ''}.</div></div></details>`;
     }
     const gl = GG.GRUNDLAGEN[grundlage()], rg = GG.regeln(grundlage());
     const bereiche = `<div class="lg-abstaende" data-lg-bereiche><div class="lg-abstand" style="--c:var(--crit)"><b>${gl.gefahrenbereich_m} m</b><span>Gefahrenbereich – ${esc(gl.gefahrText)}</span></div>
-      <div class="lg-abstand" style="--c:var(--good)"><b>${gl.absperrbereich_m ? gl.absperrbereich_m + ' m' : 'nach Lage'}</b><span>Absperrbereich – ${esc(gl.absperrText)}</span></div></div>`;
-    const fwHtml = voll && rg.length ? `<div style="margin-top:.7rem"><b style="font-size:.88rem">${esc(gl.lang)}</b><ul class="lg-fwdv lg-klein" style="margin:.3rem 0 0;padding-left:1.05rem">${rg.map(f => `<li><b>${esc(f.titel)}:</b> ${esc(f.text)} <i>(${esc(f.quelle)})</i></li>`).join('')}</ul></div>` : '';
+      <div class="lg-abstand strich" style="--c:var(--good)"><b>${gl.absperrbereich_m ? gl.absperrbereich_m + ' m' : 'nach Lage'}</b><span>Absperrbereich – ${esc(gl.absperrText)}</span></div></div>`;
+    const fwHtml = voll && rg.length ? `<div style="margin-top:.7rem"><b style="font-size:var(--schrift-s)">${esc(gl.lang)}</b><ul class="lg-fwdv lg-klein" style="margin:.3rem 0 0;padding-left:1.05rem">${rg.map(f => `<li><b>${esc(f.titel)}:</b> ${esc(f.text)} <i>(${esc(f.quelle)})</i></li>`).join('')}</ul></div>` : '';
     const lf = a ? a.leitfaeden : [];
     const lfHtml = voll && lf.length ? `<div class="lg-klein" style="margin-top:.5rem">${[...new Map(lf.map(l => [l.nr + l.name, l])).values()].map(l => `ERG-Leitfaden <b>${esc(l.nr)}${l.polymer ? 'P' : ''}</b>${l.titel ? ' – ' + esc(l.titel) : ''}${l.name ? ` (${esc(l.name)})` : ''}`).join('<br>')}</div>` : '';
     const hinweise = a && a.hinweise.length ? `<div class="ez-warn" style="margin-top:.5rem">${a.hinweise.map(esc).join('<br>')}</div>` : '';
     const ohne = !a || (!a.absperren_m && !lf.length) ? `<div class="lg-klein">${un ? `Für UN ${esc(un)} liegen keine ERG-Anhaltswerte vor.` : 'Keine UN-Nummer bekannt – Bereiche nach Lage und Erkundung.'}</div>` : '';
     const schutz_km = a && a.schutz && a.schutz.klein ? (nacht ? a.schutz.klein.nacht_km : a.schutz.klein.tag_km) : null;
-    return { html: reglerHtml() + bereiche + `<div class="lg-ergaenzend">Ergänzend${un ? ' für UN ' + esc(un) : ''}: Anhaltswerte nach ERG 2024</div>` +
+    return { html: (voll ? reglerHtml() : '') + bereiche + `<div class="lg-ergaenzend">Ergänzend${un ? ' für UN ' + esc(un) : ''}: Anhaltswerte nach ERG 2024</div>` +
       (kacheln.length ? `<div class="lg-abstaende">${kacheln.join('')}</div>` : '') + ohne + hinweise + t3 + lfHtml + fwHtml +
       `<div class="lg-quelle">Grundlage: ${esc(gl.lang)}${grundlage() === 'fwdv500' ? ' (freigegeben)' : ''}. Die ERG-Werte (Emergency Response Guidebook 2024, Tag/Nacht nach Sonnenstand) helfen beim Anpassen nach der Erkundung. Lage, Messwerte und Weisung der Einsatzleitung gehen vor.</div>`,
       gefahr_m: gl.gefahrenbereich_m, absperr_m: gl.absperrbereich_m, erg_m: a && a.absperren_m, schutz_km, zone_m: !schutz_km && a && a.gross_m ? a.gross_m : null };
@@ -483,39 +560,67 @@
         (seit ? ' <a href="#" data-lg-austritt>Austrittszeit ändern</a>' : ''),
     };
   }
-  const ausbHtml = () => { const st = ausbStand();
+  const ausbText = min => min === 'austritt' ? 'seit Austritt' : min ? min + ' min' : 'aus';
+  // stufen: zusätzlich große ±-Knöpfe, die durch die Minuten schalten (Lagekarte)
+  const ausbHtml = (stufen = false) => { const st = ausbStand();
     return `<div class="lg-ausb" data-lg-ausb>
+      ${stufen ? `<div class="lg-stufe" role="group" aria-label="Zeit der Ausbreitung"><button type="button" data-lg-stufe="-1" aria-label="kürzere Zeit">${ICON.minus}</button><b data-lg-stufe-wert aria-live="polite">${ausbText(st.min)}</b><button type="button" data-lg-stufe="1" aria-label="längere Zeit">${ICON.plus}</button></div>` : ''}
       <div class="lg-ausb-zeile"><span class="lg-ausb-titel">Ausbreitung nach</span><div class="lg-seg" role="radiogroup" aria-label="Ausbreitung nach">
-        ${[...GG.AUSBREITUNG.minuten.map(x => [x, x + ' min']), ['austritt', 'seit Austritt'], [0, 'aus']].map(([x, t]) => `<button type="button" role="radio" aria-checked="${st.min === x}" data-lg-min="${x}">${t}</button>`).join('')}</div></div>
+        ${[...GG.AUSBREITUNG.minuten, 'austritt', 0].map(x => `<button type="button" role="radio" aria-checked="${st.min === x}" data-lg-min="${x}">${ausbText(x)}</button>`).join('')}</div></div>
       <div class="lg-ausb-zeile"><span class="lg-ausb-titel">Öffnungswinkel</span><div class="lg-seg" role="radiogroup" aria-label="Öffnungswinkel der Keule">
         ${GG.AUSBREITUNG.winkel.map(g => `<button type="button" role="radio" aria-checked="${st.winkel === g}" data-lg-winkel="${g}">${g}°</button>`).join('')}</div></div>
       <div class="lg-klein" data-lg-ausb-info></div></div>`; };
 
-  // Karte auf der Übersicht eines Stoffs
-  function stoffKarteHtml(stoff, basis) {
-    const un = stoff && stoff.transport && stoff.transport.un;
-    const ab = abstaendeHtml(un);
-    return `<section class="kachel ez-karte" id="lg-karte"><h2>Absperren · Wind</h2>${ab.html}
-      <div data-lg-wind style="margin-top:.7rem"></div>
-      <div style="margin-top:.55rem"><a class="knopf" href="${esc(basis)}/lage" data-ersetzen="1">${ICON.wind}Skizze, FwDV 500 und alle Abstände</a></div></section>`;
+  // Übersicht eines Stoffs: zwei Zeilen (Bereiche, Wind), alles Weitere unter „Absperren“; beleben() lädt den Wind nach
+  const klZeile = (symbol, haupt, zusatz) => `<span class="kl-symbol" aria-hidden="true">${symbol}</span><span class="kl-text"><b>${esc(haupt)}</b><small>${esc(zusatz)}</small></span>`;
+  function klWind(w) {
+    const von = windRichtung(w), m = manuell(), lang = g => GG.RICHTUNG_LANG[GG.himmelsrichtung(g)];
+    if (von === null || von === undefined) return klZeile(ICON.wind, 'Wind nicht bekannt', 'Wind abrufen');
+    const zug = GG.ausbreitungsrichtung(von), kmh = !m && w.kmh !== null && w.kmh !== undefined ? Math.round(w.kmh) + ' km/h' : '';
+    return klZeile(zugPfeil(zug), 'Ausbreitung nach ' + lang(zug), ['Wind aus ' + lang(von), m ? 'vor Ort bestimmt' : kmh, uhrzeit(m ? m.zeit : w.zeit), !m && w.alt ? 'Stand ohne Netz' : ''].filter(Boolean).join(', '));
+  }
+  function kurzHtml(stoff, basis) {
+    const ab = abstaendeHtml(stoff && stoff.transport && stoff.transport.un), ziel = esc(basis) + '/lage';
+    return `<a class="kl-zeile" href="${ziel}">${klZeile(ICON.kreis, 'Gefahrenbereich ' + meter(ab.gefahr_m),
+      `Absperrbereich ${ab.absperr_m ? meter(ab.absperr_m) : 'nach Lage'} (${grundlage() === 'fwdv500' ? 'FwDV 500' : 'RLP'})${ab.erg_m ? ` · ERG: sofort ${meter(ab.erg_m)} absperren` : ''}`)}</a>
+      <a class="kl-zeile" href="${ziel}" data-kl-wind>${klWind(LS.get('gsz-wind'))}</a>`;
+  }
+  const kartenFeld = ab => `<div class="lg-karte" data-lg-karte data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-erg="${ab.erg_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"><div class="lg-platz">Karte wird geladen …</div></div>`;
+  const legendeHtml = ab => `<div class="lg-legende"><span><i class="schraff" style="--c:#8e4ec6"></i>Ausbreitung (Keule)</span><span><i style="--c:#e5484d"></i>Gefahrenbereich</span>${ab.absperr_m ? '<span><i class="strich" style="--c:#26a95b"></i>Absperrbereich</span>' : ''}${ab.erg_m && ab.erg_m > (ab.gefahr_m || 0) ? '<span><i class="gepunktet" style="--c:#f0794a"></i>ERG: sofort absperren</span>' : ''}${ab.schutz_km || ab.zone_m ? '<span><i style="--c:#f2b01e"></i>ERG: Zone in Windrichtung</span>' : ''}<span><i class="punkt" style="--c:#4c8df0"></i>mein Standort</span></div>`;
+  const kartenKnoepfe = (weitere = '') => `<div class="lg-karte-knoepfe"><button type="button" class="knopf" data-lg-k="mitte">Unfallort = Kartenmitte</button><button type="button" class="knopf" data-lg-k="ich">Unfallort = mein Standort</button>
+          <button type="button" class="knopf" data-lg-k="ganz">Alles zeigen</button>${weitere}
+          <button type="button" class="knopf" data-lg-k="ringe" aria-pressed="${LS.get('gsz-karte-ringe') === true}">${ICON.ringe}Ringe 50/100/250 m</button><button type="button" class="knopf" data-lg-k="nacht" aria-pressed="${LS.get('gsz-karte-nacht') !== false}">${ICON.mond}Nachtkarte</button></div>`;
+  const skizzeFeld = ab => `<div class="lg-klein" data-lg-k-info></div>
+        <div data-lg-skizze hidden data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"></div>`;
+  // Lagekarte ohne Stoff: Karte vollflächig, darüber das Fenster „Lage“
+  function lagekarteHtml() {
+    const ab = abstaendeHtml(null);
+    return `<div class="lk-buehne"><section class="lk-blatt" data-lk-blatt data-hoehe="klein" aria-label="Lage">
+        <div class="lk-griff" data-lk-griff><div class="lk-kurz"><div class="lk-wind" data-lk-wind>Wind wird abgerufen …</div><div class="lg-stand" data-lg-stand></div></div>
+          <button type="button" class="lk-knopf" data-lk="groesser" aria-label="Fenster größer">${ICON.auf}größer</button><button type="button" class="lk-knopf" data-lk="kleiner" aria-label="Fenster kleiner" disabled>${ICON.ab}kleiner</button></div>
+        <div class="lk-inhalt"><div class="lk-teil"><h2>Wind</h2><div data-lg-wind></div></div>
+          <div class="lk-teil"><h2>Ausbreitung</h2>${ausbHtml(true)}</div>
+          <div class="lk-teil"><h2>Karte</h2>${kartenKnoepfe()}${legendeHtml(ab)}${skizzeFeld(ab)}</div>
+          <div class="lk-teil"><h2>Bereiche</h2>${ab.html}<div class="lg-knoepfe"><a class="knopf" href="#einsatz">Stoff suchen</a></div></div></div></section>
+      <div class="lg-karte-rahmen" data-lg-karte-rahmen>${kartenFeld(ab)}</div></div>`;
   }
   // Reiter „Lage“ eines Stoffs
   function stoffTeilHtml(stoff) {
-    const un = stoff && stoff.transport && stoff.transport.un;
+    if (!stoff) return lagekarteHtml();
+    const un = stoff.transport && stoff.transport.un;
     const ab = abstaendeHtml(un, { voll: true });
-    return `<section class="kachel ez-karte"><h2>Wind</h2><div data-lg-wind></div></section>
+    return `<section class="kachel ez-karte"><h2>Wind</h2><div data-lg-wind="gross"></div></section>
       <section class="kachel ez-karte"><h2>Absperren${un ? ' · UN ' + esc(un) : ''}</h2><div class="lg-abs-karte">
-        <div class="lg-karte-rahmen" data-lg-karte-rahmen><div class="lg-karte" data-lg-karte data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-erg="${ab.erg_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"></div>
+        <div class="lg-stand karte" data-lg-stand></div>
+        <div class="lg-karte-rahmen" data-lg-karte-rahmen>${kartenFeld(ab)}
           <div class="lg-karte-wind" data-lg-karte-wind hidden></div>
           <button type="button" class="lg-voll-auf" data-lg-k="voll" aria-label="Karte im Vollbild">${ICON.voll}Vollbild</button>
           <button type="button" class="lg-voll-zu" data-lg-k="voll" aria-label="Vollbild beenden">${ICON.zu}Schließen</button></div>
         ${ausbHtml()}
-        <div class="lg-legende"><span><i style="--c:#8e4ec6"></i>Ausbreitung (Keule)</span><span><i style="--c:#e5484d"></i>Gefahrenbereich</span>${ab.absperr_m ? '<span><i style="--c:#26a95b"></i>Absperrbereich</span>' : ''}${ab.erg_m && ab.erg_m > (ab.gefahr_m || 0) ? '<span><i style="--c:#f0794a"></i>ERG: sofort absperren</span>' : ''}${ab.schutz_km || ab.zone_m ? '<span><i style="--c:#f2b01e"></i>ERG: Zone in Windrichtung</span>' : ''}<span><i style="--c:#4c8df0"></i>mein Standort</span></div>
-        <div class="lg-karte-knoepfe"><button type="button" class="knopf" data-lg-k="mitte">Unfallort = Kartenmitte</button><button type="button" class="knopf" data-lg-k="ich">Unfallort = mein Standort</button>
-          <button type="button" class="knopf" data-lg-k="ganz">Alles zeigen</button><button type="button" class="knopf" data-lg-k="gross">Karte groß</button>
-          <button type="button" class="knopf" data-lg-k="voll">${ICON.voll}Vollbild</button></div>
-        <div class="lg-klein" data-lg-k-info></div>
-        <div data-lg-skizze hidden data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"></div></div><div class="lg-abs-text">${ab.html}</div></section>${messenHtml(stoff)}`;
+        ${legendeHtml(ab)}
+        ${kartenKnoepfe(`<button type="button" class="knopf" data-lg-k="gross">Karte groß</button>
+          <button type="button" class="knopf" data-lg-k="voll">${ICON.voll}Vollbild</button>`)}
+        ${skizzeFeld(ab)}</div><div class="lg-abs-text">${ab.html}</div></section>`;
   }
   // Messen mit Prüfröhrchen: Stoff der ETW-Liste (Dräger-Messstrategie) → Röhrchen und ETW, Sprung in den Messmodus
   function messenHtml(stoff) {
@@ -554,6 +659,9 @@
   }
   // Wind auf der Karte (oben rechts)
   function windAufKarte(el, von, w) {
+    const griff = el.querySelector('[data-lk-wind]');
+    if (griff) { const zug = von === null || von === undefined ? null : GG.ausbreitungsrichtung(von);
+      griff.innerHTML = zug === null ? 'Wind nicht bekannt' : `${zugPfeil(zug)}<span>Ausbreitung nach ${esc(GG.RICHTUNG_LANG[GG.himmelsrichtung(zug)])}</span>`; }
     const z = el.querySelector('[data-lg-karte-wind]');
     if (!z) return;
     if (von === null || von === undefined) { z.hidden = true; return; }
@@ -562,22 +670,60 @@
     z.innerHTML = `${zugPfeil(GG.ausbreitungsrichtung(von))}<span>Wind aus ${esc(GG.RICHTUNG_LANG[r] || r)} · Ausbreitung nach ${esc(GG.RICHTUNG_LANG[zug] || zug)}${v}</span>`;
     z.hidden = false;
   }
+  // Wo steht man zum Unfallort? null = keine Aussage (Werte fehlen oder die Ungenauigkeit reicht über die nächste Grenze)
+  function standLage(entfernung_m, genau_m, gefahr_m, absperr_m) {
+    if (![entfernung_m, genau_m, gefahr_m].every(x => Number.isFinite(x) && x >= 0)) return null;
+    const absperr = Number.isFinite(absperr_m) && absperr_m > gefahr_m ? absperr_m : null;
+    if ([gefahr_m, absperr].some(x => x !== null && genau_m > Math.abs(entfernung_m - x))) return null;
+    return entfernung_m <= gefahr_m ? 'gefahr' : absperr !== null && entfernung_m <= absperr ? 'absperr' : 'aussen';
+  }
+  function standHtml(pos, gefahr_m, absperr_m) {
+    const u = GSZKarte.unfallort(), grau = t => `<span class="grau">${ICON.ort}${t}</span>`;
+    // ohne festgelegten Unfallort (Standard bzw. automatisch der eigene Standort) wäre „außerhalb“ eine falsche Sicherheit
+    if (!u || u.art === 'standard' || u.art === 'auto') return grau('Unfallort noch nicht festgelegt');
+    if (!pos || !(pos.genau > 0) || Date.now() - pos.zeit > 60000) return grau('Standort nicht verfügbar');
+    const e = GG.abstandM(u, pos), s = standLage(e, pos.genau, gefahr_m, absperr_m);
+    if (!s) return grau(`Standort zu ungenau (±${Math.round(pos.genau)} m)`);
+    return `<span class="${s}">Du stehst <b>${{ gefahr: 'im Gefahrenbereich', absperr: 'im Absperrbereich', aussen: 'außerhalb' }[s]}</b>${s === 'aussen' && !absperr_m ? ' des Gefahrenbereichs' : ''}</span>
+      <span>${meter(e)} zum Unfallort · GPS ±${Math.round(pos.genau)} m</span>`;
+  }
+  // läuft nur, solange die Zeile zu sehen ist
+  let wache = null;
+  function standVerfolgen(el, k, gefahr_m, absperr_m) {
+    if (wache) wache.aus();
+    const z = el.querySelector('[data-lg-stand]'), geo = navigator.geolocation;
+    if (!z) return;
+    let id = null, pos = null;
+    const zeigen = () => { z.innerHTML = standHtml(pos, gefahr_m, absperr_m); };
+    const neu = p => { pos = { lat: p.coords.latitude, lon: p.coords.longitude, genau: p.coords.accuracy, zeit: Date.now() }; zeigen(); k.standort({ ...pos, gps: true }); };
+    const an = () => { if (id === null && geo && LS.get('gsz-gps') !== false) id = geo.watchPosition(neu, () => { pos = null; zeigen(); }, { enableHighAccuracy: true, maximumAge: 5000 }); };
+    const takt = setInterval(() => {
+      if (!z.getClientRects().length) { aus(); return; }
+      // im Stand meldet watchPosition nichts Neues – die Position sonst nachfragen
+      if (id !== null && pos && Date.now() - pos.zeit > 25000) geo.getCurrentPosition(neu, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+      zeigen();
+    }, 5000);
+    const aus = () => { clearInterval(takt); if (id !== null) geo.clearWatch(id); if (wache === diese) wache = null; };
+    const diese = wache = { an, aus, zeigen };
+    an(); zeigen();
+  }
   // Karte im Reiter „Wind/Absperren“ starten: Unfallort = gemerkter Unfallort, sonst mein Standort (GPS)
   async function karteStarten(el, kEl, zugJetzt, ausbJetzt) {
     if (!window.GSZKarte) return null;
-    const info = el.querySelector('[data-lg-k-info]'), sk = el.querySelector('[data-lg-skizze]'), rahmen = el.querySelector('[data-lg-karte-rahmen]');
+    const blatt = el.querySelector('[data-lk-blatt]'), info = el.querySelector('[data-lg-k-info]'), sk = el.querySelector('[data-lg-skizze]'), rahmen = el.querySelector('[data-lg-karte-rahmen]');
     const d = kEl.dataset, zahl = x => Number(x) || null;
     await karteEinstLaden().catch(() => {});
     const st = await standortHolen().catch(() => MIEHLEN);
-    const u = GSZKarte.unfallort() || GSZKarte.unfallortSetzen(st, st.gps ? 'gps' : 'standard');
+    const u = GSZKarte.unfallort() || GSZKarte.unfallortSetzen(st, st.gps ? 'auto' : 'standard');
     const nacht = jetztNacht(), schutz = zahl(d.schutz), zoneM = schutz ? schutz * 1000 : zahl(d.zone);
     let k;
     const infoZeigen = async () => {
       const o = GSZKarte.unfallort() || u;
-      const art = o.art === 'hand' ? 'von Hand gesetzt' : o.art === 'gps' ? 'mein Standort' : o.art === 'anfahrt' ? 'aus der Anfahrt' : 'Standard';
+      const art = o.art === 'hand' ? 'von Hand gesetzt' : o.art === 'gps' || o.art === 'auto' ? 'mein Standort' : o.art === 'anfahrt' ? 'aus der Anfahrt' : 'Standard';
       const zeile = name => `<b>Unfallort:</b> ${esc(name || `${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}`)} <i>(${art})</i> · Karte: ${k && k.art === 'google' ? 'Google Maps' : 'OpenStreetMap'}` +
-        `${k && k.fehler ? ' <span style="color:var(--crit)">(Google: ' + esc(k.fehler) + ')</span>' : ''} · <a href="#" data-lg-google>${googleSchluessel() ? 'Google-Schlüssel ändern' : 'Google Maps einrichten'}</a>`;
+        `${k && k.fehler ? ' <span>(Google: ' + esc(k.fehler) + ')</span>' : ''} · <a href="#" data-lg-google>${googleSchluessel() ? 'Google-Schlüssel ändern' : 'Google Maps einrichten'}</a>`;
       info.innerHTML = zeile('');
+      if (wache) wache.zeigen();
       const g = () => { const a = info.querySelector('[data-lg-google]'); if (a) a.addEventListener('click', async e => { e.preventDefault(); if (await googleEinrichten()) neuAufbauen(); }); };
       g();
       try { const n = await ortName(o); if (n && info.isConnected) { info.innerHTML = zeile(n); g(); } } catch { /* Koordinaten bleiben */ }
@@ -586,15 +732,20 @@
       k = await GSZKarte.zeigen(kEl, { unfallort: u, standort: st.standard ? null : st, gefahr_m: zahl(d.abs), absperr_m: zahl(d.absperr), ergAbs_m: zahl(d.erg),
         zone: zoneM ? { m: zoneM, text: schutz ? `ERG: Schutzabstand ${zahlText(schutz)} km in Windrichtung (${nacht ? 'Nacht' : 'Tag'})` : `ERG: Räumung in Windrichtung erwägen (${meter(zoneM)})`,
           kurz: schutz ? `ERG-Schutz ${zahlText(schutz)} km (${nacht ? 'Nacht' : 'Tag'})` : `ERG-Räumung ${meter(zoneM)}` } : null,
-        zugGrad: zugJetzt(), ...(ausbJetzt ? (({ olive, still }) => ({ olive, still }))(ausbJetzt()) : {}), google: googleSchluessel(), beiVerschieben: () => infoZeigen() });
+        zugGrad: zugJetzt(), ...(ausbJetzt ? (({ olive, still }) => ({ olive, still }))(ausbJetzt()) : {}), google: googleSchluessel(), beiVerschieben: () => infoZeigen(), messpunkte: true, ringe: LS.get('gsz-karte-ringe') === true,
+        // Lagekarte: das Fenster „Lage“ verdeckt den unteren Teil der Karte
+        ...(blatt ? { polster: () => { const r = blatt.getBoundingClientRect(), m = kEl.getBoundingClientRect(); return { unten: r.right > m.left + 1 ? Math.min(r.height, m.height / 2) + 30 : 30 }; } } : {}) });
     } catch (e) {
       if (rahmen) rahmen.hidden = true;
+      if (blatt) blatt.dataset.hoehe = 'voll';
       if (sk) sk.hidden = false;
       for (const b of el.querySelectorAll('[data-lg-k]')) b.hidden = true;
       info.textContent = 'Karte nicht verfügbar (' + e.message + ') – stattdessen die Skizze.';
       return null;
     }
     infoZeigen();
+    standVerfolgen(el, k, zahl(d.abs), zahl(d.absperr));
+    if (k.art === 'google') { const n = el.querySelector('[data-lg-k="nacht"]'); if (n) n.hidden = true; }
     for (const b of el.querySelectorAll('[data-lg-k]')) b.addEventListener('click', async () => {
       const w = b.dataset.lgK;
       if (w === 'mitte') { const m = k.mitte(); GSZKarte.unfallortSetzen(m, 'hand'); k.setzen({ unfallort: m }); infoZeigen(); }
@@ -603,6 +754,8 @@
         catch (e) { melde(e.message, 7000); }
       }
       if (w === 'ganz') k.zentrieren();
+      if (w === 'ringe') { const an = LS.get('gsz-karte-ringe') !== true; LS.set('gsz-karte-ringe', an || null); b.setAttribute('aria-pressed', String(an)); k.setzen({ ringe: an }); }
+      if (w === 'nacht') b.setAttribute('aria-pressed', String(GSZKarte.nachtSetzen(!GSZKarte.nachtSetzen())));
       if (w === 'gross') { rahmen.classList.toggle('gross'); b.textContent = rahmen.classList.contains('gross') ? 'Karte klein' : 'Karte groß';
         setTimeout(() => { k.groesse(); k.zentrieren(); }, 60); }
       if (w === 'voll') vollbild(el, k, !rahmen.classList.contains('voll'));
@@ -622,9 +775,31 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && vollbild.aktiv) vollbild.aktiv(); });
   addEventListener('hashchange', () => { if (vollbild.aktiv) { document.body.classList.remove('lg-voll'); vollbild.aktiv = null; } });
 
+  // Fenster „Lage“ auf der Lagekarte: klein, halb, voll – per Knopf oder durch Ziehen am Griff
+  function blattBeleben(b) {
+    const STUFEN = ['klein', 'halb', 'voll'], buehne = b.parentElement, griff = b.querySelector('[data-lk-griff]'), stufe = () => STUFEN.indexOf(b.dataset.hoehe);
+    const setzen = i => { b.dataset.hoehe = STUFEN[i]; for (const k of b.querySelectorAll('[data-lk]')) k.disabled = i === (k.dataset.lk === 'groesser' ? 2 : 0); };
+    for (const k of b.querySelectorAll('[data-lk]')) k.addEventListener('click', () => setzen(Math.min(2, Math.max(0, stufe() + (k.dataset.lk === 'groesser' ? 1 : -1)))));
+    let zug = null;
+    griff.addEventListener('pointerdown', e => { if (e.target.closest('button') || getComputedStyle(b).position === 'relative') return; e.preventDefault(); zug = { y: e.clientY, h: b.offsetHeight }; griff.setPointerCapture(e.pointerId); });
+    griff.addEventListener('pointermove', e => {
+      if (!zug || (!b.classList.contains('zieht') && Math.abs(e.clientY - zug.y) < 6)) return;
+      b.classList.add('zieht'); b.style.height = Math.max(88, zug.h + zug.y - e.clientY) + 'px';
+    });
+    for (const art of ['pointerup', 'pointercancel']) griff.addEventListener(art, () => {
+      const gezogen = zug && b.classList.contains('zieht'), h = b.offsetHeight, g = buehne.clientHeight;
+      zug = null; b.classList.remove('zieht'); b.style.height = '';
+      if (gezogen) setzen([88, g / 2, g].map((x, i) => [Math.abs(x - h), i]).sort((x, y) => x[0] - y[0])[0][1]);
+    });
+    // Maßstab und Quellenangabe der Karte bleiben über dem Fenster sichtbar
+    if (window.ResizeObserver) new ResizeObserver(() => buehne.style.setProperty('--lk-unten', Math.min(b.offsetHeight, buehne.clientHeight / 2) + 'px')).observe(b);
+  }
   // Ereignisse einer Seite anbinden (Wind laden, Skizze bzw. Karte nach Windrichtung zeichnen)
   function beleben(el) {
     const sk = el.querySelector('[data-lg-skizze]'), kEl = el.querySelector('[data-lg-karte]'), ausbInfo = el.querySelector('[data-lg-ausb-info]');
+    const blatt = el.querySelector('[data-lk-blatt]'), klW = el.querySelector('[data-kl-wind]');
+    if (blatt) blattBeleben(blatt);
+    if (klW) wind().then(w => { if (klW.isConnected) klW.innerHTML = klWind(w); }).catch(() => { /* ohne Netz: gemerkter Stand */ });
     let zug = null, vonJetzt = null, wJetzt = null, karte = null, eingepasst = false;
     // Olive bzw. Windstille-Kreis zeichnen und erklären; beim ersten Mal (und nach Zeit- bzw. Winkelwahl) die Karte darauf einpassen
     const ausbZeigen = (einpassen = false) => {
@@ -641,7 +816,6 @@
     };
     if (kEl) karteStarten(el, kEl, () => zug, () => ausbreitungPlanen(wJetzt, vonJetzt)).then(k => {
       karte = k; if (!k) return;
-      const a = ausbreitungPlanen(wJetzt, vonJetzt); eingepasst = !!(a.olive || a.still);
       ausbZeigen();
     });
     for (const b of el.querySelectorAll('[data-lg-min]')) b.addEventListener('click', () => {
@@ -649,7 +823,13 @@
       if (v === 'austritt' && !austritt() && !austrittFragen()) return;
       LS.set('gsz-ausbreitung', { ...ausbStand(), min: v });
       for (const x of el.querySelectorAll('[data-lg-min]')) x.setAttribute('aria-checked', String(x === b));
+      for (const x of el.querySelectorAll('[data-lg-stufe-wert]')) x.textContent = ausbText(v);
       ausbZeigen(true);
+    });
+    // ±: zur nächsten Zeit; von „seit Austritt“ oder „aus“ zur Vorgabe 10 min
+    for (const b of el.querySelectorAll('[data-lg-stufe]')) b.addEventListener('click', () => {
+      const M = GG.AUSBREITUNG.minuten, i = M.indexOf(ausbStand().min), ziel = i < 0 ? 10 : M[Math.min(M.length - 1, Math.max(0, i + Number(b.dataset.lgStufe)))];
+      el.querySelector(`[data-lg-min="${ziel}"]`).click();
     });
     for (const b of el.querySelectorAll('[data-lg-winkel]')) b.addEventListener('click', () => {
       LS.set('gsz-ausbreitung', { ...ausbStand(), winkel: Number(b.dataset.lgWinkel) });
@@ -657,11 +837,12 @@
       ausbZeigen(true);
     });
     // „seit Austritt“: Wolkenfront jede halbe Minute nachführen, solange die Seite offen ist
-    if (ausbInfo) { const takt = setInterval(() => { if (!el.isConnected) { clearInterval(takt); return; } if (ausbStand().min === 'austritt' && austritt()) ausbZeigen(); }, 30000); }
+    if (ausbInfo) { const takt = setInterval(() => { if (!ausbInfo.isConnected) { clearInterval(takt); return; } if (ausbStand().min === 'austritt' && austritt()) ausbZeigen(); }, 30000); }
     windKarteBeleben(el, (von, w) => {
       vonJetzt = von === null || von === undefined ? null : von; wJetzt = w || null;
       zug = vonJetzt === null ? null : GG.ausbreitungsrichtung(vonJetzt);
       windAufKarte(el, von, w);
+      if (wache) wache.an();
       ausbZeigen();
       if (sk) sk.innerHTML = skizzeSvg({ absperren_m: Number(sk.dataset.abs) || null, absperr_m: Number(sk.dataset.absperr) || null, schutz_km: Number(sk.dataset.schutz) || null, zone_m: Number(sk.dataset.zone) || null,
         zugGrad: von === null || von === undefined ? null : GG.ausbreitungsrichtung(von) });
@@ -684,13 +865,16 @@
   // ---------------------------------------------------------------- Warntafel: eintippen oder fotografieren
   // ziel: Element, in das die Tafel kommt; suchen(text): Stoffsuche der Einsatz-Seite
   function warntafelOeffnen(ziel, { suchen, kemler = '', un = '' } = {}) {
+    // auf Touch-Geräten tippt man auf den Ziffernblock, die Bildschirmtastatur bleibt zu
+    const modus = art => matchMedia('(pointer: coarse)').matches && window.GSZMesswerte ? 'none' : art;
     ziel.innerHTML = `<div class="kachel ez-karte" id="lg-warntafel"><h2>Warntafel</h2>
       <div class="lg-tafel-wahl"><div class="lg-tafel" role="group" aria-label="Warntafel">
-          <input id="lg-kemler" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="4" placeholder="33" aria-label="Nummer zur Kennzeichnung der Gefahr (oben)" value="${esc(kemler)}">
-          <input id="lg-un" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="1203" aria-label="UN-Nummer (unten)" value="${esc(un)}"></div>
-        <div class="lg-tafel-info" id="lg-tafel-info"></div></div>
+          <input id="lg-kemler" inputmode="${modus('text')}" autocomplete="off" autocapitalize="characters" maxlength="4" placeholder="33" aria-label="Nummer zur Kennzeichnung der Gefahr (oben)" value="${esc(kemler)}">
+          <input id="lg-un" inputmode="${modus('numeric')}" autocomplete="off" maxlength="4" placeholder="1203" aria-label="UN-Nummer (unten)" value="${esc(un)}"></div>
+        ${window.GSZMesswerte ? GSZMesswerte.ziffernHtml(false) : ''}
+        <div class="lg-tafel-info" id="lg-tafel-info" aria-live="polite"></div></div>
       <div class="lg-knoepfe"><label class="knopf lg-foto">${ICON.kamera}Warntafel fotografieren<input type="file" id="lg-foto" accept="image/*" capture="environment" aria-label="Warntafel fotografieren"></label>
-        <button type="button" class="knopf" id="lg-suchen">Stoff zur UN-Nummer suchen</button></div>
+        <button type="button" class="knopf primaer" id="lg-suchen">Stoff zur UN-Nummer suchen</button></div>
       <div class="lg-klein" id="lg-foto-stand" style="margin-top:.4rem"></div>
       <div class="lg-quelle">Gefahrnummern nach ADR 2025 (5.3.2.3) · Benennungen nach ADR Tabelle A aus Wikipedia „Liste der UN-Nummern“ (CC BY-SA 4.0) · Gefahrenbereich nach Gefahrstoffkonzept RLP, ergänzend ERG 2024 – ohne Netz verfügbar.</div></div>`;
     const kF = ziel.querySelector('#lg-kemler'), uF = ziel.querySelector('#lg-un'), info = ziel.querySelector('#lg-tafel-info'), stand = ziel.querySelector('#lg-foto-stand');
@@ -707,6 +891,23 @@
         (u ? `<div>Gefahrenbereich zunächst <b>${GG.GRUNDLAGEN[grundlage()].gefahrenbereich_m} m</b> <span class="lg-klein">(${esc(GG.GRUNDLAGEN[grundlage()].name)})</span></div>` : '') +
         (a && a.absperren_m ? `<div class="lg-klein">Ergänzend nach ERG 2024: sofort ${meter(a.absperren_m)} rundum${a.schutz && a.schutz.klein ? `; Schutzabstand in Windrichtung ${jetztNacht() ? km(a.schutz.klein.nacht_km, a.schutz.klein.nacht_plus) + ' (Nacht)' : km(a.schutz.klein.tag_km, a.schutz.klein.tag_plus) + ' (Tag)'}` : ''}</div>` : '');
     };
+    // Ziffernblock: schreibt ins aktive Feld; die „Alles löschen“-Taste wird zur X-Taste der Gefahrnummer
+    const block = ziel.querySelector('.gsz-ziffern'), xT = block && block.querySelector('[data-ziffer="leer"]');
+    let aktiv = kF;
+    const aktivieren = f => { aktiv = f; kF.classList.toggle('aktiv', f === kF); uF.classList.toggle('aktiv', f === uF); if (xT) xT.disabled = f !== kF; };
+    for (const f of [kF, uF]) f.addEventListener('focus', () => aktivieren(f));
+    if (block) {
+      xT.dataset.ziffer = 'X'; xT.textContent = 'X'; xT.setAttribute('aria-label', 'X (reagiert mit Wasser)');
+      block.addEventListener('click', e => {
+        const z = (e.target.closest('[data-ziffer]') || { dataset: {} }).dataset.ziffer, v = aktiv.value;
+        if (!z) return;
+        aktiv.focus({ preventScroll: true });
+        aktiv.value = z === 'weg' ? v.slice(0, -1) : z === 'X' ? 'X' + v.replace(/X/g, '') : (v + z).slice(0, 4);
+        aktiv.dispatchEvent(new Event('input', { bubbles: true }));
+        if (aktiv === uF && uF.value.length === 4) info.scrollIntoView({ block: 'nearest' });
+      });
+    }
+    aktivieren(kF);
     kF.addEventListener('input', () => { kF.value = kF.value.toUpperCase().replace(/[^0-9X]/g, ''); zeigen(); });
     uF.addEventListener('input', () => { uF.value = uF.value.replace(/\D/g, ''); zeigen(); if (uF.value.length === 4) uF.blur(); });
     ziel.querySelector('#lg-suchen').addEventListener('click', () => { const u = (uF.value.match(/\d{4}/) || [''])[0]; if (u && suchen) suchen(u); else uF.focus(); });
@@ -728,6 +929,6 @@
     return { kF, uF };
   }
 
-  window.GSZLage = { wind, windAn, jetztNacht, standortHolen, ortName, startHtml, beleben, stoffKarteHtml, stoffTeilHtml, warntafelOeffnen, skizzeSvg, windHtml, abstaendeHtml,
-    grundlage, regelwerkLaden, umschalten, googleSchluessel, ausbreitungPlanen };
+  window.GSZLage = { wind, windAn, jetztNacht, standortHolen, ortName, startHtml, beleben, kurzHtml, stoffTeilHtml, messenHtml, standLage, warntafelOeffnen, skizzeSvg, windHtml, abstaendeHtml,
+    grundlage, regelwerkLaden, umschalten, googleSchluessel, ausbreitungPlanen, rose, manuell, zugPfeil };
 })();

@@ -17,19 +17,19 @@
   const ad = () => (GSZ.adapter && GSZ.adapter.einsatz) || null;
   const css = `
   .sdb-los { width: 100%; box-sizing: border-box; background: var(--akzent) !important; border-color: var(--akzent) !important; color: #fff !important;
-    font-weight: 700; padding: .85rem 1rem !important; font-size: 1.05rem !important; }
-  .sdb-mehr { margin-top: .55rem; font-size: .85rem; }
+    font-weight: 700; padding: .85rem 1rem !important; font-size: var(--schrift-m) !important; }
+  .sdb-mehr { margin-top: .55rem; font-size: var(--schrift-s); }
   .sdb-mehr summary { cursor: pointer; color: var(--ink2); }
   .sdb-los:disabled { opacity: .45; }
-  .sdb-balken { height: .45rem; border-radius: .3rem; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; margin-top: .45rem; }
+  .sdb-balken { height: .45rem; border-radius: var(--radius-s); background: var(--surface2); border: 1px solid var(--line); overflow: hidden; margin-top: .45rem; }
   .sdb-balken i { display: block; height: 100%; background: var(--akzent); transition: width .3s; }
   .sdb-zeile { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .55rem; }
   /* Auswertung: Claude (über den Mac-Helfer) und Texterkennung (auf dem Gerät) – je Status, Fortschrittsbalken, Knopf */
   .sdb-auswertung { display: grid; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); gap: .7rem; }
-  .sdb-weg { padding: .75rem .85rem .85rem; border-radius: .75rem; background: var(--surface); box-shadow: var(--schatten); display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+  .sdb-weg { padding: .75rem .85rem .85rem; border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--schatten); display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
   .sdb-weg .kopf { display: flex; align-items: baseline; gap: .2rem .5rem; flex-wrap: wrap; }
-  .sdb-weg .kopf b { font-size: 1rem; } .sdb-weg .kopf small { font-size: .74rem; color: var(--muted); }
-  .sdb-weg .status { font-size: .86rem; color: var(--ink2); line-height: 1.38; overflow-wrap: anywhere; }
+  .sdb-weg .kopf b { font-size: var(--schrift-m); } .sdb-weg .kopf small { font-size: var(--schrift-xs); color: var(--muted); }
+  .sdb-weg .status { font-size: var(--schrift-s); color: var(--ink2); line-height: 1.38; overflow-wrap: anywhere; }
   .sdb-weg .status.fertig { color: var(--good); font-weight: 600; } .sdb-weg .status.fehler { color: var(--crit); }
   .sdb-weg .sdb-balken { margin-top: 0; }
   .sdb-weg > .knopf { align-self: flex-start; margin-top: .15rem; }
@@ -306,9 +306,9 @@
       if (w) return { text: `In der Warteschlange – der Mac-Helfer wertet gerade ${w.art === 'sdb' ? 'ein anderes Datenblatt' : `„${w.ordner || ''}“`} aus.`, anteil: 'unbestimmt' };
       return { text: 'In der Warteschlange – Claude beginnt in Kürze.', anteil: 'unbestimmt' };
     }
-    if (d.claude) return { text: `✓ Von Claude ausgewertet (${vonText(d.claudeVon)})${d.claudeZeit ? ', ' + datumZeit(d.claudeZeit) : ''}`, klasse: 'fertig' };
+    if (d.claude) return { text: `Von Claude ausgewertet (${vonText(d.claudeVon)})${d.claudeZeit ? ', ' + datumZeit(d.claudeZeit) : ''}`, klasse: 'fertig' };
     if (d.auftrag && d.auftrag.fehler) return { text: d.auftrag.fehler, klasse: 'fehler' };
-    if (!verbunden) return { text: 'Braucht die Verbindung zum Dropbox-App-Ordner (⚙ › Mit Dropbox verbinden).', anteil: null, ohneMac: true };
+    if (!verbunden) return { text: 'Braucht die Verbindung zum Dropbox-App-Ordner (Menü › Einstellungen › Mit Dropbox verbinden).', anteil: null, ohneMac: true };
     if (navigator.onLine === false) return { text: 'Ohne Netz – mit Netz prüft Claude nach.', anteil: null, ohneMac: true };
     return { text: 'Noch nicht ausgewertet.', anteil: null };
   }
@@ -330,7 +330,7 @@
       ${istIphone() ? '<div class="ez-klein" style="margin-top:.4rem">Braucht einmalig den Kurzbefehl „GSZ Claude“: <a href="GSZ-Claude.shortcut" download="GSZ Claude.shortcut">hier laden</a>.</div>' : ''}</details>` : '';
     const tx = f ? { text: f.text, anteil: f.anteil || 0 }
       : d.status === 'fehler' ? { text: 'Text nicht lesbar: ' + d.fehler, klasse: 'fehler' }
-      : d.ocr ? { text: `✓ Gelesen${d.textArt === 'pdf-text' ? ' (Textebene des PDFs)' : d.textArt === 'ocr' ? ' (Texterkennung der Bilder)' : ''}${d.textZeit ? ', ' + datumZeit(d.textZeit) : ''}`, klasse: 'fertig' }
+      : d.ocr ? { text: `Gelesen${d.textArt === 'pdf-text' ? ' (Textebene des PDFs)' : d.textArt === 'ocr' ? ' (Texterkennung der Bilder)' : ''}${d.textZeit ? ', ' + datumZeit(d.textZeit) : ''}`, klasse: 'fertig' }
       : { text: 'Noch nicht gelesen.' };
     return `<div class="sdb-auswertung" id="sdb-auswertung">
       <div class="sdb-weg" id="sdb-weg-claude"><div class="kopf"><b>Claude</b><small>über den Mac-Helfer – genauer</small></div>

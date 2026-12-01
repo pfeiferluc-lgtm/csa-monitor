@@ -281,7 +281,7 @@
   // Einstellungen (Zahnrad oben rechts)
   const rechts = document.querySelector('.kopfleiste .rechts');
   const zahnrad = document.createElement('button');
-  zahnrad.className = 'knopf'; zahnrad.id = 'einst-knopf'; zahnrad.title = 'Einstellungen'; zahnrad.textContent = '⚙';
+  zahnrad.className = 'knopf'; zahnrad.id = 'einst-knopf'; zahnrad.title = 'Einstellungen'; zahnrad.innerHTML = '<svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.25em"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
   if (rechts) rechts.appendChild(zahnrad);
   const menue = document.createElement('div');
   menue.id = 'einst'; menue.hidden = true;
@@ -417,7 +417,7 @@
         if (test.get('kw') && !kennwort) kennwort = test.get('kw');
       } else {
         if (!appKey() || !SP.get('csa-dbx-refresh')) { ansicht('dropbox', verbindenText()); return; }
-        if (!pfad()) { ansicht('fehler', 'Kein Dateipfad eingestellt.', 'Über das Zahnrad › „Dateipfad in der Dropbox ändern“ einstellen.'); return; }
+        if (!pfad()) { ansicht('fehler', 'Kein Dateipfad eingestellt.', 'Über Menü › Einstellungen › „Dateipfad in der Dropbox ändern“ einstellen.'); return; }
         const m = await metadaten();
         kennung = m.content_hash || m.rev; stand = m.server_modified;
         if (!erzwingen && angezeigt && kennung === letzterStand) { await meldungenAktualisieren(); return; }
@@ -752,7 +752,7 @@
     // Gerät bzw. PSA in den Beständigkeitslisten anlegen oder ergänzen (Foto, Listen, info.txt); loeschen: Namen im Geräteordner
     async geraetDateien(ordner, dateienListe, { loeschen = [] } = {}, fortschritt = () => {}) {
       if (!verbundenDbx()) throw new Error('Nicht mit Dropbox verbunden.');
-      if (darfSchreiben() === false) throw new Error('Der Web-App fehlt das Schreibrecht in ihrem Dropbox-Ordner (⚙ › Mit Dropbox neu verbinden).');
+      if (darfSchreiben() === false) throw new Error('Der Web-App fehlt das Schreibrecht in ihrem Dropbox-Ordner (Menü › Einstellungen › Mit Dropbox neu verbinden).');
       if (navigator.onLine === false) throw new Error('Ohne Netz nicht möglich.');
       const o = String(ordner || '').replace(/[\/\\]/g, '-').trim();
       if (!o || o.startsWith('.')) throw new Error('Ungültiger Ordnername.');
@@ -773,7 +773,7 @@
     async ablegen(bereich, unterordner, dateienListe) {
       if (!['Einsatzberichte', 'Eigene Datenblätter', '_App'].includes(bereich)) throw new Error('Ungültiger Ablageort.');
       if (!verbundenDbx()) throw new Error('Nicht mit Dropbox verbunden.');
-      if (darfSchreiben() === false) throw new Error('Der Web-App fehlt das Schreibrecht in ihrem Dropbox-Ordner (⚙ › Mit Dropbox neu verbinden).');
+      if (darfSchreiben() === false) throw new Error('Der Web-App fehlt das Schreibrecht in ihrem Dropbox-Ordner (Menü › Einstellungen › Mit Dropbox neu verbinden).');
       if (navigator.onLine === false) throw new Error('Ohne Netz nicht möglich.');
       const o = String(unterordner || '').replace(/[\/\\]/g, '-').trim();
       if (!o || o.startsWith('.')) throw new Error('Ungültiger Ordnername.');
@@ -794,7 +794,7 @@
     // ganzes Gerät (Ordner) löschen – die Dropbox hebt Gelöschtes 30 Tage auf
     async geraetLoeschen(ordner) {
       if (!verbundenDbx()) throw new Error('Nicht mit Dropbox verbunden.');
-      if (darfSchreiben() === false) throw new Error('Der Web-App fehlt das Schreibrecht in ihrem Dropbox-Ordner (⚙ › Mit Dropbox neu verbinden).');
+      if (darfSchreiben() === false) throw new Error('Der Web-App fehlt das Schreibrecht in ihrem Dropbox-Ordner (Menü › Einstellungen › Mit Dropbox neu verbinden).');
       if (navigator.onLine === false) throw new Error('Ohne Netz nicht möglich.');
       const o = String(ordner || '').replace(/[\/\\]/g, '-').trim();
       if (!o || o.startsWith('.')) throw new Error('Ungültiger Ordnername.');

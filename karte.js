@@ -18,6 +18,14 @@
   const NADEL = '<svg viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><path d="M17 44C17 44 3 27.5 3 17a14 14 0 0 1 28 0c0 10.5-14 27-14 27z" fill="#e5484d" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg>';
   const FARBE = { gefahr: '#e5484d', absperr: '#26a95b', erg: '#f0794a', zone: '#f2b01e', ich: '#4c8df0', olive: '#8e4ec6', still: '#8e4ec6',
     anfahrt: '#1f9d55', route: '#2f6fe0', kritisch: '#e5484d' };
+  const RINGE_M = [50, 100, 250];
+  // Schraffur der Ausbreitung: ein Muster für alle Leaflet-Karten (fill="url(#gk-schraffur)")
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute;display:block!important" aria-hidden="true"><pattern id="gk-schraffur" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="9" height="9" fill="${FARBE.olive}" fill-opacity=".1"/><path d="M0 0V9" stroke="${FARBE.olive}" stroke-width="3.2" stroke-opacity=".7"/></pattern></svg>`);
+  // Nachtkarte: nur die Kacheln abdunkeln, Linien und Schilder bleiben
+  document.head.insertAdjacentHTML('beforeend', '<style>:root:not(.hell):not(.karte-tag) .gk-karte .leaflet-tile { filter: brightness(.6) saturate(.85); }</style>');
+  const nachtSetzen = an => { if (an !== undefined) LS.set('gsz-karte-nacht', an ? null : false); const x = LS.get('gsz-karte-nacht') !== false; document.documentElement.classList.toggle('karte-tag', !x); return x; };
+  nachtSetzen();
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const meter = m => m >= 1000 ? String(Math.round(m / 100) / 10).replace('.', ',') + ' km' : Math.round(m) + ' m';
   const skript = src => new Promise((ok, fehler) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok;
@@ -87,8 +95,8 @@
     const aus = [], zug = hatZug(opts) ? opts.zugGrad : null;
     const seite = zug === null ? 0 : Math.cos(zug * RAD) > 0 ? 180 : 0;
     const kreise = [];
-    if (opts.gefahr_m) kreise.push({ r: opts.gefahr_m, text: 'Gefahrenbereich ' + meter(opts.gefahr_m), art: 'gefahr' });
-    if (opts.absperr_m) kreise.push({ r: opts.absperr_m, text: 'Absperrbereich ' + meter(opts.absperr_m), art: 'absperr' });
+    if (opts.gefahr_m) kreise.push({ r: opts.gefahr_m, text: 'Gefahr ' + meter(opts.gefahr_m), art: 'gefahr' });
+    if (opts.absperr_m) kreise.push({ r: opts.absperr_m, text: 'Absperrung ' + meter(opts.absperr_m), art: 'absperr' });
     if (opts.ergAbs_m && opts.ergAbs_m > (opts.gefahr_m || 0)) kreise.push({ r: opts.ergAbs_m, text: 'ERG: Erstabsperrung ' + meter(opts.ergAbs_m), art: 'erg' });
     if (opts.still && opts.still.m) kreise.push({ r: opts.still.m, text: opts.still.kurz || 'Windstille: ' + meter(opts.still.m), art: 'still' });
     kreise.sort((a, b) => a.r - b.r);
@@ -117,6 +125,8 @@
         dy: oliveM !== null && Math.abs(oliveM - zoneM) / mpp < 30 ? 26 : 0 });
     }
     if (oliveM !== null) aus.push({ p: ziel(o.lat, o.lon, zug, oliveM), text: opts.olive.kurz || opts.olive.text || 'Ausbreitung', art: 'olive', haupt: true });
+    // Ringe: Schild quer zu den übrigen (im Westen, bei Zugrichtung West im Osten)
+    if (opts.ringe) for (const r of RINGE_M) if (r / mpp >= 18) aus.push({ p: ziel(o.lat, o.lon, zug !== null && Math.sin(zug * RAD) < 0 ? 90 : 270, r), text: meter(r), art: 'ring' });
     if (anfahrtDa(opts)) {
       const a = { p: ziel(o.lat, o.lon, opts.anfahrt.vonGrad, opts.anfahrt.aussen_m * 0.9), text: opts.anfahrt.kurz || 'Anfahrt', art: 'anfahrt', haupt: true };
       // Lage in Bildpunkten um den Unfallort (genähert) und Kasten des Schilds
@@ -163,10 +173,19 @@
     if (opts0.beiTippen) karte.on('click', e => opts0.beiTippen({ lat: e.latlng.lat, lon: e.latlng.lng }));
     L.control.scale({ metric: true, imperial: false, position: opts0.massstabPos || 'bottomleft' }).addTo(karte);
     karte.setView([o.lat, o.lon], 17);
+    if (opts0.messpunkte && window.GSZMesswerte) GSZMesswerte.punkteZeichnen(L, karte, { antippen: true });
     // Größe nachführen (Seite baut sich auf, „Karte groß“, Drehen des Geräts)
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => karte.invalidateSize()); ro.observe(el); karte.on('unload', () => ro.disconnect()); }
     const ebenen = [], schildEbenen = [];
     const weg = () => { for (const e of ebenen.splice(0)) karte.removeLayer(e); };
+    // eigener Standort getrennt von der übrigen Zeichnung: lässt sich nachführen, während jemand den Unfallort zieht
+    const ichEbenen = [];
+    const ich = s => {
+      for (const e of ichEbenen.splice(0)) karte.removeLayer(e);
+      if (!s) return;
+      if (s.genau) ichEbenen.push(L.circle([s.lat, s.lon], { radius: s.genau, color: FARBE.ich, weight: 1, fillOpacity: .08 }).addTo(karte));
+      ichEbenen.push(L.circleMarker([s.lat, s.lon], { radius: 7, color: '#fff', weight: 2.5, fillColor: FARBE.ich, fillOpacity: 1 }).bindTooltip('Mein Standort').addTo(karte));
+    };
     let unfall = null, stand = null;
     // Schilder je Zoomstufe neu planen (zusammenfassen bzw. weglassen)
     const schilder = () => {
@@ -185,6 +204,7 @@
         stand = opts.keinUnfallort ? null : { o: o2, opts };
         const p = [o2.lat, o2.lon];
         if (opts.keinUnfallort) {
+          ich(null);
           if (opts.standort) ebenen.push(L.circleMarker([opts.standort.lat, opts.standort.lon], { radius: 7, color: '#fff', weight: 2.5, fillColor: FARBE.ich, fillOpacity: 1, interactive: false }).addTo(karte));
           if (opts.vorschlag) ebenen.push(L.marker([opts.vorschlag.lat, opts.vorschlag.lon], { interactive: false, keyboard: false, zIndexOffset: 1000,
             icon: L.divIcon({ className: 'gk-vorschlag', html: NADEL, iconSize: [34, 46], iconAnchor: [17, 44] }) }).addTo(karte));
@@ -202,7 +222,7 @@
           ebenen.push(L.polygon(zonenPunkte(o2, opts.zugGrad, opts.zone.m).map(x => [x.lat, x.lon]), { color: FARBE.zone, weight: 2, fillOpacity: .18 }).bindTooltip(opts.zone.text || 'Zone in Windrichtung').addTo(karte));
         if (oliveDa(opts))
           ebenen.push(L.polygon(olivenPunkte(o2, opts.zugGrad, opts.olive.laenge_m, opts.olive.winkel).map(x => [x.lat, x.lon]),
-            { color: FARBE.olive, weight: 2.5, fillColor: FARBE.olive, fillOpacity: .16, className: 'gk-olive' }).bindTooltip(opts.olive.text || 'Ausbreitung').addTo(karte));
+            { color: FARBE.olive, weight: 2.5, fillColor: 'url(#gk-schraffur)', fillOpacity: 1, className: 'gk-olive' }).bindTooltip(opts.olive.text || 'Ausbreitung').addTo(karte));
         if (anfahrtDa(opts))
           ebenen.push(L.polygon(anfahrtPunkte(o2, opts.anfahrt).map(x => [x.lat, x.lon]), { color: FARBE.anfahrt, weight: 2, dashArray: '6 5', fillColor: FARBE.anfahrt, fillOpacity: .18, className: 'gk-anfahrt' })
             .bindTooltip(opts.anfahrt.text || 'Anfahrt').addTo(karte));
@@ -218,12 +238,12 @@
         if (opts.still && opts.still.m) ebenen.push(L.circle(p, { radius: opts.still.m, color: FARBE.still, weight: 2, dashArray: '6 6', fillColor: FARBE.still, fillOpacity: .07 })
           .bindTooltip(opts.still.text || 'Windstille').addTo(karte));
         if (opts.ergAbs_m && opts.ergAbs_m > (opts.gefahr_m || 0)) ebenen.push(L.circle(p, { radius: opts.ergAbs_m, color: FARBE.erg, weight: 2, dashArray: '4 6', fill: false }).bindTooltip('ERG: sofort absperren ' + opts.ergAbs_m + ' m').addTo(karte));
-        if (opts.absperr_m) ebenen.push(L.circle(p, { radius: opts.absperr_m, color: FARBE.absperr, weight: 2, dashArray: '8 6', fill: false }).bindTooltip('Absperrbereich ' + opts.absperr_m + ' m').addTo(karte));
-        if (opts.gefahr_m) ebenen.push(L.circle(p, { radius: opts.gefahr_m, color: FARBE.gefahr, weight: 2.5, fillOpacity: .16 }).bindTooltip('Gefahrenbereich ' + opts.gefahr_m + ' m').addTo(karte));
-        if (opts.standort) {
-          if (opts.standort.genau) ebenen.push(L.circle([opts.standort.lat, opts.standort.lon], { radius: opts.standort.genau, color: FARBE.ich, weight: 1, fillOpacity: .08 }).addTo(karte));
-          ebenen.push(L.circleMarker([opts.standort.lat, opts.standort.lon], { radius: 7, color: '#fff', weight: 2.5, fillColor: FARBE.ich, fillOpacity: 1 }).bindTooltip('Mein Standort').addTo(karte));
-        }
+        if (opts.ringe) for (const r of RINGE_M) ebenen.push(L.circle(p, { radius: r, color: opts.ebene === 'hybrid' ? '#fff' : '#4a5058', weight: 1.2, fill: false, interactive: false, className: 'gk-ring' }).addTo(karte));
+        // heller Halo, damit die Linien auf jeder Kachel lesbar bleiben
+        for (const r of [opts.absperr_m, opts.gefahr_m]) if (r) ebenen.push(L.circle(p, { radius: r, color: '#fff', weight: 6, opacity: .8, fill: false, interactive: false }).addTo(karte));
+        if (opts.absperr_m) ebenen.push(L.circle(p, { radius: opts.absperr_m, color: FARBE.absperr, weight: 3, dashArray: '10 8', lineCap: 'butt', fill: false }).bindTooltip('Absperrbereich ' + opts.absperr_m + ' m').addTo(karte));
+        if (opts.gefahr_m) ebenen.push(L.circle(p, { radius: opts.gefahr_m, color: FARBE.gefahr, weight: 3, fillOpacity: .16 }).bindTooltip('Gefahrenbereich ' + opts.gefahr_m + ' m').addTo(karte));
+        ich(opts.standort);
         const ziehbar = opts.ziehbar !== false;
         unfall = L.marker(p, { draggable: ziehbar, autoPan: ziehbar, interactive: ziehbar, keyboard: false, title: ziehbar ? 'Unfallort – zum Verschieben ziehen' : opts.unfallText || 'Einsatzstelle',
           icon: L.divIcon({ className: 'gk-unfall', html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(karte);
@@ -236,6 +256,7 @@
       },
       einpassen(pkte) { const r = rand(el, opts0);
         karte.fitBounds(L.latLngBounds(pkte.map(x => [x.lat, x.lon])), { paddingTopLeft: [r.links, r.oben], paddingBottomRight: [r.rechts, r.unten], maxZoom: 18, animate: false }); },
+      standort: ich,
       ebeneSetzen,
       zoomen(d) { karte.setZoom(karte.getZoom() + d, { animate: false }); },
       mitte() { const c = karte.getCenter(); return { lat: c.lat, lon: c.lng }; },
@@ -275,7 +296,12 @@
     if (opts0.beiTippen) karte.addListener('click', e => opts0.beiTippen({ lat: e.latLng.lat(), lon: e.latLng.lng() }));
     const weg = () => { for (const e of ebenen.splice(0)) e.setMap(null); };
     const ll = x => ({ lat: x.lat, lng: x.lon });
-    let stand = null;
+    let stand = null, ichM = null;
+    if (opts0.messpunkte && window.GSZMesswerte) for (const x of GSZMesswerte.messpunkte()) {
+      const m = new g.Marker({ map: karte, position: ll(x), title: `Messpunkt ${x.nr}: ${x.text} – ${x.wort}`, label: { text: String(x.nr), color: '#ffffff', fontSize: '11px', fontWeight: '700' },
+        icon: { path: { ok: g.SymbolPath.CIRCLE, auff: 'M 0,-13 13,10 -13,10 z', grenze: 'M 0,-14 14,0 0,14 -14,0 z' }[x.art], scale: x.art === 'ok' ? 11 : 1, fillColor: { ok: '#1d7a43', auff: '#9a5b00', grenze: '#c62828' }[x.art], fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 } });
+      m.addListener('click', () => { location.hash = x.ziel; });
+    }
     const schilder = () => {
       for (const e of schildEbenen.splice(0)) e.setMap(null);
       if (!stand) return;
@@ -323,9 +349,12 @@
         if (opts.still && opts.still.m) ebenen.push(new g.Circle({ map: karte, center: p, radius: opts.still.m, strokeColor: FARBE.still, strokeWeight: 2, strokeOpacity: .85,
           fillColor: FARBE.still, fillOpacity: .07, clickable: false }));
         if (opts.ergAbs_m && opts.ergAbs_m > (opts.gefahr_m || 0)) ebenen.push(new g.Circle({ map: karte, center: p, radius: opts.ergAbs_m, strokeColor: FARBE.erg, strokeWeight: 2, fillOpacity: 0, clickable: false }));
-        if (opts.absperr_m) ebenen.push(new g.Circle({ map: karte, center: p, radius: opts.absperr_m, strokeColor: FARBE.absperr, strokeWeight: 2, fillOpacity: 0, clickable: false }));
+        if (opts.ringe) for (const r of RINGE_M) ebenen.push(new g.Circle({ map: karte, center: p, radius: r, strokeColor: '#ffffff', strokeWeight: 1.2, fillOpacity: 0, clickable: false }));
+        // Google kennt keine gestrichelten Kreise: Strichsymbole auf einer unsichtbaren Linie
+        if (opts.absperr_m) ebenen.push(new g.Polyline({ map: karte, path: Array.from({ length: 73 }, (_, i) => ll(ziel(o2.lat, o2.lon, i * 5, opts.absperr_m))), strokeOpacity: 0, clickable: false,
+          icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: FARBE.absperr, strokeWeight: 3, scale: 4 }, offset: '0', repeat: '16px' }] }));
         if (opts.gefahr_m) ebenen.push(new g.Circle({ map: karte, center: p, radius: opts.gefahr_m, strokeColor: FARBE.gefahr, strokeWeight: 2.5, fillColor: FARBE.gefahr, fillOpacity: .18, clickable: false }));
-        if (opts.standort) ebenen.push(new g.Marker({ map: karte, position: ll(opts.standort), title: 'Mein Standort', clickable: false,
+        if (opts.standort) ebenen.push(ichM = new g.Marker({ map: karte, position: ll(opts.standort), title: 'Mein Standort', clickable: false,
           icon: { path: g.SymbolPath.CIRCLE, scale: 7, fillColor: FARBE.ich, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2.5 } }));
         const m = new g.Marker({ map: karte, position: p, draggable: opts.ziehbar !== false, clickable: opts.ziehbar !== false, title: opts.ziehbar === false ? opts.unfallText || 'Einsatzstelle' : 'Unfallort – zum Verschieben ziehen',
           icon: { path: g.SymbolPath.CIRCLE, scale: 11, fillColor: FARBE.gefahr, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 } });
@@ -334,6 +363,7 @@
         if (opts.vorschlag) ebenen.push(new g.Marker({ map: karte, position: ll(opts.vorschlag), clickable: false, zIndex: 2000, title: 'Einsatzstelle (noch nicht bestätigt)' }));
         schilder();
       },
+      standort(s) { if (ichM && s) ichM.setPosition(ll(s)); },
       ebeneSetzen(art) { karte.setMapTypeId(art === 'strasse' ? 'roadmap' : 'hybrid'); },
       zoomen(d) { karte.setZoom((karte.getZoom() || 15) + d); },
       einpassen(pkte) { const b = new g.LatLngBounds(), r = rand(el, opts0); for (const x of pkte) b.extend(ll(x)); karte.fitBounds(b, { top: r.oben, right: r.rechts, bottom: r.unten, left: r.links });
@@ -351,6 +381,7 @@
   //         ebene: 'strasse' | 'hybrid' (ohne Angabe: Straße bzw. Google wie bisher), zoomPos: Leaflet-Ecke | false, massstabPos: Leaflet-Ecke, ziehbar: false (Markierung fest),
   //         keinUnfallort: true (noch keine Einsatzstelle – nur Standort, Vorschlag und Suchtreffer), mitte: { lat, lon } (Kartenmitte ohne Einsatzstelle),
   //         treffer: [{ lat, lon, nr, titel }] (Suchtreffer, nur ohne Einsatzstelle), beiTreffer(i) (Tipp auf einen Treffer),
+  //         ringe: true (Abstandsringe 50/100/250 m), messpunkte: true (Messpunkte mit Pin aus dem laufenden Einsatz),
   //         beiTippen(ort) (Tippen auf die Karte), vorschlag: { lat, lon } (angetippter Punkt), polster() → { oben, unten, links, rechts } (Freiraum beim Einpassen) }
   async function zeigen(el, opts) {
     el.innerHTML = '';
@@ -370,6 +401,7 @@
     return (window.GSZKarte.letzte = {
       art: k.art, fehler: opts.fehler || '', verschieben: x => k.verschieben(x),
       setzen(neu) { Object.assign(opts, neu); if (neu.unfallort) o = neu.unfallort; zeichnen(); },
+      standort(s) { opts.standort = s; k.standort(s); },
       zentrieren() { k.einpassen(grenzen(o, opts)); },
       zeigeBereich(pkte) { if (pkte && pkte.length) k.einpassen(pkte); },
       ebeneSetzen(art) { opts.ebene = art; if (k.ebeneSetzen) k.ebeneSetzen(art); },
@@ -381,5 +413,5 @@
     });
   }
 
-  window.GSZKarte = { zeigen, unfallort, unfallortSetzen, ziel, zonenPunkte, olivenPunkte, sektorPunkte, schilderPlanen, meterJePunkt, leaflet, ebenenErzeugen, ebeneGewaehlt };
+  window.GSZKarte = { zeigen, unfallort, unfallortSetzen, ziel, zonenPunkte, olivenPunkte, sektorPunkte, schilderPlanen, meterJePunkt, leaflet, ebenenErzeugen, ebeneGewaehlt, nachtSetzen };
 })();

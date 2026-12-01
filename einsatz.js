@@ -15,9 +15,7 @@
   :root.gross .ez { font-size: 19px; }
   :root.gross .ez-suchfeld input { font-size: 23px; }
   :root.gross .ez-db-suche, :root.gross .ez-formular input[type=text], :root.gross .ez-formular select, :root.gross .ez-formular textarea { font-size: 19px; }
-  :root.gross .ez-leiste a { font-size: .95rem; padding: .7rem .3rem; } :root.gross .ez-leiste a svg { width: 1.75rem; height: 1.75rem; }
   .ez-kopf .gross-knopf { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; }
-  @media (max-width: 480px) { .ez-kopf .gross-knopf[aria-pressed="false"] { display: none; } }
   .ez-kopf .gross-knopf svg { width: 1.25rem; height: 1.25rem; flex: none; }
   .ez-kopf .gross-knopf[aria-pressed="true"] { background: var(--akzent); color: #fff; border-color: var(--akzent); }
   /* Finger-Zoom nur in Dokumenten (html.zoom-frei) */
@@ -29,40 +27,42 @@
   /* Inhalt höchstens 62rem breit und mittig; der dunkle Kopf (auf der Einsatz-Seite samt Suche) läuft über die volle Breite */
   .ez > :not(.ez-kopf):not(.ez-leiste) { width: 100%; max-width: 62rem; margin-left: auto; margin-right: auto; box-sizing: border-box; }
   body:not([data-ansicht="uebungen"]):not([data-ansicht="anwesenheit"]):not([data-ansicht="monitor"]) #statusband { background: var(--kopf); }
-  .ez.mit-leiste { padding-bottom: calc(var(--leiste-h, calc(5.6rem + var(--sicher-unten))) + 1.2rem); }
-  .ez .knopf { font-size: .95rem; padding: .45rem .75rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+  /* Stoffseite: Reiter bündig unter der Kopfleiste */
+  :root .ez.mit-leiste { gap: 0; } .ez.mit-leiste > .ez-kopf { margin-bottom: 0; } .ez.mit-leiste > .ez-stoff-inhalt { margin-top: .7rem; }
+  :root:has(main.mit-leiste.aktiv) { scroll-padding-top: calc(var(--kopf-hoehe, 0px) + 3.6rem); }
+  .ez .knopf { font-size: var(--schrift-m); padding: .45rem .75rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
   .ez .knopf svg { width: 1.1em; height: 1.1em; flex: none; }
-  .ez h2 { margin: 0 0 .55rem; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
+  .ez h2 { margin: 0 0 .55rem; font-size: var(--schrift-s); text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
   .ez-kopf { display: flex; align-items: center; gap: .7rem; padding: .3rem .7rem .3rem .45rem; }
   /* Kopfleiste aller Einsatz-Seiten: schlicht, folgt Hell/Dunkel (hell mit dem Logo in schwarzer Schrift), über die volle Breite */
   .ez > .ez-kopf { position: relative; color: var(--ink); border-radius: 0 !important; box-shadow: none; gap: .7rem; background: var(--kopf);
     border-bottom: 1px solid var(--line);
     margin: calc(-.7rem - var(--frei-oben)) calc(-1 * var(--rand-r)) .1rem calc(-1 * var(--rand-l));
     padding: calc(.6rem + var(--frei-oben)) max(var(--rand-r), calc((100% - 62rem) / 2 + var(--rand-r))) .6rem max(var(--rand-l), calc((100% - 62rem) / 2 + var(--rand-l))); }
-  .ez > .ez-kopf .ez-titel h1 { font-size: 1.4rem; font-weight: 800; }
+  .ez > .ez-kopf .ez-titel h1 { font-size: var(--schrift-xl); font-weight: 800; }
   .ez > .ez-kopf .ez-titel div { color: var(--muted); }
   /* Einsatz-Seite: Stoffsuche als erste Karte */
   #einsatz > .ez-held { margin-top: .2rem; }
-  .ez-kopf img { height: 3.1rem; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: .45rem; flex: none; }
+  .ez-kopf img { height: 3.1rem; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: var(--radius-m); flex: none; }
   .ez-kopf .zur { flex: none; padding: .45rem .6rem; }
   .ez-titel { flex: 1; min-width: 0; }
-  .ez-titel h1 { margin: 0; font-size: 1.35rem; line-height: 1.15; overflow: hidden; overflow-wrap: normal; -webkit-hyphens: manual; hyphens: manual; }
+  .ez-titel h1 { margin: 0; font-size: var(--schrift-xl); line-height: 1.15; overflow: hidden; overflow-wrap: normal; -webkit-hyphens: manual; hyphens: manual; }
   .ez-titel h1.frei { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
-  .ez-titel div { color: var(--muted); font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .ez-titel div { color: var(--muted); font-size: var(--schrift-xs); line-height: 1.3; overflow-wrap: anywhere; }
   .ez-karte { padding: .8rem .9rem .9rem; }
-  .ez-hinweis { font-size: .85rem; color: var(--ink2); line-height: 1.4; }
-  .ez-klein { font-size: .78rem; color: var(--muted); line-height: 1.35; }
-  .ez-warn { padding: .7rem .85rem; border-left: .3rem solid var(--ser); background: var(--ser-t); border-radius: .55rem; font-size: .9rem; line-height: 1.4; }
-  .ez-warn.rot { border-left-color: var(--crit); background: var(--crit-t); }
-  .ez-warn.blau { border-left-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 12%, var(--surface)); }
+  .ez-hinweis { font-size: var(--schrift-s); color: var(--ink2); line-height: 1.4; }
+  .ez-klein { font-size: var(--schrift-xs); color: var(--muted); line-height: 1.35; }
+  .ez-warn { padding: .7rem .85rem; border: 1px solid var(--ser); background: var(--ser-t); border-radius: var(--radius-m); font-size: var(--schrift-s); line-height: 1.4; }
+  .ez-warn.rot { border-color: var(--crit); background: var(--crit-t); }
+  .ez-warn.blau { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 12%, var(--surface)); }
   .ez-warn .knopf { margin-top: .5rem; margin-right: .4rem; }
   /* Einsatz-Seite: Suche */
   .ez-held { border-radius: var(--rund); padding: .9rem .95rem 1rem; box-shadow: var(--schatten); background: var(--surface); }
   .ez-held-kopf { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 .1rem .75rem; }
-  .ez-held-kopf b { font-size: 1.2rem; letter-spacing: .01em; }
-  .ez-held-kopf small { font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--akzent); border: 1px solid color-mix(in srgb, var(--akzent) 55%, transparent);
-    border-radius: 1rem; padding: .15rem .55rem; }
-  .ez-suchfeld { display: flex; align-items: center; gap: .3rem; min-height: 3.5rem; padding: .3rem .3rem .3rem .85rem; border-radius: .75rem;
+  .ez-held-kopf b { font-size: var(--schrift-xl); letter-spacing: .01em; }
+  .ez-held-kopf small { font-size: var(--schrift-xs); font-weight: 800; letter-spacing: .08em; color: var(--akzent); border: 1px solid color-mix(in srgb, var(--akzent) 55%, transparent);
+    border-radius: var(--radius-l); padding: .15rem .55rem; }
+  .ez-suchfeld { display: flex; align-items: center; gap: .3rem; min-height: 3.5rem; padding: .3rem .3rem .3rem .85rem; border-radius: var(--radius-l);
     border: 1px solid var(--rand); background: var(--surface2); transition: border-color .15s, box-shadow .15s; }
   .ez-suchfeld:focus-within { border-color: var(--akzent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--akzent) 25%, transparent); }
   .ez-suchfeld .lupe { color: var(--muted); display: flex; flex: none; } .ez-suchfeld .lupe svg { width: 1.35rem; height: 1.35rem; }
@@ -71,78 +71,78 @@
   .ez-suchfeld input::placeholder { color: var(--muted); font-weight: 400; }
   .ez-suchfeld input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
   .ez-leeren { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--ink) 12%, transparent);
-    color: var(--ink2); font-size: 1.3rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    color: var(--ink2); font-size: var(--schrift-xl); line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
   .ez-leeren[hidden] { display: none; }
-  .ez-los { flex: none; width: 3.05rem; height: 3.05rem; border-radius: .75rem; border: 0; background: var(--akzent); color: #fff; display: flex;
+  .ez-los { flex: none; width: 3.05rem; height: 3.05rem; border-radius: var(--radius-l); border: 0; background: var(--akzent); color: #fff; display: flex;
     align-items: center; justify-content: center; cursor: pointer; padding: 0; }
   .ez-los svg { width: 1.5rem; height: 1.5rem; }
   .ez-held-unter { display: flex; align-items: center; gap: .55rem .7rem; margin-top: .65rem; flex-wrap: wrap; }
-  .ez-un { flex: none; font: inherit; font-size: .82rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .75rem; min-height: 2.4rem;
-    border-radius: 2rem; border: 1px solid var(--rand); background: var(--surface2); color: var(--ink2); cursor: pointer; box-sizing: border-box; }
+  .ez-un { flex: none; font: inherit; font-size: var(--schrift-s); font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .75rem; min-height: 2.4rem;
+    border-radius: var(--radius-l); border: 1px solid var(--rand); background: var(--surface2); color: var(--ink2); cursor: pointer; box-sizing: border-box; }
   .ez-un svg { width: 1.05rem; height: 1.05rem; }
   .ez-un[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
-  .ez-art { flex: 1; min-width: 9rem; font-size: .8rem; color: var(--muted); line-height: 1.3; }
+  .ez-art { flex: 1; min-width: 9rem; font-size: var(--schrift-xs); color: var(--muted); line-height: 1.3; }
   .ez-art b { color: var(--good); font-weight: 700; }
   .ez-import-zeile { margin-top: .9rem; padding-top: .85rem; border-top: 1px dashed var(--rand); }
-  .ez-import-knopf { display: flex; align-items: center; gap: .75rem; width: 100%; box-sizing: border-box; padding: .65rem .8rem; border-radius: .85rem; min-height: 3.6rem;
+  .ez-import-knopf { display: flex; align-items: center; gap: .75rem; width: 100%; box-sizing: border-box; padding: .65rem .8rem; border-radius: var(--radius-l); min-height: 3.6rem;
     background: var(--surface2); border: 1px solid var(--rand); color: var(--ink); cursor: pointer; position: relative; overflow: hidden; }
-  .ez-import-knopf .sym { width: 2.4rem; height: 2.4rem; border-radius: .65rem; display: flex; align-items: center; justify-content: center; flex: none;
+  .ez-import-knopf .sym { width: 2.4rem; height: 2.4rem; border-radius: var(--radius-l); display: flex; align-items: center; justify-content: center; flex: none;
     background: color-mix(in srgb, var(--akzent) 18%, transparent); color: var(--akzent); }
   .ez-import-knopf .sym svg { width: 1.35rem; height: 1.35rem; }
-  .ez-import-knopf b { display: block; font-size: .95rem; line-height: 1.2; } .ez-import-knopf small { display: block; font-size: .75rem; color: var(--muted); line-height: 1.3; margin-top: .1rem; }
-  .ez-import-knopf .pfeil { margin-left: auto; color: var(--muted); font-size: 1.4rem; flex: none; }
+  .ez-import-knopf b { display: block; font-size: var(--schrift-m); line-height: 1.2; } .ez-import-knopf small { display: block; font-size: var(--schrift-xs); color: var(--muted); line-height: 1.3; margin-top: .1rem; }
+  .ez-import-knopf .pfeil { margin-left: auto; color: var(--muted); font-size: var(--schrift-xl); flex: none; }
   .ez-import, .ez-import-knopf { position: relative; overflow: hidden; cursor: pointer; }
   .ez-import input, .ez-import-knopf input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
   .ez-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
-  .ez-chip { font: inherit; font-size: .82rem; padding: .35rem .65rem; border-radius: 1rem; border: 1px solid var(--rand); background: var(--surface2);
+  .ez-chip { font: inherit; font-size: var(--schrift-s); padding: .35rem .65rem; border-radius: var(--radius-l); border: 1px solid var(--rand); background: var(--surface2);
     color: var(--ink2); cursor: pointer; text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ez-aktionen { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; }
   .ez-treffer { list-style: none; margin: .7rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
-  .ez-treffer a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .6rem; padding: .65rem .75rem; border-radius: .75rem;
+  .ez-treffer a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .6rem; padding: .65rem .75rem; border-radius: var(--radius-l);
     background: var(--surface2); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
   .ez-treffer a:hover { border-color: var(--akzent); }
   .ez-treffer b { font-weight: 700; overflow-wrap: anywhere; }
-  .ez-treffer small { grid-column: 1; color: var(--muted); font-size: .78rem; }
-  .ez-treffer .pfeil { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--akzent); font-size: 1.4rem; }
+  .ez-treffer small { grid-column: 1; color: var(--muted); font-size: var(--schrift-xs); }
+  .ez-treffer .pfeil { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--akzent); font-size: var(--schrift-xl); }
   .ez-treffer .ok { color: var(--good); font-weight: 600; }
   /* Bereiche der Einsatz-Seite */
   .ez-bereich[hidden] { display: none; }
   .ez-bereich > h2 { display: flex; align-items: baseline; gap: .5rem; margin: .15rem .25rem .55rem; }
-  .ez-bereich > h2 small { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+  .ez-bereich > h2 small { font-size: var(--schrift-xs); font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
   /* zuletzt geöffnet: Karten mit kleiner Warntafel */
   .ez-letzte { display: flex; gap: .6rem; overflow-x: auto; scroll-snap-type: x proximity; padding: .15rem .15rem .55rem; margin: 0 -.15rem;
     -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .ez-letzte::-webkit-scrollbar { display: none; }
-  .ez-zuletzt { flex: none; width: 9.4rem; scroll-snap-align: start; display: flex; flex-direction: column; gap: .5rem; padding: .7rem .7rem .65rem; border-radius: .95rem;
+  .ez-zuletzt { flex: none; width: 9.4rem; scroll-snap-align: start; display: flex; flex-direction: column; gap: .5rem; padding: .7rem .7rem .65rem; border-radius: var(--radius-l);
     background: var(--surface); box-shadow: var(--schatten); color: var(--ink); text-decoration: none; box-sizing: border-box; }
-  .ez-zuletzt .name { font-weight: 700; font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
+  .ez-zuletzt .name { font-weight: 700; font-size: var(--schrift-s); line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
     -webkit-box-orient: vertical; overflow: hidden; }
-  .ez-zuletzt small { font-size: .7rem; color: var(--muted); margin-top: auto; }
-  .ez-mini-tafel { display: inline-grid; grid-template-rows: auto auto; width: 4.5rem; background: #ec7c26; border: 2px solid #121212; border-radius: .2rem; overflow: hidden; }
+  .ez-zuletzt small { font-size: var(--schrift-xs); color: var(--muted); margin-top: auto; }
+  .ez-mini-tafel { display: inline-grid; grid-template-rows: auto auto; width: 4.5rem; background: #ec7c26; border: 2px solid #121212; border-radius: var(--radius-s); overflow: hidden; }
   .ez-mini-tafel b { font: 800 .95rem/1.25 'DIN Alternate', Bahnschrift, Arial, Helvetica, sans-serif; color: #121212; text-align: center; letter-spacing: .05em; }
   .ez-mini-tafel b + b { border-top: 2px solid #121212; }
   .ez-mini-tafel.leer { background: var(--surface2); border-color: var(--rand); } .ez-mini-tafel.leer b { color: var(--muted); } .ez-mini-tafel.leer b + b { border-top-color: var(--rand); }
   /* Unterlagen */
   .ez-ordner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
   .ez-ok { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: .1rem .75rem; padding: .85rem;
-    border-radius: 1rem; background: var(--surface); box-shadow: var(--schatten); color: var(--ink); text-decoration: none; min-height: 4.7rem;
+    border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--schatten); color: var(--ink); text-decoration: none; min-height: 4.7rem;
     -webkit-tap-highlight-color: transparent; box-sizing: border-box; min-width: 0; }
-  .ez-ok .sym { grid-row: 1 / span 2; width: 2.8rem; height: 2.8rem; border-radius: .8rem; display: flex; align-items: center; justify-content: center;
+  .ez-ok .sym { grid-row: 1 / span 2; width: 2.8rem; height: 2.8rem; border-radius: var(--radius-l); display: flex; align-items: center; justify-content: center;
     background: color-mix(in srgb, var(--c, var(--akzent)) 18%, transparent); color: var(--c, var(--akzent)); }
   .ez-ok .sym svg { width: 1.6rem; height: 1.6rem; }
-  .ez-ok b { grid-column: 2; grid-row: 1; font-size: 1rem; line-height: 1.2; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; align-self: end; min-width: 0; }
-  .ez-ok small { grid-column: 2; grid-row: 2; color: var(--muted); font-size: .76rem; align-self: start; line-height: 1.3; min-width: 0; }
+  .ez-ok b { grid-column: 2; grid-row: 1; font-size: var(--schrift-m); line-height: 1.2; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; align-self: end; min-width: 0; }
+  .ez-ok small { grid-column: 2; grid-row: 2; color: var(--muted); font-size: var(--schrift-xs); align-self: start; line-height: 1.3; min-width: 0; }
   .ez-ok small .gut { color: var(--good); font-weight: 700; }
   .ez-ok.breit { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; }
   .ez-ok .fotos { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: .35rem; }
   .ez-ok .fotos:empty { display: none; }
-  .ez-ok .fotos img, .ez-ok .fotos .ez-bild, .ez-ok .fotos .ez-bildmini { width: 2.8rem; height: 2.8rem; border-radius: .55rem; object-fit: cover; background: var(--bild-bg, #fff); border: 1px solid var(--line); flex: none; box-sizing: border-box; }
+  .ez-ok .fotos img, .ez-ok .fotos .ez-bild, .ez-ok .fotos .ez-bildmini { width: 2.8rem; height: 2.8rem; border-radius: var(--radius-m); object-fit: cover; background: var(--bild-bg, #fff); border: 1px solid var(--line); flex: none; box-sizing: border-box; }
   .ez-ok .fotos .ez-bildmini img { width: 100%; height: 100%; border: 0; border-radius: 0; object-fit: cover; }
   /* Stand der Unterlagen */
-  .ez-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem .8rem; padding: .7rem .85rem; border-radius: .95rem;
-    background: var(--surface); box-shadow: var(--schatten); font-size: .78rem; color: var(--ink2); line-height: 1.35; }
+  .ez-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem .8rem; padding: .7rem .85rem; border-radius: var(--radius-l);
+    background: var(--surface); box-shadow: var(--schatten); font-size: var(--schrift-xs); color: var(--ink2); line-height: 1.35; }
   .ez-status .text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; flex: 1; }
-  .ez-status .knopf { font-size: .8rem; padding: .4rem .75rem; }
+  .ez-status .knopf { font-size: var(--schrift-xs); padding: .4rem .75rem; }
   .ez-status .fehler { color: var(--crit); }
   .ez-punkt { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--good); margin-right: .4rem; vertical-align: .05em;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
@@ -152,178 +152,219 @@
   .ez-dateien { list-style: none; margin: 0; padding: 0; }
   .ez-dateien li { display: flex; align-items: center; gap: .3rem; border-bottom: 1px solid var(--line); }
   .ez-dateien a { flex: 1; min-width: 0; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: .2rem .7rem; align-items: center; padding: .6rem .45rem;
-    color: var(--ink); text-decoration: none; border-radius: .4rem; }
+    color: var(--ink); text-decoration: none; border-radius: var(--radius-m); }
   .ez-dateien a:hover { background: var(--surface2); }
-  .ez-dateien .typ { width: 2.2rem; height: 2.6rem; border-radius: .3rem; display: flex; align-items: center; justify-content: center; font-size: .62rem;
+  .ez-dateien .typ { width: 2.2rem; height: 2.6rem; border-radius: var(--radius-s); display: flex; align-items: center; justify-content: center; font-size: var(--schrift-xs);
     font-weight: 800; color: #fff; background: var(--c, var(--muted)); letter-spacing: .02em; }
   .ez-dateien b { font-weight: 600; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; line-height: 1.25; }
-  .ez-dateien small { color: var(--muted); font-size: .75rem; display: block; margin-top: .1rem; }
-  .ez-dateien .off { font-size: .72rem; color: var(--good); white-space: nowrap; }
+  .ez-dateien small { color: var(--muted); font-size: var(--schrift-xs); display: block; margin-top: .1rem; }
+  .ez-dateien .off { font-size: var(--schrift-xs); color: var(--good); white-space: nowrap; }
   .ez-dateien .off.nein { color: var(--muted); }
   /* Verfügbarkeit einer Datei (Web-App): unsichtbare Auswahl über einem Schild – Antippen öffnet die Auswahl des iPhones */
-  .ez-verf { position: relative; flex: none; display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; font-weight: 600; white-space: nowrap;
-    padding: .3rem .5rem; border-radius: 1rem; border: 1px solid var(--rand); color: var(--ink2); background: var(--surface2); margin-right: .2rem; }
+  .ez-verf { position: relative; flex: none; display: inline-flex; align-items: center; gap: .25rem; font-size: var(--schrift-xs); font-weight: 600; white-space: nowrap;
+    padding: .3rem .5rem; border-radius: var(--radius-l); border: 1px solid var(--rand); color: var(--ink2); background: var(--surface2); margin-right: .2rem; }
   .ez-verf.an { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, var(--rand)); }
   .ez-verf.teil { color: var(--ser); }
   .ez-verf select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
-  .ez-verf-zeile { display: flex; gap: .4rem .6rem; flex-wrap: wrap; align-items: center; margin-top: .7rem; font-size: .8rem; color: var(--muted); }
-  .ez-verf-zeile .knopf { font-size: .8rem; padding: .3rem .6rem; }
-  .ez-leer { color: var(--muted); padding: .8rem .2rem; font-size: .9rem; line-height: 1.45; }
+  .ez-verf-zeile { display: flex; gap: .4rem .6rem; flex-wrap: wrap; align-items: center; margin-top: .7rem; font-size: var(--schrift-xs); color: var(--muted); }
+  .ez-verf-zeile .knopf { font-size: var(--schrift-xs); padding: .3rem .6rem; }
+  .ez-leer { color: var(--muted); padding: .8rem .2rem; font-size: var(--schrift-s); line-height: 1.45; }
+  /* Zeile aus Symbol, Hauptaussage und Zusatz (Kurzlage, Ausbreitung, Ausrüstung) */
+  .kl-zeile { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: .75rem; align-items: center; min-height: 56px; padding: .35rem 0; box-sizing: border-box;
+    border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  a.kl-zeile { grid-template-columns: 28px minmax(0, 1fr) .9rem; }
+  a.kl-zeile::after { content: ""; justify-self: center; width: .5rem; height: .5rem; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  .kl-symbol { color: var(--ink2); } .kl-symbol svg { display: block; width: 28px; height: 28px; stroke-width: 1.9; }
+  .kl-text { min-width: 0; } .kl-text b, .kl-text small { display: block; overflow-wrap: anywhere; }
+  .kl-text b { font-size: var(--schrift-l); font-weight: 600; line-height: 1.25; } .kl-text small { font-size: var(--schrift-s); color: var(--muted); line-height: 1.3; }
+  .kl-zeile.gut > .kl-symbol { color: var(--good); } .kl-zeile.verbot > .kl-symbol { color: var(--crit); } .kl-zeile.verbot b { font-weight: 800; }
+  .kl-zeile.lang b { font-size: var(--schrift-m); }
+  .kl-kennz { padding-bottom: .5rem; }
+  .kl-kennz .ez-oben { gap: .4rem .75rem; } .kl-kennz .ez-oben + .ez-oben { margin-top: .5rem; align-items: center; }
+  .kl-kennz .kl-klasse { flex: 1; min-width: 10rem; display: flex; flex-direction: column; gap: .3rem; }
+  .kl-kennz > .ez-gefahrnr { margin-top: .4rem; }
+  /* lange Bedeutung der Gefahrnummer: vollständig im Panel „Gefahrgut“ */
+  @media (max-width: 743px) { .kl-klasse .ez-gefahrnr { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } }
+  .kl-kennz .kl-klasse figure { width: auto; min-width: 3rem; }
+  .kl-kennz .ez-symbole { gap: .3rem; } .kl-kennz .ez-symbole figure { gap: .1rem; } .kl-kennz .kl-ghs figure { width: 4.1rem; justify-content: flex-start; } .kl-kennz .kl-ghs .ez-symbole { align-items: flex-start; }
   /* Ausbreitung: sinkt ab / steigt auf */
-  .ez-ausbr { display: grid; grid-template-columns: 3.1rem minmax(0, 1fr); gap: .1rem .75rem; align-items: center; padding: .65rem .75rem;
-    border-radius: .65rem; background: color-mix(in srgb, var(--c) 14%, var(--surface2)); border: 2px solid var(--c); color: var(--ink); min-width: 0; }
-  .ez-kw > .ez-ausbr { grid-column: 1 / -1; }
-  .ez-ausbr.schwer { --c: var(--ser); } .ez-ausbr.leicht { --c: var(--akzent); } .ez-ausbr.gleich, .ez-ausbr.unbekannt { --c: #8a96a3; }
-  .ez-ausbr .pfeil { grid-row: span 3; width: 3.1rem; height: 3.1rem; border-radius: 50%; background: var(--c); color: #fff; display: flex; align-items: center; justify-content: center; }
-  .ez-ausbr .pfeil svg { width: 2.1rem; height: 2.1rem; }
-  .ez-ausbr .ueber { grid-column: 2; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .ez-ausbr b { font-size: 1.2rem; line-height: 1.15; letter-spacing: .02em; }
-  .ez-ausbr .was { font-size: .9rem; line-height: 1.35; color: var(--ink2); }
-  .ez-ausbr .was strong { color: var(--ink); }
-  .ez-ausbr .lvz { grid-column: 2; font-size: .8rem; color: var(--muted); }
-  .ez-ausbr .was { grid-column: 2; }
-  .ez-ausbr ul { grid-column: 1 / -1; list-style: none; margin: .45rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; font-size: .84rem; line-height: 1.35; }
-  .ez-ausbr li { padding-left: 1.2rem; position: relative; color: var(--ink2); }
-  .ez-ausbr li::before { content: "•"; position: absolute; left: .3rem; color: var(--c); font-weight: 800; }
-  .ez-ausbr li.warn { color: var(--ink); font-weight: 600; } .ez-ausbr li.warn::before { content: "!"; color: var(--crit); }
-  .ez-ausbr li i { font-style: normal; color: var(--muted); }
+  .ez-ausbr { min-width: 0; color: var(--ink); } .ez-kw > .ez-ausbr { grid-column: 1 / -1; }
+  .ez-ausbr > .kl-zeile { border-top: 0; } .ez-ausbr strong { color: var(--ink); }
+  .kl-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: start; padding: .6rem .75rem; margin: .2rem 0 .4rem; background: var(--warn-t); border: 1px solid var(--warn); border-radius: var(--radius-m);
+    font-size: var(--schrift-m); line-height: 1.35; }
+  .kl-warn svg { width: 20px; height: 20px; color: var(--warn); }
+  .ez-stoff-inhalt :where(a:not([class])) { color: var(--akzent); }
+  /* Aufklappen: Winkel statt Schriftzeichen */
+  .ez-stoff-inhalt details > summary { cursor: pointer; list-style: none; }
+  .ez-stoff-inhalt details > summary::-webkit-details-marker { display: none; }
+  :is(.ez-stoff-inhalt details, details.ez-mehr, .ez-eri > details) > summary::before { content: ""; flex: none; align-self: center; width: .42rem; height: .42rem; margin: 0 .35rem 0 .1rem; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  :is(.ez-stoff-inhalt details, details.ez-mehr, .ez-eri > details)[open] > summary::before { transform: rotate(135deg); }
+  .ez .ez-stoff-inhalt > .ez-karte:has(> details:only-child) { padding-block: .2rem; } .ez-karte > details:only-child[open] { padding-bottom: .8rem; }
+  /* Bezeichnung steht schon als Panel-Kopf */
+  .ez-aegl-karte .ez-aegl .kopfzeile { justify-content: flex-end; } .ez-aegl-karte .ez-aegl .kopfzeile > span { display: none; }
+  .ez .ez-karte > details > summary > h2 { margin: 0; font-size: var(--schrift-m); color: var(--ink); }
+  .ez-stoff-inhalt .ez-warn { border: 1px solid var(--ser); border-radius: var(--radius-m); } .ez-stoff-inhalt .ez-warn.rot { border-color: var(--crit); } .ez-stoff-inhalt .ez-warn.blau { border-color: var(--akzent); }
+  /* PSA: Figur und Ausrüstung */
+  .ez-ausruestung { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .ez-ausruestung > svg { width: 100%; height: auto; color: var(--ink2); } .ez-ausruestung > div > .kl-zeile:first-child { border-top: 0; }
+  .ez-ausruestung .kl-zeile.verbot { border: 1px solid var(--crit); border-radius: var(--radius-m); padding: .35rem .6rem; margin-top: .4rem; }
+  /* Messwert auf der Skala der Schwellen (logarithmisch) */
+  .ez-skala-feld { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: .2rem .9rem; align-items: center; }
+  .ez-skala-feld label { grid-column: 1 / -1; font-size: var(--schrift-s); color: var(--ink2); }
+  .ez-skala-feld input { font: inherit; font-size: max(16px, var(--schrift-l)); font-variant-numeric: tabular-nums; min-height: 48px; width: 100%; box-sizing: border-box; padding: .4rem .7rem;
+    border: 1px solid var(--rand-stark, var(--rand)); border-radius: var(--radius-m); background: var(--eingabe, var(--surface2)); color: var(--ink); }
+  .ez-skala-feld output { font-size: var(--schrift-l); font-weight: 700; overflow-wrap: anywhere; }
+  .ez-skala { position: relative; margin: 1.1rem 0 .6rem; height: calc(1.6rem + var(--zeilen) * 2.7rem); }
+  .ez-skala .balken { position: absolute; inset: 0 0 auto; height: 1rem; box-sizing: border-box; background: var(--surface2); border: 1px solid var(--line); border-radius: var(--radius-s); }
+  .ez-skala .strich { position: absolute; top: 0; width: 2px; margin-left: -1px; height: calc(1.3rem + var(--z) * 2.7rem); background: var(--ink2); }
+  .ez-skala .wort { position: absolute; top: calc(1.3rem + var(--z) * 2.7rem); width: 24%; text-align: center; font-size: var(--schrift-xs); line-height: 1.2; color: var(--ink2); background: var(--surface); }
+  .ez-skala .wort b { display: block; color: var(--ink); }
+  .ez-skala .ez-messmarke[hidden] { display: none; }
+  .ez-skala .ez-messmarke { position: absolute; top: -.55rem; width: 4px; margin-left: -2px; height: 2rem; border-radius: 2px; background: var(--akzent); box-shadow: 0 0 0 2px var(--surface); }
   /* Einsatzbildschirm */
   .ez-oben { display: flex; gap: .9rem; align-items: flex-start; flex-wrap: wrap; }
   .ez-tafel { flex: none; }
   .ez-tafel svg { display: block; }
   .ez-symbole { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
   .ez-symbole figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 4.6rem; }
-  .ez-symbole figcaption { font-size: .62rem; color: var(--ink2); text-align: center; line-height: 1.15; width: 100%; overflow-wrap: anywhere;
+  .ez-symbole figcaption { font-size: var(--schrift-xs); color: var(--ink2); text-align: center; line-height: 1.15; width: 100%; overflow-wrap: anywhere;
     -webkit-hyphens: manual; hyphens: manual; }
   .ez-symbole svg { display: block; }
-  .ez-signal { display: inline-block; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: .25rem .6rem; border-radius: .4rem;
-    color: #fff; background: var(--crit); font-size: .85rem; }
+  .ez-signal { display: inline-block; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: .25rem .6rem; border-radius: var(--radius-m);
+    color: #fff; background: var(--crit); font-size: var(--schrift-s); }
   .ez-signal.achtung { background: var(--ser); }
-  .ez-kw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: .55rem; }
-  .ez-kw > div:not(.ez-ausbr) { background: var(--surface2); border: 1px solid var(--line); border-radius: .55rem; padding: .5rem .6rem; min-width: 0; }
-  .ez-kw > div:not(.ez-ausbr) > span { display: block; font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; }
+  .ez-kw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: .55rem; }
+  .ez-kw-gruppen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem 1.5rem; align-items: start; }
+  .ez-kw-gruppen h3 { margin: 0 0 .1rem; font-size: var(--schrift-s); font-weight: 600; color: var(--ink2); }
+  @media (min-width: 744px) { .ez-kw-gruppen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ez-kw > div:not(.ez-ausbr) { background: var(--surface2); border: 1px solid var(--line); border-radius: var(--radius-m); padding: .5rem .6rem; min-width: 0; }
+  .ez-kw > div:not(.ez-ausbr) > span { display: block; font-size: var(--schrift-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; }
   .ez-hand { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
-  .ez-hand li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .45rem .55rem; border-radius: .5rem; background: var(--surface2);
-    border: 1px solid var(--line); border-left: .3rem solid var(--c, var(--rand)); }
+  .ez-hand li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .45rem .55rem; border-radius: var(--radius-m); background: var(--surface2);
+    border: 1px solid var(--line); }
   .ez-hand b { font-weight: 600; overflow-wrap: anywhere; }
-  .ez-hand small { flex-basis: 100%; color: var(--ink2); font-size: .78rem; line-height: 1.35; }
-  .ez-kw > div:not(.ez-ausbr) > b { display: block; font-size: 1.02rem; overflow-wrap: anywhere; line-height: 1.25; margin-top: .1rem; }
-  .ez-kw > div:not(.ez-ausbr) > small { display: block; font-size: .74rem; color: var(--ink2); margin-top: .15rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .ez-hand small { flex-basis: 100%; color: var(--ink2); font-size: var(--schrift-xs); line-height: 1.35; }
+  .ez-kw > div:not(.ez-ausbr) > b { display: block; font-size: var(--schrift-m); overflow-wrap: anywhere; line-height: 1.25; margin-top: .1rem; }
+  .ez-kw > div:not(.ez-ausbr) > small { display: block; font-size: var(--schrift-xs); color: var(--ink2); margin-top: .15rem; line-height: 1.3; overflow-wrap: anywhere; }
   .ez-kw > .gross { grid-column: span 2; }
   .ez-kw > .voll { grid-column: 1 / -1; }
-  /* AEGL-Tabelle (in den Kennwerten; das eigene Panel .ez-aegl-karte zeigt erst app/breit.js ab 1100 px) */
-  .ez-aegl-karte { display: none; }
   /* Hüllen der Stoff-Übersicht und der PSA (Gruppen für app/breit.js): unter 1100 px ohne eigene Box */
   .ez-ue-hinweise, .ez-ue-weitere, .ez-ue-a, .ez-ue-b, .ez-psa-fluss { display: contents; }
   /* Gruppe Gerät + Untergeräte in den Beständigkeiten (Gruppe für app/breit.js): unter 1100 px ohne eigene Box */
   .ez-geraete > li.ez-gruppe, .ez-geraete > li.ez-gruppe > .ez-geraete { display: contents; }
   .ez-aegl table { width: 100%; border-collapse: collapse; margin-top: .4rem; font-variant-numeric: tabular-nums; table-layout: fixed; }
-  .ez-aegl th, .ez-aegl td { padding: .3rem .15rem; text-align: right; font-size: .84rem; white-space: nowrap; border-bottom: 1px solid var(--line); }
-  .ez-aegl th { font-size: .68rem; color: var(--muted); font-weight: 600; text-transform: none; }
+  .ez-aegl th, .ez-aegl td { padding: .3rem .15rem; text-align: right; font-size: var(--schrift-s); white-space: nowrap; border-bottom: 1px solid var(--line); }
+  .ez-aegl th { font-size: var(--schrift-xs); color: var(--muted); font-weight: 600; text-transform: none; }
   .ez-aegl th:first-child, .ez-aegl td:first-child { text-align: left; width: 3.6rem; }
-  .ez-aegl td:first-child b { display: inline-block; font-size: .72rem; font-weight: 800; color: #fff; background: var(--c); border-radius: .3rem; padding: .1rem .35rem; }
+  .ez-aegl td:first-child b { display: inline-block; font-size: var(--schrift-xs); font-weight: 800; color: #fff; background: var(--c); border-radius: var(--radius-s); padding: .1rem .35rem; }
   .ez-aegl tr.a1 { --c: #b88a00; } .ez-aegl tr.a2 { --c: var(--ser); } .ez-aegl tr.a3 { --c: var(--crit); }
   .ez-aegl td.etw { background: color-mix(in srgb, var(--ser) 16%, transparent); font-weight: 700; }
   .ez-aegl tr:last-child td { border-bottom: 0; }
-  .ez-aegl .legende { display: flex; flex-direction: column; gap: .2rem; margin-top: .5rem; font-size: .74rem; color: var(--ink2); line-height: 1.3; }
+  .ez-aegl .legende { display: flex; flex-direction: column; gap: .2rem; margin-top: .5rem; font-size: var(--schrift-xs); color: var(--ink2); line-height: 1.3; }
   .ez-aegl .legende i { font-style: normal; font-weight: 800; color: var(--c); white-space: nowrap; }
   .ez-aegl .kopfzeile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .6rem; }
-  .ez-aegl .kopfzeile > span { display: block; font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-  .ez-aegl .kopfzeile small { font-size: .7rem; color: var(--muted); }
+  .ez-aegl .kopfzeile > span { display: block; font-size: var(--schrift-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .ez-aegl .kopfzeile small { font-size: var(--schrift-xs); color: var(--muted); }
   .ez-aegl a { color: var(--akzent); }
   .ez-zeilen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
-  .ez-zeilen li { font-size: .92rem; line-height: 1.35; padding-left: 1.4rem; position: relative; }
+  .ez-zeilen li { font-size: var(--schrift-s); line-height: 1.35; padding-left: 1.4rem; position: relative; }
   .ez-zeilen li::before { content: attr(data-z); position: absolute; left: 0; top: 0; width: 1.1rem; text-align: center; font-weight: 800; color: var(--c, var(--muted)); }
   .ez-zeilen.gut li { --c: var(--good); } .ez-zeilen.schlecht li { --c: var(--crit); }
-  .ez-zweispaltig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; }
-  .ez-codes { list-style: none; margin: 0; padding: 0; font-size: .88rem; line-height: 1.35; display: flex; flex-direction: column; gap: .25rem; }
+  .ez-codes { list-style: none; margin: 0; padding: 0; font-size: var(--schrift-s); line-height: 1.35; display: flex; flex-direction: column; gap: .25rem; }
   .ez-codes b { display: inline-block; min-width: 3.4rem; }
   .ez-hs li { display: grid; grid-template-columns: 4.1rem minmax(0, 1fr); gap: .5rem; }
   .ez-hs b { min-width: 0; }
-  .ez-transport { display: flex; gap: .5rem .9rem; flex-wrap: wrap; align-items: center; font-size: .92rem; }
+  .ez-transport { display: flex; gap: .5rem .9rem; flex-wrap: wrap; align-items: center; font-size: var(--schrift-s); }
   .ez-transport .kl { font-weight: 700; }
   .ez-unwahl { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .55rem; }
-  .ez-unwahl button { font: inherit; font-size: .8rem; padding: .3rem .6rem; border-radius: 1rem; border: 1px solid var(--rand); background: var(--surface2);
+  .ez-unwahl button { font: inherit; font-size: var(--schrift-xs); padding: .3rem .6rem; border-radius: var(--radius-l); border: 1px solid var(--rand); background: var(--surface2);
     color: var(--ink2); cursor: pointer; }
   .ez-unwahl button.an { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 600; }
-  .ez-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--kopf); box-shadow: 0 -1px 8px rgba(0,0,0,.12);
-    border-top: 1px solid var(--line); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .3rem;
-    padding: .55rem max(calc(.7rem + var(--sicher-rechts)), calc((100vw - 62rem) / 2 + .7rem)) calc(.55rem + var(--sicher-unten))
-      max(calc(.7rem + var(--sicher-links)), calc((100vw - 62rem) / 2 + .7rem)); }
-  .ez-leiste a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .45rem .3rem; border-radius: .6rem; text-decoration: none;
-    color: var(--ink2); background: transparent; border: 1px solid transparent; font-weight: 700; font-size: .88rem; text-align: center; line-height: 1.15; min-width: 0; }
-  .ez-leiste a span { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-    font-size: clamp(.62rem, 2.75vw, .84rem); line-height: 1.12; overflow-wrap: normal; word-break: normal; -webkit-hyphens: manual; hyphens: manual; }
-  .ez-leiste a svg { width: 1.55rem; height: 1.55rem; color: var(--muted); stroke-width: 1.9; flex: none; }
-  :root.gross .ez-leiste a span { font-size: clamp(.72rem, 3.2vw, .98rem); }
-  .ez-leiste a.an { background: color-mix(in srgb, var(--akzent) 13%, transparent); border-color: color-mix(in srgb, var(--akzent) 35%, transparent); color: var(--akzent); }
-  .ez-leiste a.an svg { color: var(--akzent); }
-  .ez-quelle { font-size: .75rem; color: var(--muted); line-height: 1.4; }
+  .ez-leiste { position: sticky; top: var(--kopf-hoehe, 0px); z-index: 20; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    background: var(--leiste-bg, var(--kopf)); border-bottom: 1px solid var(--line); margin: 0 calc(-1 * var(--rand-r)) 0 calc(-1 * var(--rand-l)); padding: 0 var(--rand-r) 0 var(--rand-l); }
+  .ez-leiste::-webkit-scrollbar { display: none; }
+  .ez-leiste a { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 48px; box-sizing: border-box; padding: 0 .8rem; border-top: 3px solid transparent; border-bottom: 3px solid transparent;
+    color: var(--ink2); font-size: var(--schrift-m); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  @media (min-width: 744px) { .ez-leiste a { padding: 0 .4rem; } }
+  .ez-leiste a.an { color: var(--ink); border-bottom-color: var(--akzent); }
+  :root .ez-leiste a:focus-visible { outline-offset: -3px; }
+  /* zuletzt geöffnete Stoffe: Wechsel ohne Suche, der Reiter bleibt */
+  .ez.mit-leiste > nav.ez-wechsel { display: flex; gap: .4rem; width: auto; max-width: none; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--rand-r)) 0 calc(-1 * var(--rand-l)); padding: .35rem var(--rand-r) .35rem var(--rand-l); background: var(--leiste-bg, var(--kopf)); }
+  .ez-wechsel::-webkit-scrollbar { display: none; }
+  .ez-wechsel a { flex: 1 0 8.6rem; max-width: 14rem; min-width: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: .45rem; padding: 0 .45rem 0 .2rem; border: 1px solid var(--line); border-radius: var(--radius-m);
+    color: var(--ink2); font-size: var(--schrift-s); font-weight: 600; text-decoration: none; }
+  .ez-wechsel a > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ez-wechsel a.an { color: var(--ink); background: var(--akzent-t); border-color: var(--akzent); }
+  .ez-wechsel .ez-mini-tafel { flex: none; width: 3rem; } .ez-wechsel .ez-mini-tafel b { font-size: var(--schrift-xs); line-height: 1.15; }
+  .ez-quelle { font-size: var(--schrift-xs); color: var(--muted); line-height: 1.4; }
   /* Erste Hilfe und Dekontamination */
+  .ez-eri-alle { display: grid; gap: .8rem; min-width: 0; } #ez-erg .ez-eri-alle { margin-top: .6rem; }
+  .ez-eri .titel { margin: .1rem 0 .6rem; font-weight: 700; font-size: var(--schrift-m); }
+  .ez-eri .text { columns: 20rem 3; column-gap: 1.5rem; max-width: calc(3 * 48rem + 3rem); } .ez-eri .text > div { break-inside: avoid; } .ez-eri .text > :first-child > h3 { margin-top: 0; }
+  .ez-eri h3 { margin: .9rem 0 .3rem; font-size: var(--schrift-m); color: var(--ink); text-transform: none; letter-spacing: 0; }
+  .ez-eri h4 { margin: .7rem 0 .25rem; font-size: var(--schrift-s); color: var(--ink); }
+  .ez-eri summary h2 { margin: 0; }
   .ez-eh + .ez-eh { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--line); }
-  .ez-eh h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .4rem; font-size: .95rem; color: var(--ink); }
-  .ez-eh h3 svg { width: 1.35rem; height: 1.35rem; flex: none; color: var(--c, var(--akzent)); }
+  .ez-eh h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .4rem; font-size: var(--schrift-m); color: var(--ink); }
+  .ez-eh h3 svg { width: 1.35rem; height: 1.35rem; flex: none; color: var(--ink2); }
   .ez-eh-mehr { margin-top: .8rem; }
-  .ez-eh-mehr summary { cursor: pointer; font-size: .85rem; color: var(--ink2); }
+  .ez-eh-mehr summary { cursor: pointer; font-size: var(--schrift-s); color: var(--ink2); }
   .ez-eh-mehr .ez-zeilen { margin-top: .45rem; }
   .ez-warn .ez-zeilen { margin-top: .35rem; }
-  .ez-warn .ez-zeilen li { font-size: .88rem; }
-  .ez-p b { display: inline-block; min-width: 0; margin-right: .3rem; font-size: .78rem; color: var(--ink2); }
+  .ez-warn .ez-zeilen li { font-size: var(--schrift-s); }
+  .ez-p b { display: inline-block; min-width: 0; margin-right: .3rem; font-size: var(--schrift-xs); color: var(--ink2); }
   .ez-quelle a { color: var(--ink2); }
   /* Datenblatt */
   .ez-db details { border-bottom: 1px solid var(--line); }
-  .ez-db summary { cursor: pointer; padding: .55rem .2rem; font-weight: 600; font-size: .9rem; list-style: none; display: flex; gap: .5rem; align-items: baseline; }
-  .ez-db summary::-webkit-details-marker { display: none; }
-  .ez-db summary::before { content: "▸"; color: var(--muted); width: .8rem; flex: none; }
-  .ez-db details[open] summary::before { content: "▾"; }
-  .ez-db .text { white-space: pre-wrap; font-size: .88rem; line-height: 1.45; color: var(--ink2); padding: 0 .2rem .8rem 1.5rem; overflow-wrap: anywhere; }
-  .ez-db h3 { margin: 1rem 0 .2rem; font-size: .76rem; letter-spacing: .06em; color: var(--akzent); text-transform: uppercase; }
-  .ez-db mark { background: color-mix(in srgb, var(--warn) 55%, transparent); color: inherit; border-radius: .15rem; }
-  .ez-db-suche { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: .55rem .7rem; border-radius: .5rem; border: 1px solid var(--rand);
+  .ez-db summary { cursor: pointer; padding: .55rem .2rem; font-weight: 600; font-size: var(--schrift-s); list-style: none; display: flex; gap: .5rem; align-items: baseline; }
+  .ez-db .text { white-space: pre-wrap; font-size: var(--schrift-s); line-height: 1.45; color: var(--ink2); padding: 0 .2rem .8rem 1.5rem; overflow-wrap: anywhere; }
+  .ez-db h3 { margin: 1rem 0 .2rem; font-size: var(--schrift-xs); letter-spacing: .06em; color: var(--akzent); text-transform: uppercase; }
+  .ez-db mark { background: color-mix(in srgb, var(--warn) 55%, transparent); color: inherit; border-radius: var(--radius-s); }
+  .ez-db-suche { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: .55rem .7rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
     background: var(--surface2); color: var(--ink); margin-bottom: .4rem; -webkit-appearance: none; appearance: none; }
   /* Beständigkeit */
-  .ez-stufe { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; font-size: .82rem; padding: .2rem .55rem; border-radius: 1rem;
-    color: #fff; background: var(--c); white-space: nowrap; }
+  .ez-stufe { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; font-size: var(--schrift-s); padding: .2rem .55rem; border-radius: var(--radius-l);
+    color: #fff; background: var(--c); }
   .ez-stufe.gut { --c: var(--good); } .ez-stufe.bedingt { --c: #c48a00; } .ez-stufe.nicht { --c: var(--crit); }
   .ez-stufe.gemischt { --c: var(--ser); } .ez-stufe.unbekannt, .ez-stufe.keine, .ez-stufe.offen { --c: #6b7480; }
   .ez-geraete { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
-  .ez-geraete > li > a, .ez-geraete > li > div { display: flex; align-items: stretch; border-radius: .65rem; background: var(--surface2); border: 1px solid var(--line);
+  .ez-geraete > li > a, .ez-geraete > li > div { display: flex; align-items: stretch; border-radius: var(--radius-l); background: var(--surface2); border: 1px solid var(--line);
     color: var(--ink); text-decoration: none; position: relative; overflow: hidden; }
   .ez-zeile-inhalt { flex: 1; min-width: 0; display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: .3rem .75rem; padding: .6rem; align-content: start; }
   /* Band rechts über die volle Höhe: grün beständig (mit Zeit bzw. Klasse), rot nicht beständig, gelb bedingt, grau ohne Angabe */
   .ez-band { flex: none; width: 5.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: .2rem; padding: .35rem .3rem; box-sizing: border-box; text-align: center; color: #fff; background: #6b7480; }
   .ez-band.gut { background: var(--good); } .ez-band.nicht { background: var(--crit); } .ez-band.bedingt { background: #c48a00; } .ez-band.gemischt { background: var(--ser); }
-  .ez-band b { font-size: 1.25rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .ez-band.lang b { font-size: .95rem; }
-  .ez-band small { font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; line-height: 1.15; opacity: .92; overflow-wrap: anywhere; }
-  .ez-band em { font-style: normal; font-size: .68rem; font-weight: 700; line-height: 1.18; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; max-width: 100%; }
-  .ez-bild { width: 4.2rem; height: 4.2rem; border-radius: .45rem; background: var(--surface); border: 1px solid var(--line); object-fit: contain; grid-row: span 3;
-    display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .65rem; text-align: center; overflow: hidden; }
+  .ez-band b { font-size: var(--schrift-xl); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ez-band.lang b { font-size: var(--schrift-m); }
+  .ez-band small { font-size: var(--schrift-xs); font-weight: 800; letter-spacing: .05em; text-transform: uppercase; line-height: 1.15; opacity: .92; overflow-wrap: anywhere; }
+  .ez-band em { font-style: normal; font-size: var(--schrift-xs); font-weight: 700; line-height: 1.18; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; max-width: 100%; }
+  .ez-bild { width: 4.2rem; height: 4.2rem; border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); object-fit: contain; grid-row: span 3;
+    display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--schrift-xs); text-align: center; overflow: hidden; }
   /* Bild links über die ersten Zeilen, alles andere immer in der rechten Spalte (sonst rutschen weitere Listenzeilen unter das Bild) */
   .ez-zeile-inhalt > :not(.ez-bild) { grid-column: 2; min-width: 0; }
   .ez-geraete .ez-bild { grid-column: 1; grid-row: 1 / span 3; background: var(--bild-bg, var(--surface)); }
   .ez-geraete b { font-weight: 600; overflow-wrap: anywhere; }
-  .ez-geraete .zeile { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; font-size: .8rem; color: var(--ink2); }
-  .ez-geraete .eintrag { font-size: .8rem; color: var(--ink2); line-height: 1.35; display: flex; flex-direction: column; gap: .1rem; }
+  .ez-geraete .zeile { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; font-size: var(--schrift-xs); color: var(--ink2); }
+  .ez-geraete .eintrag { font-size: var(--schrift-xs); color: var(--ink2); line-height: 1.35; display: flex; flex-direction: column; gap: .1rem; }
   .ez-geraete .eintrag + .eintrag { border-top: 1px solid var(--line); padding-top: .35rem; margin-top: .1rem; }
   .ez-geraete .eintrag .kopf { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .45rem; color: var(--ink); }
-  .ez-geraete .eintrag .kopf .ez-stufe { font-size: .74rem; padding: .12rem .5rem; }
+  .ez-geraete .eintrag .kopf .ez-stufe { font-size: var(--schrift-xs); padding: .12rem .5rem; }
   .ez-geraete .eintrag i { color: var(--muted); font-style: normal; overflow-wrap: anywhere; }
   .ez-geraete .eintrag i b { color: var(--ink2); }
-  .ez-ungeprueft { font-size: .68rem; font-weight: 700; color: var(--ser); border: 1px solid var(--ser); border-radius: .3rem; padding: 0 .3rem; white-space: nowrap; }
-  .ez-gepr { font-size: .68rem; font-weight: 700; color: var(--good); border: 1px solid var(--good); border-radius: .3rem; padding: 0 .3rem; white-space: nowrap; }
+  .ez-ungeprueft { font-size: var(--schrift-xs); font-weight: 700; color: var(--ser); border: 1px solid var(--ser); border-radius: var(--radius-s); padding: 0 .3rem; white-space: nowrap; }
+  .ez-gepr { font-size: var(--schrift-xs); font-weight: 700; color: var(--good); border: 1px solid var(--good); border-radius: var(--radius-s); padding: 0 .3rem; white-space: nowrap; }
   .ez-filter { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .6rem; }
-  .ez-filter button { font: inherit; font-size: .8rem; padding: .3rem .6rem; border-radius: 1rem; border: 1px solid var(--rand); background: var(--surface2);
+  .ez-filter button { font: inherit; font-size: var(--schrift-xs); padding: .3rem .6rem; border-radius: var(--radius-l); border: 1px solid var(--rand); background: var(--surface2);
     color: var(--ink2); cursor: pointer; }
   .ez-filter button.an { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 600; }
   .ez-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .7rem; }
   /* Anordnung der Geräte (Liste, Symbole, 2×2, 3×3, 4×4, Groß) – gewählt mit .ez-anordnung, gemerkt je Gerät */
   .ez-raster-kopf { display: flex; flex-wrap: wrap; gap: .55rem .8rem; align-items: center; justify-content: space-between; margin: 0 0 .75rem; }
   .ez-raster-kopf .ez-filter { margin: 0; flex: 1 1 13rem; }
-  .ez-anordnung { display: inline-flex; gap: .15rem; padding: .2rem; border-radius: .75rem; background: var(--surface2); border: 1px solid var(--rand); flex: none; margin-left: auto; }
-  .ez-anordnung button { min-width: 2.35rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: .55rem;
-    background: transparent; color: var(--ink2); cursor: pointer; padding: 0 .35rem; font: inherit; font-size: .74rem; font-weight: 800; letter-spacing: -.02em; }
+  .ez-anordnung { display: inline-flex; gap: .15rem; padding: .2rem; border-radius: var(--radius-l); background: var(--surface2); border: 1px solid var(--rand); flex: none; margin-left: auto; }
+  .ez-anordnung button { min-width: 2.35rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-m);
+    background: transparent; color: var(--ink2); cursor: pointer; padding: 0 .35rem; font: inherit; font-size: var(--schrift-xs); font-weight: 800; letter-spacing: -.02em; }
   .ez-anordnung button svg { width: 1.15rem; height: 1.15rem; }
   .ez-anordnung button[aria-checked="true"] { background: var(--akzent); color: #fff; }
   .ez-raster:not(.an-auto) a.bild-gross { grid-column: auto !important; }
@@ -332,32 +373,32 @@
   .ez-raster.an-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
   .ez-raster.an-3 .unter, .ez-raster.an-4 .unter { padding: .35rem .4rem .45rem; gap: .15rem; }
   .ez-raster.an-3 b, .ez-raster.an-4 b, .ez-raster.an-symbole b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
-  .ez-raster.an-3 b { font-size: .78rem; -webkit-line-clamp: 3; } .ez-raster.an-3 small { font-size: .66rem; }
-  .ez-raster.an-4 b { font-size: .68rem; -webkit-line-clamp: 3; line-height: 1.15; }
+  .ez-raster.an-3 b { font-size: var(--schrift-xs); -webkit-line-clamp: 3; } .ez-raster.an-3 small { font-size: var(--schrift-xs); }
+  .ez-raster.an-4 b { font-size: var(--schrift-xs); -webkit-line-clamp: 3; line-height: 1.15; }
   .ez-raster.an-4 small, .ez-raster.an-4 .unter > span:last-child, .ez-raster.an-symbole small, .ez-raster.an-symbole .unter > span:last-child { display: none; }
   .ez-raster.an-symbole { grid-template-columns: repeat(auto-fill, minmax(4.7rem, 1fr)); gap: .75rem .5rem; }
   .ez-raster.an-symbole a { background: transparent; box-shadow: none; overflow: visible; align-items: stretch; text-align: center; }
-  .ez-raster.an-symbole .foto { aspect-ratio: 1; border-radius: 1rem; box-shadow: var(--schatten); overflow: hidden; }
+  .ez-raster.an-symbole .foto { aspect-ratio: 1; border-radius: var(--radius-l); box-shadow: var(--schatten); overflow: hidden; }
   .ez-raster.an-symbole .unter { padding: .35rem .05rem 0; align-items: center; }
-  .ez-raster.an-symbole b { font-size: .68rem; font-weight: 600; -webkit-line-clamp: 2; line-height: 1.2; }
+  .ez-raster.an-symbole b { font-size: var(--schrift-xs); font-weight: 600; -webkit-line-clamp: 2; line-height: 1.2; }
   .ez-raster.an-liste { grid-template-columns: 1fr; gap: .45rem; }
   .ez-raster.an-liste a { flex-direction: row; align-items: center; }
   .ez-raster.an-liste .foto { width: 4.4rem; flex: none; aspect-ratio: 1; align-self: stretch; }
   .ez-raster.an-liste .unter { flex: 1; min-width: 0; padding: .5rem .75rem; }
   .ez-raster.an-gross { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: .9rem; }
-  .ez-raster.an-gross .foto { aspect-ratio: 16 / 10; } .ez-raster.an-gross b { font-size: 1.05rem; }
-  .ez-raster a { display: flex; flex-direction: column; border-radius: .7rem; background: var(--surface); box-shadow: var(--schatten); overflow: hidden;
+  .ez-raster.an-gross .foto { aspect-ratio: 16 / 10; } .ez-raster.an-gross b { font-size: var(--schrift-m); }
+  .ez-raster a { display: flex; flex-direction: column; border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--schatten); overflow: hidden;
     color: var(--ink); text-decoration: none; }
-  .ez-raster .foto { aspect-ratio: 4 / 3; background: var(--bild-bg, #fff); display: flex; align-items: center; justify-content: center; color: #6b7480; font-size: .75rem; overflow: hidden; }
+  .ez-raster .foto { aspect-ratio: 4 / 3; background: var(--bild-bg, #fff); display: flex; align-items: center; justify-content: center; color: #6b7480; font-size: var(--schrift-xs); overflow: hidden; }
   .ez-raster a.bild-gross { grid-column: span 2; }
   .ez-raster .foto img { width: 100%; height: 100%; object-fit: contain; }
   .ez-raster .unter { padding: .5rem .6rem .6rem; display: flex; flex-direction: column; gap: .25rem; }
-  .ez-raster b { font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; }
-  .ez-raster small { font-size: .72rem; color: var(--muted); }
-  .ez-tabelle-rahmen { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: .5rem; }
-  .ez-tabelle { border-collapse: collapse; font-size: .82rem; width: 100%; }
+  .ez-raster b { font-size: var(--schrift-s); line-height: 1.2; overflow-wrap: anywhere; }
+  .ez-raster small { font-size: var(--schrift-xs); color: var(--muted); }
+  .ez-tabelle-rahmen { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius-m); }
+  .ez-tabelle { border-collapse: collapse; font-size: var(--schrift-s); width: 100%; }
   .ez-tabelle th, .ez-tabelle td { padding: .35rem .45rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  .ez-tabelle th { position: sticky; top: 0; background: var(--kopf); font-size: .72rem; color: var(--ink2); white-space: nowrap; }
+  .ez-tabelle th { position: sticky; top: 0; background: var(--kopf); font-size: var(--schrift-xs); color: var(--ink2); white-space: nowrap; }
   .ez-tabelle td.w { text-align: center; font-weight: 700; white-space: nowrap; }
   .ez-tabelle td.gut { background: var(--good-t); color: var(--good); } .ez-tabelle td.bedingt { background: var(--warn-t); color: #b07c00; }
   .ez-tabelle td.nicht { background: var(--crit-t); color: var(--crit); }
@@ -374,23 +415,24 @@
   .ez-liste-tab th.stoff { z-index: 3; background: var(--kopf); }
   .ez-liste-tab tr.wid > td.stoff { box-shadow: inset 4px 0 0 var(--warn), 1px 0 0 var(--line); }
   .ez-tabelle tr.wid > td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
-  .ez-gefahrnr { font-size: .86rem; line-height: 1.35; color: var(--ink2); } .ez-gefahrnr b { color: var(--ink); margin-right: .25rem; }
+  .ez-gefahrnr { font-size: var(--schrift-s); line-height: 1.35; color: var(--ink2); } .ez-gefahrnr b { color: var(--ink); margin-right: .25rem; }
   .ez-gefahrnr .x { display: block; color: var(--crit); font-weight: 700; }
   #ez-tafel-platz:empty { display: none; } #ez-tafel-platz { margin-top: .7rem; color: var(--ink); }
   .ez-wid-zeichen, .ez-wid-text { color: var(--warn); font-weight: 700; } :root.hell .ez-wid-zeichen, :root.hell .ez-wid-text { color: #8a6100; }
-  .ez-wid-badge { font-size: .68rem; font-weight: 700; color: #1a1300; background: var(--warn); border-radius: .3rem; padding: 0 .35rem; white-space: nowrap; }
+  .ez-wid-text svg, .ez-wid-badge svg { width: 1em; height: 1em; vertical-align: -.12em; }
+  .ez-wid-badge { font-size: var(--schrift-xs); font-weight: 700; color: #1a1300; background: var(--warn); border-radius: var(--radius-s); padding: 0 .35rem; white-space: nowrap; }
   .ez-abw-wahl, .ez-abw-alle { display: flex; flex-wrap: wrap; gap: .35rem; margin: .35rem 0 .15rem; }
-  .ez-abw-wahl .knopf, .ez-abw-alle .knopf { font-size: .78rem; padding: .35rem .6rem; }
+  .ez-abw-wahl .knopf, .ez-abw-alle .knopf { font-size: var(--schrift-xs); padding: .35rem .6rem; }
   .ez-abw-wahl .knopf b { margin-left: .25rem; }
   li.ez-abw { margin-bottom: .45rem; }
   .ez-wid { display: flex; flex-direction: column; gap: .4rem; margin: .2rem 0 .6rem; } .ez-wid .ez-zeilen { margin: 0; } .ez-wid .knopf { align-self: flex-start; }
-  .ez-legende { display: flex; gap: .4rem .8rem; flex-wrap: wrap; font-size: .78rem; color: var(--ink2); margin: .4rem 0 .6rem; }
+  .ez-legende { display: flex; gap: .4rem .8rem; flex-wrap: wrap; font-size: var(--schrift-xs); color: var(--ink2); margin: .4rem 0 .6rem; }
   /* Fußnoten der Liste („+⁵“): Text an der Zeile und gesammelt unter der Tabelle */
-  .ez-fn-text { display: block; font-size: .74rem; color: var(--ink2); font-style: normal; font-weight: 400; margin-top: .15rem; }
-  .ez-fn-nr { display: inline-block; min-width: 1.15rem; padding: 0 .3rem; margin-right: .35rem; border-radius: .35rem; background: color-mix(in srgb, var(--akzent) 18%, transparent);
-    color: var(--akzent); font-weight: 800; font-size: .72rem; line-height: 1.15rem; text-align: center; vertical-align: .05rem; font-style: normal; }
+  .ez-fn-text { display: block; font-size: var(--schrift-xs); color: var(--ink2); font-style: normal; font-weight: 400; margin-top: .15rem; }
+  .ez-fn-nr { display: inline-block; min-width: 1.15rem; padding: 0 .3rem; margin-right: .35rem; border-radius: var(--radius-m); background: color-mix(in srgb, var(--akzent) 18%, transparent);
+    color: var(--akzent); font-weight: 800; font-size: var(--schrift-xs); line-height: 1.15rem; text-align: center; vertical-align: .05rem; font-style: normal; }
   .ez-fn-text .sp { font-weight: 700; color: var(--ink); }
-  .ez-fussnoten { margin-top: .6rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface2); font-size: .8rem; }
+  .ez-fussnoten { margin-top: .6rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface2); font-size: var(--schrift-xs); }
   .ez-fussnoten > b { display: block; margin-bottom: .3rem; }
   .ez-fussnoten ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .25rem; }
   /* Auswertung durch den Mac-Helfer: Fortschritt */
@@ -400,57 +442,57 @@
   .ez-fortschritt .titel svg.dreht { animation: ez-drehen 1.8s linear infinite; }
   @keyframes ez-drehen { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .ez-fortschritt .titel svg.dreht { animation: none; } }
-  .ez-fortschritt .balken { height: .75rem; border-radius: .5rem; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; position: relative; }
+  .ez-fortschritt .balken { height: .75rem; border-radius: var(--radius-m); background: var(--surface2); border: 1px solid var(--line); overflow: hidden; position: relative; }
   .ez-fortschritt .balken i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--akzent); transition: width .8s ease; }
   .ez-fortschritt .balken.unbestimmt i { width: 32%; animation: ez-laufen 1.5s ease-in-out infinite; }
   @keyframes ez-laufen { 0% { left: -32%; } 100% { left: 100%; } }
   @media (prefers-reduced-motion: reduce) { .ez-fortschritt .balken.unbestimmt i { animation: none; left: 0; width: 100%; opacity: .45; } }
-  .ez-fortschritt .zeile { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .8rem; font-size: .8rem; color: var(--ink2); }
+  .ez-fortschritt .zeile { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .8rem; font-size: var(--schrift-xs); color: var(--ink2); }
   .ez-fortschritt .gross { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--akzent); }
-  .ez-raster .auswertung { font-size: .7rem; font-weight: 700; color: var(--akzent); }
+  .ez-raster .auswertung { font-size: var(--schrift-xs); font-weight: 700; color: var(--akzent); }
   /* Gliederung: Untergeräte (z. B. Schläuche unter der Schlauchpumpe) – Raster: gemeinsamer Rahmen der Familie, Liste: eingerückt mit Verbindungslinie */
-  .ez-raster > .ez-familie { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; padding: .45rem; border-radius: .9rem;
+  .ez-raster > .ez-familie { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; padding: .45rem; border-radius: var(--radius-l);
     background: color-mix(in srgb, var(--akzent) 6%, transparent); border: 1px solid color-mix(in srgb, var(--akzent) 26%, var(--line)); }
   .ez-raster.an-liste > .ez-familie { padding: 0; background: none; border: 0; border-radius: 0; }
   .ez-raster a.ez-kind b::before { content: '↳ '; color: var(--muted); font-weight: 400; }
   .ez-raster.an-liste a.ez-kind { margin-left: calc(var(--tiefe, 1) * 1.5rem); position: relative; overflow: visible; }
-  .ez-raster.an-liste a.ez-kind .foto { border-radius: .7rem 0 0 .7rem; }
+  .ez-raster.an-liste a.ez-kind .foto { border-radius: var(--radius-l) 0 0 var(--radius-l); }
   .ez-raster.an-liste a.ez-kind b::before { content: none; }
   .ez-raster.an-liste a.ez-kind::before, .ez-geraete > li.ez-kind::before, .ez-ordnen li.ez-kind::before { content: ''; position: absolute; left: -1.05rem; top: -.5rem; width: .8rem;
     height: calc(50% + .5rem); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); border-bottom-left-radius: .5rem; pointer-events: none; }
   .ez-geraete > li.ez-kind { margin-left: calc(var(--tiefe, 1) * 1.4rem); position: relative; }
   .ez-geraete > li.ez-kind::before { height: 2.6rem; top: -.6rem; }
   .ez-familie-zeile { display: flex; flex-wrap: wrap; gap: .35rem .4rem; align-items: center; }
-  .ez-familie-zeile > span { font-size: .78rem; color: var(--muted); margin-right: .15rem; }
+  .ez-familie-zeile > span { font-size: var(--schrift-xs); color: var(--muted); margin-right: .15rem; }
   .ez-familie-zeile a.ez-chip { text-decoration: none; color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
   .ez-geraete-aktionen .knopf[aria-pressed] svg, .ez-ordnen-leiste .knopf svg { width: 1.1rem; height: 1.1rem; }
   /* Anordnen */
   .ez-ordnen-leiste { position: sticky; top: max(.4rem, env(safe-area-inset-top)); z-index: 6; display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center;
-    justify-content: space-between; padding: .5rem .6rem .5rem .9rem; margin: 0 0 .8rem; border-radius: .7rem; background: var(--surface2); border: 1px solid var(--line); box-shadow: var(--schatten); }
-  .ez-ordnen-leiste > b { font-size: 1.05rem; }
+    justify-content: space-between; padding: .5rem .6rem .5rem .9rem; margin: 0 0 .8rem; border-radius: var(--radius-l); background: var(--surface2); border: 1px solid var(--line); box-shadow: var(--schatten); }
+  .ez-ordnen-leiste > b { font-size: var(--schrift-m); }
   .ez-ordnen-hilfe { margin: -.2rem .2rem .8rem; line-height: 1.45; }
   .ez-ordnen-hilfe svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; }
   .ez-ordnen-leiste .knoepfe { display: flex; gap: .5rem; flex-wrap: wrap; }
   .ez-ordnen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
-  .ez-ordnen li, .ez-geist { display: flex; align-items: center; gap: .7rem; min-height: 3.4rem; padding: .3rem .3rem .3rem .45rem; border-radius: .65rem; list-style: none;
+  .ez-ordnen li, .ez-geist { display: flex; align-items: center; gap: .7rem; min-height: 3.4rem; padding: .3rem .3rem .3rem .45rem; border-radius: var(--radius-l); list-style: none;
     background: var(--surface); border: 1px solid var(--line); box-shadow: var(--schatten); color: var(--ink); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; position: relative; }
   .ez-ordnen li { cursor: grab; flex-wrap: wrap; }
   .kachel.ez-ordnen-karte { overflow: visible; }
   .ez-ordnen li.offen { outline: 2px solid var(--akzent); outline-offset: -2px; }
   .ez-ordnen li.offen .ez-griff { background: color-mix(in srgb, var(--akzent) 16%, transparent); color: var(--ink); }
   .ez-ordnen-aktionen { flex: 1 0 100%; box-sizing: border-box; min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; gap: .4rem; padding: .45rem .15rem .2rem; margin-top: .1rem; border-top: 1px solid var(--line); cursor: auto; }
-  .ez-ordnen-aktionen .knopf { font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; flex: 1 1 8.5rem; min-width: 0; padding-left: .5rem; padding-right: .5rem; }
+  .ez-ordnen-aktionen .knopf { font-size: var(--schrift-s); display: inline-flex; align-items: center; justify-content: center; gap: .3rem; flex: 1 1 8.5rem; min-width: 0; padding-left: .5rem; padding-right: .5rem; }
   .ez-ordnen-aktionen .knopf svg { width: 1rem; height: 1rem; }
   .ez-ordnen-aktionen .knopf:disabled { opacity: .45; }
-  .ez-ordnen-aktionen .eltern { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--ink2); }
-  .ez-ordnen-aktionen select { flex: 1 1 auto; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface2); border: 1px solid var(--line); border-radius: .5rem; padding: 0 .5rem; }
+  .ez-ordnen-aktionen .eltern { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: .45rem; font-size: var(--schrift-s); color: var(--ink2); }
+  .ez-ordnen-aktionen select { flex: 1 1 auto; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface2); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 0 .5rem; }
   .ez-ordnen li.ez-kind { margin-left: calc(var(--tiefe, 1) * 1.6rem); }
-  .ez-ordnen .ez-bildmini, .ez-geist .ez-bildmini { width: 2.6rem; height: 2.6rem; flex: none; border-radius: .45rem; overflow: hidden; background: var(--bild-bg, #fff); display: block; }
+  .ez-ordnen .ez-bildmini, .ez-geist .ez-bildmini { width: 2.6rem; height: 2.6rem; flex: none; border-radius: var(--radius-m); overflow: hidden; background: var(--bild-bg, #fff); display: block; }
   .ez-ordnen .ez-bildmini img, .ez-geist .ez-bildmini img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .ez-ordnen .name, .ez-geist .name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
-  .ez-ordnen .name b, .ez-geist .name b { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
-  .ez-ordnen .name small, .ez-geist .name small { font-size: .74rem; color: var(--muted); }
-  .ez-griff { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: .55rem; background: transparent; color: var(--ink2); cursor: grab; touch-action: none; padding: 0; }
+  .ez-ordnen .name b, .ez-geist .name b { font-weight: 600; font-size: var(--schrift-s); overflow-wrap: anywhere; }
+  .ez-ordnen .name small, .ez-geist .name small { font-size: var(--schrift-xs); color: var(--muted); }
+  .ez-griff { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--ink2); cursor: grab; touch-action: none; padding: 0; }
   .ez-griff svg { width: 1.4rem; height: 1.4rem; }
   .ez-griff:hover { background: var(--surface2); }
   .ez-griff:focus-visible { outline: 3px solid var(--akzent); outline-offset: 1px; }
@@ -460,9 +502,9 @@
   .ez-ordnen li.ziel-vor::after, .ez-ordnen li.ziel-nach::after { content: ''; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--akzent); pointer-events: none; }
   .ez-ordnen li.ziel-vor::after { top: -.28rem; } .ez-ordnen li.ziel-nach::after { bottom: -.28rem; }
   .ez-ordnen li.ziel-in { outline: 3px solid var(--akzent); outline-offset: -3px; background: color-mix(in srgb, var(--akzent) 13%, var(--surface)); }
-  .ez-ordnen li.ziel-in::after { content: 'als Untergerät'; position: absolute; right: 3.3rem; top: 50%; transform: translateY(-50%); font-size: .72rem; font-weight: 700;
-    color: #fff; background: var(--akzent-voll, #2563c9); padding: .2rem .55rem; border-radius: 999px; pointer-events: none; }
-  .ez-ordnen-ende { margin-top: .5rem; padding: .9rem; border: 2px dashed var(--line); border-radius: .65rem; text-align: center; color: var(--muted); font-size: .85rem; }
+  .ez-ordnen li.ziel-in::after { content: 'als Untergerät'; position: absolute; right: 3.3rem; top: 50%; transform: translateY(-50%); font-size: var(--schrift-xs); font-weight: 700;
+    color: #fff; background: var(--akzent-voll, #2563c9); padding: .2rem .55rem; border-radius: var(--radius-m); pointer-events: none; }
+  .ez-ordnen-ende { margin-top: .5rem; padding: .9rem; border: 2px dashed var(--line); border-radius: var(--radius-l); text-align: center; color: var(--muted); font-size: var(--schrift-s); }
   .ez-ordnen-ende.an { border-color: var(--akzent); color: var(--ink); background: color-mix(in srgb, var(--akzent) 10%, transparent); }
   @keyframes ez-neu { from { background: color-mix(in srgb, var(--akzent) 24%, var(--surface)); } }
   .ez-ordnen li.neu { animation: ez-neu 1.3s ease-out; }
@@ -471,14 +513,14 @@
   /* Spaltenwahl: welcher Werkstoff bzw. welche Ausführung gilt für unser Gerät */
   .ez-spalten { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
   .ez-spalte { font: inherit; display: flex; flex-direction: column; align-items: flex-start; gap: .05rem; padding: .45rem .75rem; min-height: 2.75rem; box-sizing: border-box;
-    border-radius: .75rem; border: 2px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; text-align: left; max-width: 100%; }
-  .ez-spalte b { font-size: .92rem; overflow-wrap: anywhere; } .ez-spalte small { font-size: .7rem; color: var(--muted); overflow-wrap: anywhere; }
+    border-radius: var(--radius-l); border: 2px solid var(--rand); background: var(--surface2); color: var(--ink); cursor: pointer; text-align: left; max-width: 100%; }
+  .ez-spalte b { font-size: var(--schrift-s); overflow-wrap: anywhere; } .ez-spalte small { font-size: var(--schrift-xs); color: var(--muted); overflow-wrap: anywhere; }
   .ez-spalte.an { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 16%, var(--surface2)); }
   .ez-spalte.an b::before { content: "✓ "; color: var(--akzent); }
   /* Gerät anlegen */
   .ez-formular { display: flex; flex-direction: column; gap: .8rem; }
-  .ez-formular label.feld { display: flex; flex-direction: column; gap: .3rem; font-size: .8rem; color: var(--ink2); font-weight: 600; }
-  .ez-formular input[type=text], .ez-formular select, .ez-formular textarea { font: inherit; font-size: 16px; padding: .6rem .7rem; border-radius: .55rem;
+  .ez-formular label.feld { display: flex; flex-direction: column; gap: .3rem; font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
+  .ez-formular input[type=text], .ez-formular select, .ez-formular textarea { font: inherit; font-size: 16px; padding: .6rem .7rem; border-radius: var(--radius-m);
     border: 1px solid var(--eingabe-rand, var(--rand)); background: var(--eingabe, var(--surface2)); color: var(--ink); width: 100%; box-sizing: border-box; margin: 0;
     -webkit-appearance: none; appearance: none; }
   .ez-formular textarea { min-height: 4.5rem; resize: vertical; }
@@ -486,8 +528,8 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238a96a3' stroke-width='2'/%3E%3C/svg%3E"); }
   .ez-formular .reihe { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .6rem; }
   .ez-wahl { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
-  .ez-wahl .vorschau { width: 4.6rem; height: 4.6rem; border-radius: .5rem; background: #fff; border: 1px solid var(--line); object-fit: contain; }
-  .ez-wahl .namen { font-size: .8rem; color: var(--ink2); overflow-wrap: anywhere; flex: 1; min-width: 8rem; }
+  .ez-wahl .vorschau { width: 4.6rem; height: 4.6rem; border-radius: var(--radius-m); background: #fff; border: 1px solid var(--line); object-fit: contain; }
+  .ez-wahl .namen { font-size: var(--schrift-xs); color: var(--ink2); overflow-wrap: anywhere; flex: 1; min-width: 8rem; }
   .ez-formular .los { background: var(--akzent) !important; border-color: var(--akzent) !important; color: #fff !important; font-weight: 700; padding: .7rem 1rem !important; }
   .ez-formular .los:disabled { opacity: .5; }
   /* Datei */
@@ -495,19 +537,19 @@
   .ez-zoomgruppe { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
   .ez-seiten { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
   .ez-seiten canvas { background: #fff; box-shadow: var(--schatten); max-width: none; display: block; }
-  .ez-seite-platz { background: var(--surface2); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; }
+  .ez-seite-platz { background: var(--surface2); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--schrift-xs); }
   .ez-pdf-rahmen { overflow: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
-  .ez-bildansicht { max-width: 100%; height: auto; display: block; margin: 0 auto; background: #fff; border-radius: .4rem; }
+  .ez-bildansicht { max-width: 100%; height: auto; display: block; margin: 0 auto; background: #fff; border-radius: var(--radius-m); }
   .ez-bildansicht.voll { max-width: none; }
   /* Gerätefoto im Rahmen – je Gerät einstellbar (info.txt „Bild:“): Hintergrund, Format, Größe, Darstellung */
   .ez-bildspalte { width: min(14rem, 100%); display: flex; flex-direction: column; gap: .45rem; }
   .ez-bildspalte.bild-klein { width: min(9rem, 100%); } .ez-bildspalte.bild-gross { width: min(24rem, 100%); }
-  .ez-bildspalte > .knopf { align-self: flex-start; font-size: .8rem; padding: .3rem .6rem; display: inline-flex; align-items: center; gap: .3rem; text-decoration: none; }
+  .ez-bildspalte > .knopf { align-self: flex-start; font-size: var(--schrift-xs); padding: .3rem .6rem; display: inline-flex; align-items: center; gap: .3rem; text-decoration: none; }
   .ez-bildspalte > .knopf svg { width: 1em; height: 1em; }
-  .ez-bildrahmen { display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: .6rem; width: 100%; box-sizing: border-box;
+  .ez-bildrahmen { display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-l); width: 100%; box-sizing: border-box;
     aspect-ratio: 4 / 3; background: var(--bild-bg, #fff); border: 1px solid var(--line); }
   .ez-bildrahmen img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .ez-bildrahmen .leer { color: #6b7480; font-size: .8rem; }
+  .ez-bildrahmen .leer { color: #6b7480; font-size: var(--schrift-xs); }
   .bild-fuellen img, img.bild-fuellen { object-fit: cover !important; }
   /* Ausschnitt: Bild im Rahmen vergrößert (--bild-z) und um den Mittelpunkt (--bild-x/-y) verschoben – das Foto bleibt unverändert */
   .ez-bildrahmen img, .ez-raster .foto img, .ez-bildmini img { object-position: var(--bild-x, 50%) var(--bild-y, 50%);
@@ -525,7 +567,7 @@
   .ez-zoomzeile { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
   .ez-zoomzeile input[type=range] { flex: 1 1 8rem; min-width: 6rem; font-size: 16px; accent-color: var(--akzent); margin: 0; }
   .ez-zoomzeile .knopf { min-width: 2.3rem; padding: .3rem .55rem !important; font-weight: 800; }
-  .ez-zoomzeile b { font-size: .82rem; min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .ez-zoomzeile b { font-size: var(--schrift-s); min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
   /* Prüfung auf Wunsch */
   .ez-pruefen-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; margin-top: .15rem; }
   .ez-pruefen-zeile .knopf.los { background: var(--akzent) !important; border-color: var(--akzent) !important; color: #fff !important; font-weight: 700; }
@@ -535,20 +577,18 @@
   .ez-stoffbezug .knopf { margin: 0 !important; white-space: nowrap; }
   /* Lange Texte eingeklappt („Mehr zur Liste …“) */
   details.ez-mehr { border-top: 1px solid var(--line); padding-top: .45rem; margin-top: .1rem; }
-  details.ez-mehr > summary { cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--akzent); list-style: none; display: flex; align-items: center; gap: .4rem;
+  details.ez-mehr > summary { cursor: pointer; font-size: var(--schrift-s); font-weight: 600; color: var(--akzent); list-style: none; display: flex; align-items: center; gap: .4rem;
     -webkit-tap-highlight-color: transparent; }
   details.ez-mehr > summary::-webkit-details-marker { display: none; }
-  details.ez-mehr > summary::before { content: "▸"; display: inline-block; transition: transform .15s ease; }
-  details.ez-mehr[open] > summary::before { transform: rotate(90deg); }
-  details.ez-mehr .inhalt { display: flex; flex-direction: column; gap: .55rem; margin-top: .5rem; font-size: .84rem; color: var(--ink2); line-height: 1.45; overflow-wrap: anywhere; }
-  details.ez-mehr .inhalt b { display: block; color: var(--ink); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .1rem; }
+  details.ez-mehr .inhalt { display: flex; flex-direction: column; gap: .55rem; margin-top: .5rem; font-size: var(--schrift-s); color: var(--ink2); line-height: 1.45; overflow-wrap: anywhere; }
+  details.ez-mehr .inhalt b { display: block; color: var(--ink); font-size: var(--schrift-xs); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .1rem; }
   /* Bearbeiten: Bildanzeige, Dateien, Gerät löschen */
   .ez-bildwahl { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: .9rem; align-items: start; }
   .ez-optionen { display: flex; flex-direction: column; gap: .65rem; min-width: 0; }
   .ez-optionen .gruppe { display: flex; flex-direction: column; gap: .3rem; }
-  .ez-optionen .gruppe > span { font-size: .75rem; font-weight: 600; color: var(--ink2); }
+  .ez-optionen .gruppe > span { font-size: var(--schrift-xs); font-weight: 600; color: var(--ink2); }
   .ez-segment { display: flex; flex-wrap: wrap; gap: .35rem; }
-  .ez-segment button { font: inherit; font-size: .8rem; padding: .4rem .65rem; border-radius: .5rem; border: 1px solid var(--rand); background: var(--surface2);
+  .ez-segment button { font: inherit; font-size: var(--schrift-xs); padding: .4rem .65rem; border-radius: var(--radius-m); border: 1px solid var(--rand); background: var(--surface2);
     color: var(--ink2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .ez-segment button.an { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 18%, var(--surface2)); color: var(--ink); font-weight: 700; }
   .ez-farben button { width: 2.2rem; height: 2.2rem; padding: 0; border-radius: 50%; border: 2px solid var(--rand); background: var(--f); }
@@ -557,19 +597,27 @@
   .ez-farben button.auto.an { background: linear-gradient(135deg, #fff 0 50%, #2b3038 50% 100%); }
   .ez-dateiliste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
   .ez-dateiliste li { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr) auto; gap: .65rem; align-items: center; padding: .45rem .5rem;
-    border-radius: .6rem; background: var(--surface2); border: 1px solid var(--line); }
-  .ez-dateiliste .sym { width: 2.7rem; height: 2.7rem; border-radius: .45rem; display: flex; align-items: center; justify-content: center; font-size: .66rem;
+    border-radius: var(--radius-l); background: var(--surface2); border: 1px solid var(--line); }
+  .ez-dateiliste .sym { width: 2.7rem; height: 2.7rem; border-radius: var(--radius-m); display: flex; align-items: center; justify-content: center; font-size: var(--schrift-xs);
     font-weight: 800; color: #fff; background: var(--c, #6b7480); overflow: hidden; }
   .ez-dateiliste .sym img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
-  .ez-dateiliste b { display: block; font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
-  .ez-dateiliste small { display: block; font-size: .72rem; color: var(--muted); line-height: 1.3; }
+  .ez-dateiliste b { display: block; font-size: var(--schrift-s); font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+  .ez-dateiliste small { display: block; font-size: var(--schrift-xs); color: var(--muted); line-height: 1.3; }
   .knopf.weg { color: var(--crit) !important; border-color: color-mix(in srgb, var(--crit) 45%, var(--rand)) !important; display: inline-flex; align-items: center; gap: .3rem; }
   .knopf.weg svg { width: 1.05em; height: 1.05em; }
-  .ez-gefahr { border: 1px solid color-mix(in srgb, var(--crit) 40%, var(--rand)); border-radius: .7rem; padding: .75rem .85rem; display: flex; flex-direction: column;
+  @media (min-width: 744px) and (max-width: 1319.98px) {
+    :root :is(#stoffansicht, #sdbansicht).ez > .ez-stoff-inhalt.uebersicht { display: grid !important; columns: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+    :root :is(#stoffansicht, #sdbansicht).ez > .ez-stoff-inhalt.uebersicht > * { grid-column: 1 / -1; min-width: 0; margin: 0 0 .8rem; }
+    :root :is(#stoffansicht, #sdbansicht).ez > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > * { display: block; min-width: 0; }
+    :root :is(#stoffansicht, #sdbansicht).ez > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > * > * { margin: 0 0 .8rem; }
+    section.kl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: start; }
+    section.kl > div > .kl-zeile:first-child { border-top: 0; }
+  }
+  .ez-gefahr { border: 1px solid color-mix(in srgb, var(--crit) 40%, var(--rand)); border-radius: var(--radius-l); padding: .75rem .85rem; display: flex; flex-direction: column;
     gap: .5rem; align-items: flex-start; }
   @media (max-width: 640px) { .ez-bildwahl { grid-template-columns: 1fr; } .ez-bildwahl .ez-bildrahmen { max-width: 15rem; } }
-  .ez-text { white-space: pre-wrap; font-size: .85rem; line-height: 1.45; overflow-wrap: anywhere; }
-  @media (max-width: 900px) { .ez-ordner { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ez-kw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ez-text { white-space: pre-wrap; font-size: var(--schrift-s); line-height: 1.45; overflow-wrap: anywhere; }
+  @media (max-width: 900px) { .ez-ordner { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
     .ez-held { padding: .9rem .8rem .95rem; }
     .ez-ordner { gap: .6rem; }
@@ -582,28 +630,24 @@
     .ez { --rand-l: calc(.5rem + var(--sicher-links)); --rand-r: calc(.5rem + var(--sicher-rechts)); gap: .65rem; }
     .ez-kopf { gap: .5rem; padding: .3rem .5rem .3rem .4rem; }
     .ez-kopf img { height: 3.1rem; }
-    .ez-titel h1 { font-size: 1.15rem; }
+    .ez-titel h1 { font-size: var(--schrift-l); }
     .ez-karte { padding: .7rem .7rem .8rem; }
-    .ez-zweispaltig { grid-template-columns: 1fr; }
     .ez-symbole figure { width: 4.1rem; }
     .ez-kopf .knopf .lang { display: none; }
   }
   @media (max-width: 480px) {
     /* Hell/Dunkel steckt auf dem Handy im Zahnrad-Menü – mehr Platz für den Titel */
-    .ez-kopf:has(.einst:not([hidden])) .modus { display: none; }
-    .ez-titel h1 { font-size: 1.08rem; }
-    .ez-leiste a { font-size: .8rem; }
-    .ez-ausbr b { font-size: 1.12rem; }
+    .ez-titel h1 { font-size: var(--schrift-l); }
   }
   @media (max-width: 360px) { .ez-suchfeld input { font-size: 17px; } .ez-suchfeld { padding-left: .6rem; } .ez-zuletzt { width: 8.6rem; } }
   @media (max-width: 380px) {
     .ez-zeile-inhalt { grid-template-columns: 3.6rem minmax(0, 1fr); gap: .3rem .6rem; }
     .ez-geraete .ez-bild { width: 3.6rem; height: 3.6rem; }
-    .ez-band { width: 5rem; } .ez-band b { font-size: 1.05rem; } .ez-band.lang b { font-size: .82rem; } .ez-band em { font-size: .64rem; }
-    .ez > .ez-kopf .ez-titel h1 { font-size: 1.25rem; }
+    .ez-band { width: 5rem; } .ez-band b { font-size: var(--schrift-m); } .ez-band.lang b { font-size: var(--schrift-s); } .ez-band em { font-size: var(--schrift-xs); }
+    .ez > .ez-kopf .ez-titel h1 { font-size: var(--schrift-xl); }
   }
-  @media (max-width: 380px) { .ez-ordner { gap: .5rem; } .ez-ok { padding: .75rem .65rem .7rem; } .ez-kw { gap: .4rem; } .ez-kw > div:not(.ez-ausbr) { padding: .45rem .5rem; } .ez-aegl th, .ez-aegl td { font-size: .76rem; padding: .28rem .1rem; } .ez-aegl th:first-child, .ez-aegl td:first-child { width: 3.3rem; }
-    .ez-leiste { gap: .35rem; } .ez-leiste a { font-size: .74rem; padding: .4rem .2rem; } .ez-hs li { grid-template-columns: 3.7rem minmax(0, 1fr); } }`;
+  @media (max-width: 380px) { .ez-ordner { gap: .5rem; } .ez-ok { padding: .75rem .65rem .7rem; } .ez-kw { gap: .4rem; } .ez-kw > div:not(.ez-ausbr) { padding: .45rem .5rem; } .ez-aegl th, .ez-aegl td { font-size: var(--schrift-xs); padding: .28rem .1rem; } .ez-aegl th:first-child, .ez-aegl td:first-child { width: 3.3rem; }
+    .ez-hs li { grid-template-columns: 3.7rem minmax(0, 1fr); } }`;
   const stil = document.createElement('style');
   stil.textContent = css;
   document.head.appendChild(stil);
@@ -642,6 +686,7 @@
   const istText = n => /^(txt|md|csv|url)$/.test(endung(n));
   const SVG = (inhalt, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inhalt}</svg>`;
   const I = {
+    menue: SVG('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     haus: SVG('<path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
     zurueck: SVG('<path d="m15 18-6-6 6-6"/>'),
     suche: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
@@ -676,16 +721,13 @@
     welle: SVG('<path d="M2 9c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2M2 15c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>'),
     tonne: SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>'),
     pfeil: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('stroke-width="2"', 'stroke-width="2.6"'),
+    haken: SVG('<path d="m4.5 12.5 5 5 10-11"/>'),
+    verbot: SVG('<path d="m6 6 12 12M18 6 6 18"/>'),
+    flamme: SVG('<path d="M12 3c.5 3.6 5.6 5.6 5.6 11a5.6 5.6 0 0 1-11.2 0c0-2.1.8-3.6 2.1-4.7.2 1.7.8 2.6 1.7 3C9.8 9 10.3 6 12 3z"/>'),
+    warn: SVG('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'),
+    anzug: SVG('<circle cx="12" cy="5.4" r="2.9"/><path d="M10.6 5.3h2.8"/><path d="M9.3 9.3 5.6 12l1.5 2 2.3-1.6V21h2.2l.4-4.6.4 4.6h2.2v-8.6l2.3 1.6 1.5-2-3.7-2.7"/>'),
+    stiefel: SVG('<path d="M8 3h6v11l3.5 1.5c1.6.7 2.5 1.8 2.5 3.5v2H6v-3l2-3z"/>'),
     ziffern: SVG('<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>').replace('stroke-width="2"', 'stroke-width="2.4"'),
-  };
-  // Piktogramme der Reiter einer Stoffseite (24 × 24, gleiche Strichstärke): Datenblatt, Beständigkeit (Schild mit Tropfen),
-  // PSA (Chemikalienschutzanzug), Erste Hilfe/Dekon (Kreuz mit Tropfen), Absperren (Ort im gestrichelten Gefahrenbereich)
-  const REITER = {
-    datenblatt: SVG('<path d="M6.5 2.8h7.6l4.4 4.4v13.9h-12z"/><path d="M14 2.8v4.5h4.5"/><path d="M9.2 11.5h6.3M9.2 14.7h6.3M9.2 17.9h4"/>'),
-    bestaendigkeit: SVG('<path d="M12 2.6 4.6 5.6v5.7c0 4.6 3.1 8.2 7.4 9.9 4.3-1.7 7.4-5.3 7.4-9.9V5.6z"/><path d="M12 8.1c-1.9 2.5-2.9 4-2.9 5.3a2.9 2.9 0 0 0 5.8 0c0-1.3-1-2.8-2.9-5.3z"/>'),
-    psa: SVG('<circle cx="12" cy="5.4" r="2.9"/><path d="M10.6 5.3h2.8"/><path d="M9.3 9.3 5.6 12l1.5 2 2.3-1.6V21h2.2l.4-4.6.4 4.6h2.2v-8.6l2.3 1.6 1.5-2-3.7-2.7"/>'),
-    eh: SVG('<path d="M7.5 3.5h4.2v4.2h4.2v4.2h-4.2v4.2H7.5v-4.2H3.3V7.7h4.2z"/><path d="M18.2 13.6c-1.4 1.9-2.1 3-2.1 3.9a2.1 2.1 0 0 0 4.2 0c0-.9-.7-2-2.1-3.9z"/>'),
-    lage: SVG('<circle cx="12" cy="12" r="9.2" stroke-dasharray="2.4 2.6"/><path d="M12 17.6s-3.7-3.3-3.7-6.4a3.7 3.7 0 0 1 7.4 0c0 3.1-3.7 6.4-3.7 6.4z"/><circle cx="12" cy="11.2" r="1.2"/>'),
   };
   // Stoffnamen lesbar: „Wasserstoffperoxid 35 ... <50 %“ → „Wasserstoffperoxid 35 bis < 50 %“
   const nameSchoen = n => String(n || '').replace(/\s?(?:\.\.\.|…)\s?/g, ' bis ').replace(/([<>≤≥])(?=\d)/g, '$1 ').replace(/\s{2,}/g, ' ').trim();
@@ -701,7 +743,7 @@
     let m = document.getElementById('ez-meldung');
     if (!m) { m = document.createElement('div'); m.id = 'ez-meldung'; m.className = 'gsz-ebene'; document.body.appendChild(m);
       m.style.cssText = 'position:fixed;left:50%;bottom:calc(5.8rem + var(--sicher-unten));transform:translateX(-50%);z-index:61;background:var(--surface2);' +
-        'box-shadow:var(--schatten);border-left:4px solid var(--akzent);border-radius:.55rem;padding:.6rem .9rem;font-size:14px;color:var(--ink);max-width:92vw;'; }
+        'box-shadow:var(--schatten);border:1px solid var(--rand-stark);border-radius:var(--radius-m);padding:.6rem .9rem;font-size:var(--schrift-s);color:var(--ink);max-width:92vw;'; }
     m.textContent = text; m.hidden = false;
     clearTimeout(meldung.t);
     if (dauer) meldung.t = setTimeout(() => { m.hidden = true; }, dauer);
@@ -713,12 +755,11 @@
     h.innerHTML = (eltern ? `<button class="knopf zur" data-zurueck="${esc(eltern)}" title="Zurück" aria-label="Zurück">${I.zurueck}</button>` : '') +
       (logo ? GSZ.logos('ez-logo') : '') +
       `<div class="ez-titel"><h1 lang="de">${trennstellen(esc(titel))}</h1>${unter ? `<div>${unter}</div>` : ''}</div>` +
-      `<a class="knopf" href="${haus}" title="Hauptmenü" aria-label="Hauptmenü">${I.haus}<span class="lang">Menü</span></a>` +
+      `<span class="lt-netz" data-lt-netz role="img"></span>` +
       `<button class="knopf gross-knopf" type="button" aria-pressed="false" title="Handschuh-Modus: große Schrift und Knöpfe – an/aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 21v-4.5L5 13V8.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V10V4.5a1.5 1.5 0 0 1 3 0V10V6a1.5 1.5 0 0 1 3 0v8.5l-2 2.2V21z"/><path d="M7.5 18.5h8"/></svg><span class="lang" data-gross-text>Handschuh</span></button>` +
-      `<button class="knopf modus" title="Hell / Dunkel">◐</button><button class="knopf einst" title="Einstellungen" hidden>⚙</button>`;
-    GSZ.modusKnopf(h.querySelector('.modus'));
+      `<button class="knopf menue" type="button" data-lt-menue title="Menü" aria-label="Menü" aria-haspopup="dialog">${I.menue}</button><div class="lt-band" data-lt-band hidden></div>`;
     if (GSZ.grossKnopf) GSZ.grossKnopf(h.querySelector('.gross-knopf')); else h.querySelector('.gross-knopf').remove();
-    GSZ.einstellungenKnopf(h.querySelector('.einst'));
+    requestAnimationFrame(() => window.GSZLeitstand && GSZLeitstand.allesZeigen());
     const z = h.querySelector('[data-zurueck]');
     if (z) z.addEventListener('click', () => GSZ.zurueck(z.dataset.zurueck));
     requestAnimationFrame(() => titelEinpassen(h));
@@ -892,7 +933,7 @@
     for (const img of container.querySelectorAll('img[data-foto]')) {
       // nicht ladbar oder kein lesbares Bild (z. B. HEIC am PC): Platzhalter statt kaputtem Bild
       const ersatz = () => { if (!img.isConnected) return; const p = document.createElement('span'); p.className = img.className || 'ez-bild';
-        p.textContent = 'Bild nicht lesbar'; p.style.cssText = 'display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.72rem;min-height:3rem;text-align:center'; img.replaceWith(p); };
+        p.textContent = 'Bild nicht lesbar'; p.style.cssText = 'display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--schrift-xs);min-height:3rem;text-align:center'; img.replaceWith(p); };
       img.addEventListener('error', ersatz, { once: true });
       try { img.src = await objektUrl(img.dataset.foto); } catch { ersatz(); }
     }
@@ -1084,7 +1125,7 @@
       const n = GSZGefahrgut.unEintraege(r.wert);
       if (!n.length) return '';
       return `<div class="kachel ez-karte" style="margin-top:.6rem"><h2>UN ${esc(r.wert)} nach ADR</h2><ul class="ez-zeilen">${n.slice(0, 6).map(x => `<li data-z="•">${esc(x.name)}${x.klasse ? ` · Klasse ${esc(x.klasse)}` : ''}${x.gefahrnummer ? ` · Gefahrnr. ${esc(x.gefahrnummer)}` : ''}</li>`).join('')}</ul>
-        <p style="margin:.5rem 0 0"><button class="knopf" type="button" data-tafel-un="${esc(r.wert)}" data-tafel-k="${esc(n[0].gefahrnummer || '')}">${I.tafel}Warntafel, Gefahrnummer und Absperrabstände</button></p></div>`;
+        <p style="margin:.5rem 0 0"><button class="knopf" type="button" data-tafel-un="${esc(r.wert)}" data-tafel-k="${esc(n[0].gefahrnummer || '')}">${I.tafel}Warntafel, Gefahrnummer und Absperrabstände</button></p></div>${eriHtml(r.wert, n.length === 1 ? n[0].gefahrnummer : '', false)}`;
     };
     const unKnopf = () => { const b = erg.querySelector('[data-tafel-un]'); if (!b) return;
       b.addEventListener('click', () => { const platz = eEl.querySelector('#ez-tafel-platz'), k = eEl.querySelector('#ez-tafel-knopf');
@@ -1150,7 +1191,7 @@
       meta = esc(meta);
       if (web && dd.length) {
         const gewollt = dd.filter(d => d.wahl !== 'online'), off = gewollt.filter(d => d.offline).length;
-        if (gewollt.length) meta += off === gewollt.length ? ' · <span class="gut">✓ offline</span>' : ` · ${off}/${gewollt.length} offline`;
+        if (gewollt.length) meta += off === gewollt.length ? ' · <span class="gut">offline</span>' : ` · ${off}/${gewollt.length} offline`;
       }
       const anzeige = esc(n).replace('Führungsunterstützung', 'Führungs&shy;unterstützung').replace('Beständigkeitslisten', 'Beständigkeits&shy;listen');
       return `<a class="ez-ok${n === BL ? ' breit' : ''}" href="#ordner/${kodiere(n)}" style="--c:${farbe}"><span class="sym">${icon}</span><b>${anzeige}</b><small>${meta}</small>` +
@@ -1233,7 +1274,11 @@
 
   // ---------------------------------------------------------------- Einsatzbildschirm (GESTIS und eigenes Datenblatt)
   const sEl = ansichtElement('stoffansicht');
-  const TEILE = { '': 'Übersicht', datenblatt: 'Stoffdatenblatt', bestaendigkeit: 'Beständigkeiten', psa: 'PSA', eh: 'Erste Hilfe · Dekontamination', lage: 'Wind · Absperren' };
+  const TEILE = { '': 'Übersicht', datenblatt: 'Stoffdatenblatt', bestaendigkeit: 'Beständigkeiten', psa: 'PSA', messen: 'Messen', eh: 'Erste Hilfe · Dekontamination', lage: 'Wind · Absperren', eri: 'ERI-Card · Maßnahmen' };
+  // Zeile mit Symbol, Hauptaussage und Zusatz (haupt und zusatz sind HTML)
+  const klZeile = (ic, haupt, zusatz = '', { href = '', klasse = '' } = {}) => `<${href ? `a href="${href}"` : 'div'} class="kl-zeile${klasse ? ' ' + klasse : ''}"><span class="kl-symbol" aria-hidden="true">${ic}</span>` +
+    `<span class="kl-text"><b>${haupt}</b>${zusatz ? `<small>${zusatz}</small>` : ''}</span></${href ? 'a' : 'div'}>`;
+  const aufklappen = (titel, inhalt) => `<details><summary class="ez-klein">${esc(titel)}</summary>${inhalt}</details>`;
   function symbol(art, code, groesse) {
     const Y = window.GSZSymbole;
     if (Y && Y[art]) { try { return Y[art](code, { groesse }); } catch { /* unten */ } }
@@ -1317,11 +1362,10 @@
     if (!a) return '';
     const pfeil = { schwer: I.runter, leicht: I.hoch, gleich: I.quer, unbekannt: I.frage }[a.art];
     const quelle = stoff.quelle === 'gestis' ? 'GESTIS' : 'Datenblatt';
-    return `<div class="ez-ausbr ${a.art}" role="group" aria-label="Ausbreitung von Gas bzw. Dämpfen"><span class="pfeil">${pfeil}</span>
-      <span class="ueber">Ausbreitung · ${a.gas ? 'Gas' : 'Dämpfe'}</span><b>${esc(a.titel)}</b><div class="was">${a.was}</div>
-      ${a.lvzText ? `<div class="lvz">${esc(a.lvzText)}</div>` : ''}
-      ${a.punkte.length ? `<ul>${a.punkte.map(p => typeof p === 'string' ? `<li>${p}</li>` : p.zitat ? `<li>„${esc(p.text)}“ <i>(${quelle})</i></li>`
-        : `<li class="warn">${esc(p.text)}</li>`).join('')}</ul>` : ''}</div>`;
+    const warn = a.punkte.filter(p => p.warn), punkte = a.punkte.filter(p => !p.warn);
+    return `<div class="ez-ausbr ${a.art}" role="group" aria-label="Ausbreitung von Gas bzw. Dämpfen">${klZeile(pfeil, esc(a.titel), [a.was, esc(a.lvzText)].filter(Boolean).join(' · '))}
+      ${warn.map(p => `<div class="kl-warn">${I.warn}<span>${esc(p.text)}</span></div>`).join('')}
+      ${punkte.length ? aufklappen('Mehr zur Ausbreitung', `<ul class="ez-zeilen">${punkte.map(p => `<li data-z="•">${typeof p === 'string' ? p : `„${esc(p.text)}“ (${quelle})`}</li>`).join('')}</ul>`) : ''}</div>`;
   }
   function kennwerteHtml(stoff) {
     const k = stoff.kennwerte;
@@ -1347,24 +1391,23 @@
       return m ? `<div><span>Wasser\u00adgefährdung</span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></div>` : kachel('Wasser\u00adgefährdung', k.wgk);
     };
     const grenzen = [da(k.ueg) && 'UEG ' + S.wertSchoen(k.ueg), da(k.oeg) && 'OEG ' + S.wertSchoen(k.oeg)].filter(Boolean);
-    const teile = [
-      ausbreitungHtml(stoff),
-      da(stoff.aggregatzustand) ? `<div><span>Aggregatzustand</span><b>${esc(stoff.aggregatzustand)}</b>${stoff.eigenschaften ? `<small>${esc(stoff.eigenschaften)}</small>` : ''}</div>` : '',
-      kachel('Molare Masse', stoff.molmasse, stoff.formel ? 'Formel ' + esc(stoff.formel) : ''),
-      kachel('Siedepunkt', k.siedepunkt),
-      kachel('Flammpunkt', k.flammpunkt),
-      grenzen.length ? `<div class="gross"><span>Explosionsgrenzen</span><b>${esc(grenzen.join(' · '))}</b>${da(k.explosionsgruppe) ? `<small>Explosionsgruppe ${esc(k.explosionsgruppe)}</small>` : ''}</div>` : '',
-      kachel('Zündtemperatur', k.zuendtemperatur, da(k.temperaturklasse) ? 'Temperaturklasse ' + esc(k.temperaturklasse) : ''),
-      kachel('Dampfdruck', k.dampfdruck),
-      kachel('Dichte', k.dichte),
-      kachel('Schmelzpunkt', k.schmelzpunkt),
-      kachel('Wasserlöslichkeit', k.loeslichkeit),
-      kachel('pH-Wert', k.ph),
-      agw(),
-      aeglHtml(stoff),
-      wgk(),
-    ].filter(Boolean);
-    return teile.length ? `<div class="ez-kw">${teile.join('')}</div>` : '<div class="ez-leer">Keine Kennwerte vorhanden.</div>';
+    const gruppe = (titel, werte, vorweg = '') => {
+      const l = werte.filter(Boolean);
+      return l.length || vorweg ? `<div class="ez-kw-gruppe"><h3>${titel}</h3><div class="ez-kw">${vorweg}${l.slice(0, 3).join('')}</div>${l.length > 3 ? aufklappen(`weitere (${l.length - 3})`, `<div class="ez-kw">${l.slice(3).join('')}</div>`) : ''}</div>` : '';
+    };
+    const gruppen = [
+      gruppe('Brand und Explosion', [
+        kachel('Flammpunkt', k.flammpunkt),
+        kachel('Zündtemperatur', k.zuendtemperatur, da(k.temperaturklasse) ? 'Temperaturklasse ' + esc(k.temperaturklasse) : ''),
+        grenzen.length ? `<div class="gross"><span>Explosionsgrenzen</span><b>${esc(grenzen.join(' · '))}</b>${da(k.explosionsgruppe) ? `<small>Explosionsgruppe ${esc(k.explosionsgruppe)}</small>` : ''}</div>` : '']),
+      gruppe('Ausbreitung', [
+        da(stoff.aggregatzustand) ? `<div><span>Aggregatzustand</span><b>${esc(stoff.aggregatzustand)}</b>${stoff.eigenschaften ? `<small>${esc(stoff.eigenschaften)}</small>` : ''}</div>` : '',
+        kachel('Siedepunkt', k.siedepunkt), kachel('Dampfdruck', k.dampfdruck), kachel('Dichte', k.dichte), kachel('Schmelzpunkt', k.schmelzpunkt),
+        kachel('Molare Masse', stoff.molmasse, stoff.formel ? 'Formel ' + esc(stoff.formel) : '')], ausbreitungHtml(stoff)),
+      gruppe('Gesundheit', [agw()]),
+      gruppe('Wasser', [kachel('Wasserlöslichkeit', k.loeslichkeit), wgk(), kachel('pH-Wert', k.ph)]),
+    ].join('');
+    return gruppen ? `<div class="ez-kw-gruppen">${gruppen}</div>` : '<div class="ez-leer">Keine Kennwerte vorhanden. Im Reiter „Datenblatt“ nachsehen.</div>';
   }
   // AEGL (US EPA): Tabelle AEGL-1/2/3 × 10 min … 8 h; bei Gemischen für die Bestandteile (höchstens 3)
   const AEGL_TEXT = { 1: 'spürbares Unwohlsein, Reizung – vorübergehend', 2: 'schwere oder bleibende Gesundheitsschäden, Flucht erschwert', 3: 'Lebensgefahr' };
@@ -1396,8 +1439,6 @@
         ${sterne ? `<span>* ≥ 10 %, ** ≥ 50 %, *** ≥ 100 % der unteren Explosionsgrenze${a.ueg ? ` (UEG laut EPA ${esc(a.ueg)})` : ''} – Explosionsgefahr beachten.</span>` : ''}
         <span>– = nicht empfohlen (zu wenige Daten) · Werte für die Bevölkerung, Stand ${esc(A.stand)}</span></div></div>`).join('');
   }
-  // AEGL als eigenes Panel der Übersicht – nur ab 1100 px sichtbar (app/breit.js blendet dann die Tabelle in den Kennwerten
-  // aus); darunter bleibt es versteckt und die AEGL-Werte stehen wie bisher in den Kennwerten
   function aeglKarteHtml(stoff) {
     const a = aeglHtml(stoff);
     return a ? `<section class="kachel ez-karte ez-aegl-karte"><h2>AEGL-Werte (US EPA)</h2>${a}</section>` : '';
@@ -1408,31 +1449,31 @@
     const gew = unWahl.get(stoff.zvg || stoff.id) || stoff.transport.un || (T[0] && T[0].un);
     return { T, t: T.find(x => x.un === gew) || T[0] || null };
   }
+  const unWahlHtml = (T, t) => T.length > 1 ? `<div class="ez-unwahl">${T.map(x => `<button data-un="${esc(x.un)}" class="${x === t ? 'an' : ''}">UN ${esc(x.un)}</button>`).join('')}</div>` : '';
   // Kennzeichnung: Warntafel, Klasse mit Gefahrzetteln, GHS-Piktogramme und Signalwort – das Wichtigste auf einen Blick
   function kennzeichnungHtml(stoff) {
     const { T, t } = transportListe(stoff), g = stoff.ghs;
-    const wahl = T.length > 1 ? `<div class="ez-unwahl">${T.map(x => `<button data-un="${esc(x.un)}" class="${x === t ? 'an' : ''}">UN ${esc(x.un)}</button>`).join('')}</div>` : '';
-    const zettel = t ? (t.gefahrzettel || []).map(z => `<figure>${symbol('adr', z, 50)}<figcaption>${esc(z)}</figcaption></figure>`).join('') +
-      (t.umweltgefaehrdend === 'ja' ? `<figure>${symbol('adr', 'umwelt', 50)}<figcaption>umwelt&shy;gefährdend</figcaption></figure>` : '') : '';
-    const ghs = g.piktogramme.map(c => `<figure title="${esc(ghsText(c))}">${symbol('ghs', c, 54)}<figcaption>${GHS_KURZ[c] || esc(ghsText(c))}</figcaption></figure>`).join('');
-    const tafel = t ? `<div class="ez-tafel">${window.GSZSymbole ? GSZSymbole.warntafel(t.kemler, t.un, { groesse: 128 }) : esc((t.kemler || '') + ' / ' + t.un)}</div>` : '';
-    return wahl + `<div class="ez-oben">${tafel}
-      <div style="flex:1;min-width:11rem;display:flex;flex-direction:column;gap:.4rem">
+    const zettel = t ? (t.gefahrzettel || []).map(z => `<figure>${symbol('adr', z, 42)}<figcaption>${esc(z)}</figcaption></figure>`).join('') +
+      (t.umweltgefaehrdend === 'ja' ? `<figure>${symbol('adr', 'umwelt', 42)}<figcaption>umwelt&shy;gefährdend</figcaption></figure>` : '') : '';
+    const ghs = g.piktogramme.map(c => `<figure title="${esc(ghsText(c))}">${symbol('ghs', c, 46)}<figcaption>${GHS_KURZ[c] || esc(ghsText(c))}</figcaption></figure>`).join('');
+    const tafel = t ? `<div class="ez-tafel">${window.GSZSymbole ? GSZSymbole.warntafel(t.kemler, t.un, { groesse: 104 }) : esc((t.kemler || '') + ' / ' + t.un)}</div>` : '';
+    return unWahlHtml(T, t) + `<div class="ez-oben">${tafel}
+      <div class="kl-klasse">
         ${t ? `<div class="ez-transport"><span class="kl">Klasse ${esc(t.klasse || '–')}</span><span>${esc(t.klassenText || adrText(t.klasse))}</span></div>`
           : '<div class="ez-hinweis">Kein Gefahrgut-Eintrag (UN-Nr.) vorhanden.</div>'}
-        ${t ? gefahrnummerHtml(t.kemler) : ''}
+        ${t ? gefahrnummerHtml(t.kemler).text : ''}
         ${zettel ? `<div class="ez-symbole">${zettel}</div>` : ''}
-      </div></div>
-      ${ghs || g.signalwort ? `<div class="ez-oben" style="margin-top:.7rem;align-items:center"><div class="ez-symbole">${ghs}</div>
+      </div></div>${t ? gefahrnummerHtml(t.kemler).x : ''}
+      ${ghs || g.signalwort ? `<div class="ez-oben kl-ghs"><div class="ez-symbole">${ghs}</div>
         ${g.signalwort ? `<span class="ez-signal ${/achtung/i.test(g.signalwort) ? 'achtung' : ''}">${esc(g.signalwort)}</span>` : ''}</div>`
         : '<div class="ez-klein" style="margin-top:.5rem">Keine GHS-Einstufung angegeben.</div>'}`;
   }
   // Bedeutung der Gefahrnummer (oben auf der Warntafel)
   function gefahrnummerHtml(kemler) {
     const g = window.GSZGefahrgut && kemler ? GSZGefahrgut.gefahrnummer(kemler) : null;
-    if (!g) return '';
+    if (!g) return { text: '', x: '' };
     const text = g.text || g.teile.map(x => x.text + (x.verstaerkt ? ' (verstärkt)' : '')).filter(Boolean).join(', ');
-    return text ? `<div class="ez-gefahrnr"><b>${esc(g.code)}</b> ${esc(text)}${g.x ? `<span class="x">X: ${esc(g.xText)}</span>` : ''}</div>` : '';
+    return { text: text ? `<div class="ez-gefahrnr"><b>${esc(g.code)}</b> ${esc(text)}</div>` : '', x: g.x ? `<div class="ez-gefahrnr"><span class="x">X: ${esc(g.xText)}</span></div>` : '' };
   }
   function transportDetails(stoff) {
     const { t } = transportListe(stoff);
@@ -1440,55 +1481,129 @@
     const z = [t.bezeichnung ? `<div class="ez-hinweis">${esc(t.bezeichnung)}</div>` : '',
       `<div class="ez-klein">${[t.kemlerAlle ? 'Nummer zur Kennzeichnung der Gefahr ' + esc(t.kemlerAlle) : '', t.verpackungsgruppe ? 'Verpackungsgruppe ' + esc(t.verpackungsgruppe) : '',
         t.code ? 'Klassifizierungscode ' + esc(t.code) : ''].filter(Boolean).join(' · ')}</div>`,
+      gefahrnummerHtml(t.kemler).text,
       t.tunnel ? `<div class="ez-klein">Tunnel: ${esc(t.tunnel)}</div>` : ''].join('');
     return `<section class="kachel ez-karte"><h2>Gefahrgut · UN ${esc(t.un)}</h2>${z}</section>`;
   }
-  function loeschHtml(l) {
-    const teile = [];
-    if (l.geeignet.length) teile.push(`<div><h2>Geeignete Löschmittel</h2><ul class="ez-zeilen gut">${l.geeignet.map(x => `<li data-z="✓">${esc(x)}</li>`).join('')}</ul></div>`);
-    if (l.ungeeignet.length) teile.push(`<div><h2>Ungeeignete Löschmittel</h2><ul class="ez-zeilen schlecht">${l.ungeeignet.map(x => `<li data-z="✕">${esc(x)}</li>`).join('')}</ul></div>`);
-    const kopfText = !l.geeignet.length && !l.ungeeignet.length ? (l.hinweise[0] || 'Keine Angaben zu Löschmitteln.') : '';
-    return (kopfText ? `<div class="ez-hinweis" style="font-weight:600">${esc(kopfText)}</div>` : '') +
-      (teile.length ? `<div class="ez-zweispaltig">${teile.join('')}</div>` : '') +
-      (l.brandklasse ? `<div class="ez-klein" style="margin-top:.4rem">Brandklasse ${esc(l.brandklasse)}</div>` : '') +
-      (l.gefahrenBrand.length ? `<div class="ez-hinweis" style="margin-top:.5rem">🔥 ${l.gefahrenBrand.map(esc).join(' ')}</div>` : '') +
-      ((l.hinweise.length > (kopfText ? 1 : 0)) ? `<details style="margin-top:.5rem"><summary class="ez-klein" style="cursor:pointer">Verhaltensmaßregeln (${l.hinweise.length - (kopfText ? 1 : 0)})</summary>
-        <ul class="ez-zeilen" style="margin-top:.4rem">${l.hinweise.slice(kopfText ? 1 : 0).map(x => `<li data-z="•">${esc(x)}</li>`).join('')}</ul></details>` : '');
+  const loeschKopf = l => l.geeignet.length || l.ungeeignet.length ? '' : (l.hinweise[0] || 'Keine Angaben zu Löschmitteln.');
+  function loeschZeilen(l) {
+    const kopfText = loeschKopf(l);
+    return kopfText ? klZeile(I.flamme, esc(kopfText), 'Löschmittel', { klasse: 'lang' })
+      : (l.geeignet.length ? klZeile(I.haken, l.geeignet.map(esc).join(' · '), 'Geeignete Löschmittel', { klasse: 'gut lang' }) : '') +
+        (l.ungeeignet.length ? klZeile(I.verbot, l.ungeeignet.map(esc).join(' · '), 'Ungeeignete Löschmittel', { klasse: 'verbot lang' }) : '');
+  }
+  function loeschMehrHtml(l) {
+    const hinweise = l.hinweise.slice(loeschKopf(l) && l.hinweise.length ? 1 : 0);
+    if (!l.brandklasse && !l.gefahrenBrand.length && !hinweise.length) return '';
+    return '<section class="kachel ez-karte"><h2>Löschen und Brand</h2>' +
+      (l.gefahrenBrand.length ? `<div class="kl-warn">${I.flamme}<span>${l.gefahrenBrand.map(esc).join(' ')}</span></div>` : '') +
+      (l.brandklasse ? `<div class="ez-klein">Brandklasse ${esc(l.brandklasse)}</div>` : '') +
+      (hinweise.length ? aufklappen(`Verhaltensmaßregeln (${hinweise.length})`, liste_(hinweise)) : '') + '</section>';
   }
   function hSaetzeHtml(g) {
     const l = [...g.h, ...g.euh];
     if (!l.length) return '';
     return `<section class="kachel ez-karte"><h2>Gefahrenhinweise (H-Sätze)</h2><ul class="ez-codes ez-hs">${l.map(h => `<li><b>${esc(h.code)}</b><span>${esc(h.text)}</span></li>`).join('')}</ul>
-      ${g.einstufung.length ? `<details style="margin-top:.5rem"><summary class="ez-klein" style="cursor:pointer">Einstufung nach CLP</summary><ul class="ez-zeilen" style="margin-top:.4rem">${g.einstufung.map(x => `<li data-z="•">${esc(x)}</li>`).join('')}</ul></details>` : ''}</section>`;
+      ${g.einstufung.length ? `<details style="margin-top:.5rem"><summary class="ez-klein">Einstufung nach CLP</summary><ul class="ez-zeilen" style="margin-top:.4rem">${g.einstufung.map(x => `<li data-z="•">${esc(x)}</li>`).join('')}</ul></details>` : ''}</section>`;
   }
   // Der eigentliche Einsatzbildschirm
-  // Gruppen für das Laptop-Layout (app/breit.js, drei Spalten ab 1320 px; 1100–1319 px zweispaltig wie auf dem Tablet): Hinweise oben, Kennzeichnung und Kennwerte in der ersten Spalte,
-  // Absperren · Wind (#lg-karte) in der zweiten, alles Weitere in der dritten – auf sehr breiten Bildschirmen geteilt in
-  // .ez-ue-a (AEGL, Löschmittel) in der dritten und .ez-ue-b (H-Sätze, Gefahrgut, Bestandteile, Quelle) in der vierten.
-  // Unter 1100 px sind alle Hüllen ohne eigene Box (display: contents) – Reihenfolge und Aussehen wie bisher.
+  // Kurzlage zuerst (links Gefahr: Kennzeichnung und Abstand, rechts Schutz: Ausbreitung, PSA, Löschmittel), dann Kennwerte; alles Weitere
+  // in .ez-ue-a (Löschen, AEGL) und .ez-ue-b (H-Sätze, Gefahrgut, Bestandteile, Quelle) – Spalten daraus machen einsatz.js und breit.js.
   function uebersichtHtml(stoff, basis) {
     const kurz = [stoff.cas.length ? 'CAS ' + stoff.cas.slice(0, 3).join(', ') : '', stoff.transport.un ? 'UN ' + stoff.transport.un : '', stoff.eg ? 'EG ' + stoff.eg : ''].filter(Boolean).join(' · ');
     const hinweise = (stoff.offline ? `<div class="ez-warn">Offline – gespeicherter Stand vom ${esc(datumZeit(stoff.abgerufen))}.</div>` : '') +
       (stoff.anmerkung ? `<div class="ez-warn blau">${esc(stoff.anmerkung)}</div>` : '');
+    const lage = document.createElement('template');
+    lage.innerHTML = window.GSZLage && GSZLage.kurzHtml ? GSZLage.kurzHtml(stoff, basis) : '';
+    const [abstand = '', ...weitere] = [...lage.content.children].map(x => x.outerHTML);
     return `
       ${hinweise ? `<div class="ez-ue-hinweise">${hinweise}</div>` : ''}
-      <section class="kachel ez-karte ez-kennz-karte"><div class="ez-klein" style="margin-bottom:.45rem">${esc(kurz)}${stoff.synonyme.length ? ' · auch: ' + esc(stoff.synonyme.slice(0, 4).join(', ')) : ''}</div>
-        <h2>Kennzeichnung · Gefahrenklasse · GHS</h2>${kennzeichnungHtml(stoff)}</section>
-      ${window.GSZLage ? GSZLage.stoffKarteHtml(stoff, basis) : ''}
+      <section class="kachel ez-karte kl" aria-label="Kurzlage"><div><div class="kl-kennz">${kennzeichnungHtml(stoff)}</div>${abstand}</div>
+        <div>${weitere.join('')}${schutzZeile(stoff, basis)}${loeschZeilen(stoff.loeschmittel)}</div></section>
       <section class="kachel ez-karte ez-kw-karte"><h2>Kennwerte</h2>${kennwerteHtml(stoff)}</section>
       <div class="ez-ue-weitere"><div class="ez-ue-a">
-      ${aeglKarteHtml(stoff)}
-      <section class="kachel ez-karte"><h2>Löschmittel</h2>${loeschHtml(stoff.loeschmittel)}</section></div><div class="ez-ue-b">
+      ${loeschMehrHtml(stoff.loeschmittel)}
+      ${aeglKarteHtml(stoff)}</div><div class="ez-ue-b">
       ${hSaetzeHtml(stoff.ghs)}
       ${transportDetails(stoff)}
       ${stoff.bestandteile.length ? `<section class="kachel ez-karte"><h2>Gefährliche Bestandteile</h2><ul class="ez-codes">${stoff.bestandteile.map(b =>
         `<li><b>${esc(b.anteil || '')}</b> ${esc(b.name)}${b.cas ? ` · CAS <a href="#" data-cas="${esc(b.cas)}">${esc(b.cas)}</a>` : ''}${b.einstufung ? `<br><span class="ez-klein">${esc(b.einstufung)}</span>` : ''}</li>`).join('')}</ul></section>` : ''}
-      <div class="ez-quelle">${quelleHtml(stoff)}</div></div></div>`;
+      <div class="ez-quelle">${esc(kurz)}${stoff.synonyme.length ? ' · auch: ' + esc(stoff.synonyme.slice(0, 4).join(', ')) : ''}<br>${quelleHtml(stoff)}</div></div></div>`;
+  }
+  // ---------------------------------------------------------------- Messen: Messwert auf der Skala der Schwellen dieses Stoffs
+  const ppmZahl = x => Number(String(x).replace(/[\s*]/g, '').replace(/^([1-9]\d{0,2})\.(\d{3})$/, '$1$2').replace(',', '.'));   // „1 100“, „1.100“ → 1100
+  const ppmText = x => x.toLocaleString('de-DE', { maximumFractionDigits: 4 });
+  function schwellen(stoff) {
+    const l = [], dazu = (name, ppm) => { if (ppm > 0) l.push({ name, ppm }); };
+    const agw = S.leerWert(stoff.kennwerte.agw) ? null : /(\d[\d ]*(?:[.,]\d+)?)\s*(?:ml\/m³|ppm)/i.exec(S.wertSchoen(stoff.kennwerte.agw));
+    if (agw) dazu('AGW', ppmZahl(agw[1]));
+    const etw = window.GSZMessenUI && stoff.cas.map(c => GSZMessenUI.stoffVon(c)).find(Boolean);
+    if (etw && etw.einheit === 'ppm') { dazu('ETW-4', etw.etw4); dazu('ETW-1', etw.etw1); }
+    const a = window.GSZAegl && GSZAegl.fuer(stoff.cas);
+    if (a && a.einheit === 'ppm') a.werte.forEach((r, i) => dazu('AEGL-' + (i + 1), ppmZahl(r[GSZAegl.ZEITEN.indexOf('1 h')])));
+    l.sort((x, y) => x.ppm - y.ppm);
+    return l.reduce((r, s) => { const g = r.find(x => x.ppm === s.ppm); if (g) g.name += ', ' + s.name; else r.push(s); return r; }, []);   // gleiche Werte teilen sich einen Strich
+  }
+  function skala(l) {
+    const u = Math.log(l[0].ppm / 3), o = Math.log(l[l.length - 1].ppm * 3);
+    return ppm => Math.min(100, Math.max(0, (Math.log(ppm) - u) / (o - u) * 100));
+  }
+  function messenTeilHtml(stoff) {
+    const l = schwellen(stoff), k = stoff.kennwerte, name = n => l.some(s => s.name.includes(n));
+    let karte = '<section class="kachel ez-karte ez-skala-karte"><h2>Messwert einordnen</h2><div class="ez-leer">Für diesen Stoff ist keine Schwelle in ppm hinterlegt. <a href="#messen">Messen öffnen</a> und mit Prüfröhrchen oder Messgerät einordnen.</div></section>';
+    if (l.length) {
+      const stelle = skala(l), ende = [];
+      const striche = l.map(s => {
+        const x = stelle(s.ppm), links = Math.min(76, Math.max(0, x - 12));
+        let z = ende.findIndex(e => e <= links); if (z < 0) z = ende.length;
+        ende[z] = links + 24;
+        return { x, links, z, s };
+      });
+      karte = `<section class="kachel ez-karte ez-skala-karte"><h2>Messwert einordnen</h2>
+        <div class="ez-skala-feld"><label for="ez-messwert">Messwert in ppm</label><input id="ez-messwert" inputmode="decimal" autocomplete="off" enterkeyhint="done"><output for="ez-messwert" aria-live="polite"></output></div>
+        <div class="ez-skala" style="--zeilen:${ende.length}"><div class="balken"></div>${striche.map(t => `<span class="strich" style="left:${t.x.toFixed(1)}%;--z:${t.z}"></span>`).join('')}${striche.map(t =>
+          `<span class="wort" style="left:${t.links.toFixed(1)}%;--z:${t.z}"><b>${esc(t.s.name)}</b>${ppmText(t.s.ppm)} ppm</span>`).join('')}<i class="ez-messmarke" hidden></i></div>
+        <div class="ez-klein">Skala logarithmisch.${name('AEGL') ? ' AEGL für 1 h.' : ''}${name('ETW') ? ' ETW-1 und ETW-4: Einsatztoleranzwert für 1 h und 4 h.' : ''}</div></section>`;
+    }
+    const zeilen = [['AGW', S.leerWert(k.agw) ? '' : S.wertSchoen(k.agw)], ...l.flatMap(s => s.name.split(', ').filter(n => /^ETW/.test(n)).map(n => [n, ppmText(s.ppm) + ' ppm']))].filter(z => z[1]);
+    const tabelle = (zeilen.length ? `<ul class="ez-codes">${zeilen.map(z => `<li><b>${z[0]}</b> ${esc(z[1])}</li>`).join('')}</ul>` : '') + aeglHtml(stoff);
+    return (window.GSZLage && GSZLage.messenHtml ? GSZLage.messenHtml(stoff) : '') + karte +
+      (tabelle ? `<section class="kachel ez-karte ez-grenzwerte"><details><summary><h2>Grenzwerte als Tabelle</h2></summary>${tabelle}</details></section>` : '');
+  }
+  function skalaBeleben(el, stoff) {
+    const feld = el.querySelector('#ez-messwert');
+    if (!feld) return;
+    const l = schwellen(stoff), stelle = skala(l), marke = el.querySelector('.ez-messmarke'), aus = el.querySelector('.ez-skala-feld output');
+    const gemessen = window.GSZMessenUI && stoff.cas.map(c => GSZMessenUI.letzterWert(c)).find(Boolean);
+    if (gemessen) { feld.value = ppmText(gemessen.ppm); feld.closest('.ez-skala-karte').querySelector('.ez-klein').insertAdjacentText('afterbegin', `Letzter Messwert von ${new Date(gemessen.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. `); }
+    feld.addEventListener('input', () => {
+      const v = ppmZahl(feld.value), ok = v > 0 && isFinite(v);
+      marke.hidden = !ok;
+      if (ok) marke.style.left = stelle(v) + '%';
+      const s = l.filter(x => x.ppm <= v).pop();
+      aus.textContent = !ok ? (feld.value.trim() ? 'Zahl über 0 eingeben' : '') : `${ppmText(v)} ppm – ${!s ? 'unter ' + l[0].name : (s.ppm === v ? 'genau ' : 'über ') + s.name}`;
+    });
+    if (gemessen) feld.dispatchEvent(new Event('input'));
   }
   function quelleHtml(stoff) {
     if (stoff.quelle === 'gestis') return `Quelle: GESTIS-Stoffdatenbank des IFA (DGUV)${stoff.abgerufen ? ', abgerufen ' + esc(datumZeit(stoff.abgerufen)) : ''} · ` +
       `<a href="${esc(G.SEITE(stoff.zvg))}" target="_blank" rel="noopener">in GESTIS öffnen</a> · Angaben ohne Gewähr – Lage vor Ort und Herstellerangaben beachten.`;
     return `Quelle: ${esc(stoff.quelleText || 'eigenes Sicherheitsdatenblatt')}${stoff.hersteller ? ' · ' + esc(stoff.hersteller) : ''}${stoff.stand ? ' · Stand ' + esc(stoff.stand) : ''} · Angaben ohne Gewähr – maßgeblich ist das Datenblatt selbst.`;
+  }
+  // ERI-Cards (Cefic): ganze Karte im Wortlaut, Zusätze der App stehen außerhalb; passende Karte offen, weitere zum Aufklappen
+  function eriHtml(un, kemler, offen = true) {
+    const l = window.GSZGefahrgut ? GSZGefahrgut.eriCards(un, kemler) : [];
+    if (!l.length) return '';
+    const passt = l.some(k => k.passt);
+    return '<div class="ez-eri-alle">' + (passt ? (l.length > 1 && !kemler ? `<div class="ez-warn">Zu UN ${esc(un)} gibt es ${l.length} ERI-Cards. Ohne bekannte Gefahrnummer gilt die erste – Warntafel prüfen.</div>` : '') : `<div class="ez-warn">Zu UN ${esc(un)} gibt es ${l.length} ERI-Cards, keine ist ${kemler ? `der Gefahrnummer ${esc(kemler)} ` : ''}eindeutig zugeordnet. Nach Warntafel und Stoff auswählen.</div>`) +
+      [...l].sort((a, b) => b.passt - a.passt).map(k => `<section class="kachel ez-karte ez-eri"><details${offen && k.passt ? ' open' : ''}><summary><h2>ERI-Card ${esc(k.nr)} · UN ${esc(un)}${k.hin ? ` · Gefahrnr. ${esc(k.hin)}` : ''}</h2></summary>${k.teile.some(t => /^3\./.test(t.kopf) && !t.punkte.length) ? '<div class="ez-warn">Abschnitt 3 (Schutz) ist auf dieser Karte leer – Schutz aus dem Datenblatt bestimmen.</div>' : ''}
+        <p class="titel">${esc(k.titel)}</p><div class="text"><div>${k.teile.map((t, i, l) => `${i && (t.ebene === 1 || l[i - 1].punkte.length) ? '</div><div>' : ''}<h${t.ebene + 2}>${esc(t.kopf)}</h${t.ebene + 2}>${t.punkte.length ? liste_(t.punkte) : ''}`).join('')}</div></div></details></section>`).join('') +
+      `<div class="ez-quelle">Quelle: ERICards, © Cefic, Stand ADR 2021 (Mai 2022), Wortlaut unverändert. Für ausgebildete Feuerwehren bei Unfällen im Landverkehr, je Stoffgruppe – Lage vor Ort, Datenblatt und Führung gehen vor. <a href="https://www.ericards.net/psp/ericards.psp_guidance?p_lang=3" target="_blank" rel="noopener">Gebrauchsanweisung</a> · <a href="https://www.ericards.net/psp/ericards.psp_disclaimer?p_lang=3" target="_blank" rel="noopener">Haftungsausschluss</a></div></div>`;
+  }
+  function eriTeilHtml(stoff) {
+    const { T, t } = transportListe(stoff);
+    return unWahlHtml(T, t) + (t && t.un ? eriHtml(t.un, t.kemler) || `<div class="ez-leer">Zu UN ${esc(t.un)} gibt es keine ERI-Card (Stand ADR 2021).</div>`
+      : '<div class="ez-leer">Keine UN-Nummer vorhanden – ERI-Cards gibt es nur für Gefahrgut nach ADR.</div>');
   }
   function datenblattHtml(stoff) {
     if (!stoff.kapitel.length) return '<div class="ez-leer">Kein Volltext vorhanden.</div>';
@@ -1520,26 +1635,39 @@
   const PSA_WORT = /schutz|atem|anzug|handschuh|brille|isolierger|umgebungsluft|vollmaske|filter|stiefel|kleidung/i;
   function psaKurz(stoff) {
     const alle = [...stoff.loeschmittel.psaBrand, ...stoff.freisetzung, ...stoff.psa.atem, ...stoff.psa.koerper].join(' ');
-    const chips = [];
-    if (/umgebungsluftunabhängig|Isoliergerät|Pressluftatmer|umluftunabhängig/i.test(alle)) chips.push(['Umluftunabhängiger Atemschutz', 'var(--crit)']);
     const f = /((?:Gas|Partikel|Kombinations)filter[^.,;]*?(?:[A-Z][A-Z0-9-]*(?:\s*[-\/]\s*[A-Z0-9-]+)*)?)(?:,?\s*Kennfarbe\s+([a-zäöü\/\- ]+))?/i.exec(stoff.psa.atem.join(' '));
-    if (f) chips.push([f[1].trim() + (f[2] ? ` (${f[2].trim()})` : ''), 'var(--akzent)']);
-    if (/Chemi(e|kalien)schutzanzug|CSA|Vollschutz/i.test(alle)) chips.push(['Chemikalienschutzanzug', 'var(--ser)']);
-    return chips;
+    return { umluft: /umgebungsluftunabhängig|Isoliergerät|Pressluftatmer|umluftunabhängig/i.test(alle), filter: f ? f[1].trim() + (f[2] ? ` (${f[2].trim()})` : '') : '',
+      csa: /Chemi(e|kalien)schutzanzug|CSA|Vollschutz/i.test(alle) };
   }
+  function schutzZeile(stoff, basis) {
+    const p = psaKurz(stoff);
+    const haupt = [p.csa ? 'Chemikalienschutzanzug' : '', p.umluft ? 'umluftunabhängiger Atemschutz' : p.filter].filter(Boolean).join(' + ');
+    return klZeile(I.anzug, esc(haupt ? haupt[0].toUpperCase() + haupt.slice(1) : 'Schutz: im Datenblatt nachsehen'),
+      esc(haupt ? [p.umluft ? p.filter : '', 'aus dem Datenblatt abgeleitet'].filter(Boolean).join(' · ') : 'Anzug und Atemschutz nicht eindeutig genannt'), { href: basis + '/psa', klasse: 'lang' });
+  }
+  const FIGUR = '<svg viewBox="0 0 80 190" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 34V20a16 16 0 0 1 32 0v14"/><rect x="29" y="14" width="22" height="13" rx="5"/><circle cx="40" cy="31" r="3.5"/>' +
+    '<path d="M24 34c-9 3-13 8-14.5 17L5 96l10 2 6-34v64l3 44h13l3-44 3 44h13l3-44V64l6 34 10-2-4.5-45C69 42 65 37 56 34c-9 6-23 6-32 0z"/><path d="M5 96l-1 10c0 5 8 6 9 1l2-9M75 96l1 10c0 5-8 6-9 1l-2-9M22 172v9H12c-3 0-3 6 0 6h25v-15M43 172v15h25c3 0 3-6 0-6H58v-9M21 128h16M43 128h16"/></svg>';
   function psaHtml(stoff) {
-    const p = stoff.psa;
-    const liste = (titel, l, zeichen = '•') => l.length ? `<section class="kachel ez-karte"><h2>${esc(titel)}</h2><ul class="ez-zeilen">${l.map(x => `<li data-z="${zeichen}">${esc(x)}</li>`).join('')}</ul></section>` : '';
+    const p = stoff.psa, k = psaKurz(stoff);
+    const karte = (titel, inhalt) => inhalt ? `<section class="kachel ez-karte"><details><summary><h2>${esc(titel)}</h2></summary>${inhalt}</details></section>` : '';
+    const liste = (titel, l) => karte(titel, l.length ? liste_(l) : '');
     const freis = stoff.freisetzung.filter(x => PSA_WORT.test(x));
-    const chips = psaKurz(stoff);
-    const hand = p.handMaterialien.length ? `<section class="kachel ez-karte"><h2>Handschutz – Materialien</h2><ul class="ez-hand">
-      ${p.handMaterialien.map(h => `<li style="--c:${STUFE_FARBE[h.stufe] || 'var(--rand)'}"><b>${esc(h.material)}</b>${stufeBadge(h.stufe)}
+    const satz = (l, re = /./) => saetzeVon(l).find(x => re.test(x)) || '';
+    const handschuhe = stufe => p.handMaterialien.filter(h => h.stufe === stufe).map(h => h.material).filter((x, i, l) => l.indexOf(x) === i).join(' · ');
+    const zeile = (ic, haupt, zusatz, klasse = 'lang') => haupt ? klZeile(ic, esc(haupt), esc(zusatz), { klasse }) : '';
+    const teile = zeile(I.anzug, k.csa ? 'Chemikalienschutzanzug' : satz(p.koerper), 'Anzug') +
+      zeile(I.lunge, k.umluft ? 'Umluftunabhängiger Atemschutz' : k.filter || satz(p.atem), ['Atemschutz', k.umluft ? k.filter : ''].filter(Boolean).join(' · ')) +
+      zeile(I.haut, handschuhe('gut'), 'Handschuh – geeignet') + zeile(I.haut, handschuhe('bedingt'), 'Handschuh – bedingt geeignet') +
+      (p.handMaterialien.length ? '' : zeile(I.haut, satz(p.hand), 'Handschuh')) +
+      zeile(I.stiefel, satz([...p.koerper, ...stoff.loeschmittel.psaBrand, ...freis], /stiefel/i), 'Stiefel') + zeile(I.auge, satz(p.augen), 'Auge und Gesicht') +
+      zeile(I.verbot, handschuhe('nicht'), 'Handschuh – ungeeignet', 'verbot lang');
+    const hand = p.handMaterialien.length ? karte('Handschutz – Materialien', `<ul class="ez-hand">
+      ${p.handMaterialien.map(h => `<li><b>${esc(h.material)}</b>${stufeBadge(h.stufe)}
         <small>${[h.dicke && 'Dicke ' + h.dicke, h.zeit && 'Durchbruchzeit ' + h.zeit, h.fuer && 'gilt für ' + h.fuer].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('')}</ul>
-      ${p.hand.length ? `<details style="margin-top:.5rem"><summary class="ez-klein" style="cursor:pointer">Hinweise zum Handschutz</summary><ul class="ez-zeilen" style="margin-top:.4rem">${p.hand.map(x => `<li data-z="•">${esc(x)}</li>`).join('')}</ul></details>` : ''}</section>`
-      : liste('Handschutz', p.hand);
-    return (chips.length ? `<section class="kachel ez-karte"><h2>Auf einen Blick</h2><div class="ez-chips" style="margin:0">${chips.map(([t, c]) =>
-        `<span class="ez-stufe" style="--c:${c}">${esc(t)}</span>`).join('')}</div><div class="ez-klein" style="margin-top:.45rem">Abgeleitet aus den Texten unten – maßgeblich sind die Texte und die Lage.</div></section>` : '') +
-      // Hülle ohne eigene Box (display: contents); ab 1100 px der Spaltenfluss unter „Auf einen Blick“ (breit.js)
+      ${p.hand.length ? aufklappen('Hinweise zum Handschutz', liste_(p.hand)) : ''}`) : liste('Handschutz', p.hand);
+    return (teile ? `<section class="kachel ez-karte"><h2>Ausrüstung</h2><div class="ez-ausruestung">${FIGUR}<div>${teile}</div></div><div class="ez-klein" style="margin-top:.45rem">Abgeleitet aus den Texten unten – maßgeblich sind die Texte und die Lage.</div></section>`
+        : '<section class="kachel ez-karte"><h2>Ausrüstung</h2><div class="ez-leer">Keine Angaben zur Schutzausrüstung. Im Reiter „Datenblatt“ nachsehen.</div></section>') +
+      // Hülle ohne eigene Box (display: contents); ab 1100 px der Spaltenfluss unter „Ausrüstung“ (breit.js)
       '<div class="ez-psa-fluss">' + liste('Bei der Brandbekämpfung', stoff.loeschmittel.psaBrand) +
       liste('Bei Freisetzung', freis) +
       liste('Atemschutz', p.atem) + liste('Körperschutz', p.koerper) + liste('Augenschutz', p.augen) + hand +
@@ -1550,21 +1678,24 @@
   // ---------------------------------------------------------------- Erste Hilfe und Dekontamination (Reiter „EH/Dekon“)
   // Nur Angaben aus GESTIS bzw. dem Datenblatt: Erste-Hilfe-Abschnitt, P-Sätze der Kennzeichnung, Freisetzung (Reinigung,
   // Aufnehmen, Neutralisieren), Hygiene/Handschutz, Reaktionen mit Wasser, Löslichkeit, Gewässergefährdung, Entsorgung.
-  const EH_TEILE = [['allgemein', 'Allgemein · Selbstschutz', 'person', 'var(--ink2)'], ['augen', 'Augen', 'auge', 'var(--akzent)'],
-    ['haut', 'Haut', 'haut', 'var(--ser)'], ['einatmen', 'Einatmen', 'lunge', '#2bb3c0'], ['verschlucken', 'Verschlucken', 'mund', '#c25bd6']];
+  const EH_TEILE = [['allgemein', 'Allgemein · Selbstschutz', 'person'], ['augen', 'Augen', 'auge'], ['haut', 'Haut', 'haut'], ['einatmen', 'Einatmen', 'lunge'], ['verschlucken', 'Verschlucken', 'mund']];
   const WASSER_GEFAHR = /reagiert[^.;]{0,40}mit wasser|mit wasser[^.;]{0,50}(?:reagiert|heftig|gefährlich|entsteh|entwickel|bildet|zersetz)|nicht mit wasser|kein(?:en)? (?:kontakt mit )?wasser|wasser(?:zutritt)? (?:vermeiden|fernhalten)|vor (?:wasser|feuchtigkeit) schützen|starke[rn]? wärmeentwicklung/i;
   const DEKON_PERSON = /spül|abwasch|waschen|dusche|kleidung|ausziehen|entfernen|aufnehmen|abtupf|abreib|seife|polyethylenglykol|\bpeg\b|festgefroren/i;
   const DEKON_TUN = /reinig|dekontamin|abspül|abwasch|waschen|spülen|neutralis|aufnehm|aufsaug|bindemittel|universalbinder|vorreinig|abwisch|kleidung[^.]{0,40}(?:wechseln|ausziehen|lüften|entfernen)|(?:wechseln|ausziehen|lüften|entfernen)[^.]{0,40}kleidung/i;
   const ARBEITSPLATZ = /pausen|arbeitsende|nahrungs|genussmittel|straßen- und arbeitskleidung|aufbewahrungsmöglichkeit|hautpflege|hautschutzplan|arbeitsplatz/i;
   const betrifftPerson = /\bhaut\b|hautreinigung|augen|körper|person|betroffene|verletzte/i;
-  const saetzeVon = l => l.flatMap(x => String(x).replace(/([.!?])\s+(?=[A-ZÄÖÜ])/g, '$1\u0001').split('\u0001')).map(x => x.trim()).filter(Boolean);
+  // Abkürzungen („z. B. Seife“) beenden keinen Satz
+  const saetzeVon = l => l.flatMap(x => String(x).replace(/(\S*[.!?])\s+(?=[A-ZÄÖÜ])/g, (m, w) => /^\(?(?:[a-zäöü]|ca|bzw|ggf|evtl|mind|max|inkl|Nr)\.$/i.test(w) ? m : w + '\u0001').split('\u0001')).map(x => x.trim()).filter(Boolean);
   const UMWELT = /kanalisation|gewässer|abwasser|erdreich|löschwasser|grundwasser|in die umwelt/i;
   const liste_ = (l, z = '•') => `<ul class="ez-zeilen">${l.map(x => `<li data-z="${z}">${esc(x)}</li>`).join('')}</ul>`;
   function pSaetze(stoff, re) { return (stoff.ghs.p || []).filter(p => re.test(p.code)).map(p => ({ code: p.code, text: p.text })); }
   function ehHtml(stoff) {
     const e = { allgemein: [], einatmen: [], haut: [], augen: [], verschlucken: [], arzt: [], ...(stoff.ersteHilfe || {}) };
-    const bloecke = EH_TEILE.filter(([k]) => (e[k] || []).length)
-      .map(([k, titel, ic, farbe]) => `<div class="ez-eh" style="--c:${farbe}"><h3>${I[ic]}${esc(titel)}</h3>${liste_(e[k])}</div>`);
+    const block = (titel, ic, l) => {
+      const s = saetzeVon(l);
+      return `<div class="ez-eh"><h3>${I[ic]}${esc(titel)}</h3>${liste_(s.slice(0, 3))}${s.length > 3 ? aufklappen('Vollständiger Text', liste_(l)) : ''}</div>`;
+    };
+    const bloecke = EH_TEILE.filter(([k]) => (e[k] || []).length).map(([k, titel, ic]) => block(titel, ic, e[k]));
     const p = pSaetze(stoff, /^P3[0-6]\d/);                          // Erste Hilfe laut Kennzeichnung (P301 … P364)
     const pHtml = p.length ? `<ul class="ez-zeilen ez-p">${p.map(x => `<li data-z="•"><b>${esc(x.code)}</b>${esc(x.text)}</li>`).join('')}</ul>` : '';
     const quelle = stoff.quelle === 'gestis' ? 'GESTIS' : 'dem Datenblatt';
@@ -1596,9 +1727,9 @@
       ...neu((stoff.freisetzung || []).filter(x => UMWELT.test(x) && !/:$/.test(x.trim()))),
     ].filter(Boolean);
     const entsorgung = (stoff.entsorgung || []).filter(x => !(/abfallschlüssel/i.test(x) && x.length > 160));
-    const block = (titel, ic, farbe, l) => l.length ? `<div class="ez-eh" style="--c:${farbe}"><h3>${I[ic]}${esc(titel)}</h3>${liste_(l)}</div>` : '';
-    const inhalt = [block('Personen (Haut, Kleidung)', 'person', 'var(--akzent)', personen), block('Schutzkleidung, Geräte, Flächen', 'dusche', '#2bb3c0', sachen),
-      block('Wasser und Umwelt', 'welle', 'var(--good)', umwelt)].filter(Boolean);
+    const block = (titel, ic, l) => l.length ? `<div class="ez-eh"><h3>${I[ic]}${esc(titel)}</h3>${liste_(l)}</div>` : '';
+    const inhalt = [block('Personen (Haut, Kleidung)', 'person', personen), block('Schutzkleidung, Geräte, Flächen', 'dusche', sachen),
+      block('Wasser und Umwelt', 'welle', umwelt)].filter(Boolean);
     return `<section class="kachel ez-karte" id="ez-dekon"><h2>Dekontamination</h2>
       ${wasser.length ? `<div class="ez-warn rot" style="margin-bottom:.8rem"><b>Achtung – Wasser:</b> Der Stoff reagiert mit Wasser bzw. Feuchtigkeit. Vor einer Dekon mit Wasser beachten:${liste_(wasser, '!')}</div>` : ''}
       ${inhalt.length ? inhalt.join('') : '<div class="ez-leer">Keine Angaben zur Reinigung im Datenblatt.</div>'}
@@ -1722,14 +1853,14 @@
       const zusatz = [t.eintrag.konz, t.eintrag.temp].filter(Boolean).map(x => S.wertSchoen(x)).filter(x => !name.includes(x.replace(/\s+/g, ''))).join(' · ');
       const fns = zeilenFussnoten(L, t.eintrag, ids);
       return `<div class="eintrag"><span class="kopf">${e.treffer.length > 1 ? stufeBadge(t.stufe) : '<span>Liste:</span>'}<span>„${esc(stoffText(t.eintrag.stoff))}“${zusatz ? ' ' + esc(zusatz) : ''}` +
-        `${t.art === 'aehnlich' ? ' <i>(ähnlicher Name – prüfen)</i>' : ''}${t.widerspruch ? ' <i class="ez-wid-text">⚠ widerspricht einer anderen Zeile</i>' : ''}${t.verweis ? ' <i class="ez-wid-text">⚠ Verweiszeile mit eigenen Werten – Original prüfen</i>' : ''}</span></span>${werte ? `<i>${werte}</i>` : ''}` +
+        `${t.art === 'aehnlich' ? ' <i>(ähnlicher Name – prüfen)</i>' : ''}${t.widerspruch ? ' <i class="ez-wid-text">${I.warn} widerspricht einer anderen Zeile</i>' : ''}${t.verweis ? ' <i class="ez-wid-text">${I.warn} Verweiszeile mit eigenen Werten – Original prüfen</i>' : ''}</span></span>${werte ? `<i>${werte}</i>` : ''}` +
         `${fns.length ? `<i class="ez-fn">${fnTextHtml(fns, ids.length > 1)}</i>` : ''}${t.eintrag.hinweis ? `<i>${esc(t.eintrag.hinweis)}</i>` : ''}</div>`;
     }).join('');
     const rest = e.treffer.length > 6 ? `<div class="eintrag"><i>… und ${e.treffer.length - 6} weitere Zeilen</i></div>` : '';
     return `<li${tiefe ? ` class="ez-kind" style="--tiefe:${tiefe}"` : ''}><a href="#geraet/${kodiere(g.ordner)}${kontext ? '/' + kodiere(kontext) : ''}" style="--c:${STUFE_FARBE[e.stufe] || 'var(--rand)'}"><div class="ez-zeile-inhalt">
       ${g.foto ? `<span class="ez-bild ez-bildmini${bildFuellen(bildVon(g))}" style="${bildStil(bildVon(g), false)}"><img data-foto="${esc(g.foto)}" alt=""></span>` : '<span class="ez-bild">kein Bild</span>'}
       <b>${esc(titel)}</b>
-      <div class="zeile">${stufeBadge(e.stufe)}${e.nurAehnlich ? '<span class="ez-ungeprueft">nur ähnlicher Name</span>' : ''}${e.widerspruch ? '<span class="ez-wid-badge" title="Der Stoff steht mehrfach mit unterschiedlicher Bewertung in der Liste – im Original nachsehen; bis dahin gilt die ungünstigere Angabe">⚠ widersprüchlich</span>' : ''}${pruefBadge(g)}</div>
+      <div class="zeile">${stufeBadge(e.stufe)}${e.nurAehnlich ? '<span class="ez-ungeprueft">nur ähnlicher Name</span>' : ''}${e.widerspruch ? '<span class="ez-wid-badge" title="Der Stoff steht mehrfach mit unterschiedlicher Bewertung in der Liste – im Original nachsehen; bis dahin gilt die ungünstigere Angabe">${I.warn} widersprüchlich</span>' : ''}${pruefBadge(g)}</div>
       ${eintraege}${rest}</div>${bandHtml(e)}</a></li>`;
   }
 
@@ -1739,52 +1870,61 @@
     sEl.innerHTML = '';
     sEl.classList.add('mit-leiste');
     const unter = teil ? TEILE[teil] : [stoff.formel, stoff.aggregatzustand].filter(Boolean).join(' · ');
-    sEl.appendChild(kopf({ titel: nameSchoen(stoff.name) || 'Unbekannter Stoff', unter: esc(unter), eltern: teil ? basis.slice(1) : eltern }));
-    const inhaltEl = document.createElement('div');
-    inhaltEl.className = 'ez-stoff-inhalt' + (teil ? '' : ' uebersicht');      // Übersicht: auf Tablet und Computer zweispaltig
-    inhaltEl.style.cssText = 'display:flex;flex-direction:column;gap:.8rem';
-    if (extra) inhaltEl.insertAdjacentHTML('beforeend', extra);
-    if (!teil) inhaltEl.insertAdjacentHTML('beforeend', uebersichtHtml(stoff, basis));
-    else if (teil === 'datenblatt') { inhaltEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte">${datenblattHtml(stoff)}</section><div class="ez-quelle">${quelleHtml(stoff)}</div>`); }
-    else if (teil === 'psa') inhaltEl.insertAdjacentHTML('beforeend', psaHtml(stoff));
-    else if (teil === 'eh') inhaltEl.insertAdjacentHTML('beforeend', ehHtml(stoff) + dekonHtml(stoff) + `<div class="ez-quelle">${quelleHtml(stoff)}</div>`);
-    else if (teil === 'lage') inhaltEl.insertAdjacentHTML('beforeend', window.GSZLage ? GSZLage.stoffTeilHtml(stoff) : '<div class="ez-leer">Nicht verfügbar.</div>');
-    else if (teil === 'bestaendigkeit') inhaltEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Unsere Ausrüstung · ${esc(stoff.name)}</h2><div id="ez-best">
-      <div class="ez-leer">wird geladen …</div></div></section>`);
-    sEl.appendChild(inhaltEl);
+    const kopfEl = sEl.appendChild(kopf({ titel: nameSchoen(stoff.name) || 'Unbekannter Stoff', unter: esc(unter), eltern: teil ? basis.slice(1) : eltern }));
     const leiste = document.createElement('nav');
     leiste.className = 'ez-leiste';
     leiste.setAttribute('aria-label', 'Stoff');
-    leiste.innerHTML = [['datenblatt', 'Daten&shy;blatt', REITER.datenblatt], ['bestaendigkeit', 'Bestän&shy;dig&shy;keit', REITER.bestaendigkeit], ['psa', 'PSA', REITER.psa],
-      ['eh', 'EH/<wbr>Dekon', REITER.eh], ...(window.GSZLage ? [['lage', 'Ab&shy;sperren', REITER.lage]] : [])]
-      .map(([t, n, ic]) => `<a href="${teil === t ? basis : basis + '/' + t}" class="${teil === t ? 'an' : ''}" title="${esc(TEILE[t] || '')}" aria-label="${esc(TEILE[t] || '')}"${teil ? ' data-ersetzen="1"' : ''}>${ic}<span aria-hidden="true">${n}</span></a>`).join('');
+    leiste.innerHTML = [['', 'Übersicht'], ...(window.GSZLage ? [['lage', 'Absperren']] : []), ['eri', 'ERI-Card'], ['psa', 'PSA'], ['messen', 'Messen'], ['bestaendigkeit', 'Beständigkeit'], ['eh', 'EH/Dekon'], ['datenblatt', 'Datenblatt']]
+      .map(([t, n]) => `<a href="${t ? basis + '/' + t : basis}"${teil === t ? ' class="an" aria-current="page"' : ''}${teil ? ' data-ersetzen="1"' : ''}><span>${n}</span></a>`).join('');
     sEl.appendChild(leiste);
-    leisteBeobachten(sEl, leiste);
+    kopfBeobachten(kopfEl);
+    const an = leiste.querySelector('.an');
+    if (an) leiste.scrollLeft = an.offsetLeft - (leiste.clientWidth - an.offsetWidth) / 2;
+    if (basis.startsWith('#stoff/')) wechselZeigen(leiste, stoff, teil);
+    const inhaltEl = document.createElement('div');
+    inhaltEl.className = 'ez-stoff-inhalt' + (teil ? '' : ' uebersicht');      // Übersicht: auf Tablet und Computer zweispaltig
+    inhaltEl.style.cssText = 'display:flex;flex-direction:column;gap:.8rem';
+    if (extra && teil) inhaltEl.insertAdjacentHTML('beforeend', extra);
+    if (!teil) inhaltEl.insertAdjacentHTML('beforeend', uebersichtHtml(stoff, basis) + extra);
+    else if (teil === 'datenblatt') { inhaltEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte">${datenblattHtml(stoff)}</section><div class="ez-quelle">${quelleHtml(stoff)}</div>`); }
+    else if (teil === 'psa') inhaltEl.insertAdjacentHTML('beforeend', psaHtml(stoff));
+    else if (teil === 'eh') inhaltEl.insertAdjacentHTML('beforeend', ehHtml(stoff) + dekonHtml(stoff) + `<div class="ez-quelle">${quelleHtml(stoff)}</div>`);
+    else if (teil === 'eri') inhaltEl.insertAdjacentHTML('beforeend', eriTeilHtml(stoff));
+    else if (teil === 'lage') inhaltEl.insertAdjacentHTML('beforeend', window.GSZLage ? GSZLage.stoffTeilHtml(stoff) : '<div class="ez-leer">Nicht verfügbar.</div>');
+    else if (teil === 'messen') inhaltEl.insertAdjacentHTML('beforeend', messenTeilHtml(stoff) + `<div class="ez-quelle">${quelleHtml(stoff)}</div>`);
+    else if (teil === 'bestaendigkeit') inhaltEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Unsere Ausrüstung · ${esc(stoff.name)}</h2><div id="ez-best">
+      <div class="ez-leer">wird geladen …</div></div></section>`);
+    sEl.appendChild(inhaltEl);
     // Bedienung
     for (const b of sEl.querySelectorAll('.ez-unwahl button')) b.addEventListener('click', () => { unWahl.set(stoff.zvg || stoff.id, b.dataset.un); stoff.transport = stoff.transporte.find(t => t.un === b.dataset.un) || stoff.transport; stoffSeite(stoff, basis, teil, { eltern, extra, ziel, nachher }); });
     for (const a of sEl.querySelectorAll('a[data-cas]')) a.addEventListener('click', e => { e.preventDefault(); suchenUndZeigen(a.dataset.cas); });
     if (nachher) nachher(sEl);
     if (window.GSZLage && (!teil || teil === 'lage')) GSZLage.beleben(sEl);
     if (teil === 'datenblatt') datenblattSuche(sEl, stoff);
+    if (teil === 'messen') skalaBeleben(sEl, stoff);
     if (teil === 'bestaendigkeit') bestaendigkeitHtml(stoff, sEl.querySelector('#ez-best'));
     if (teil === 'psa') { const z = sEl.querySelector('#ez-psa-unsere > .ez-psa-unsere-inhalt'); bestaendigkeitHtml(stoff, z, { nurKategorie: 'Schutzkleidung' })
       .then(() => { if (!z.querySelector('.ez-geraete') && !z.querySelector('.ez-leer')) z.insertAdjacentHTML('beforeend', '<div class="ez-leer">Keine Schutzkleidung mit Beständigkeitsliste hinterlegt.</div>'); }); }
   }
-  // Abstand unten = tatsächliche Höhe der Leiste (zweizeilige Beschriftung, Home-Balken), damit nichts darunter verschwindet.
-  // Ab 1100 px steht die Leiste links unter der Kopfleiste (breit.js): --kopf-h = Unterkante der haftenden Kopfleiste
-  let leisteRO = null;
-  function leisteBeobachten(el, leiste) {
-    if (leisteRO) leisteRO.disconnect();
+  // Die Kopfleiste entsteht erst nach dem Laden des Stoffs; aussehen.js misst sie nur beim Wechsel der Ansicht
+  let kopfRO = null;
+  function kopfBeobachten(kopfEl) {
+    if (kopfRO) kopfRO.disconnect();
     if (!window.ResizeObserver) return;
-    const kopfEl = el.querySelector(':scope > .ez-kopf');
-    // erst im nächsten Bild setzen: --kopf-h verschiebt die Seitenleiste, die selbst beobachtet wird (sonst ResizeObserver-Schleife)
-    const setzen = (name, wert) => { if (el.style.getPropertyValue(name) !== wert) el.style.setProperty(name, wert); };
-    leisteRO = new ResizeObserver(() => requestAnimationFrame(() => {
-      if (leiste.isConnected && leiste.offsetHeight) setzen('--leiste-h', leiste.offsetHeight + 'px');
-      if (kopfEl && kopfEl.isConnected && kopfEl.offsetHeight) setzen('--kopf-h', Math.round((parseFloat(getComputedStyle(kopfEl).top) || 0) + kopfEl.offsetHeight) + 'px');
-    }));
-    leisteRO.observe(leiste);
-    if (kopfEl) leisteRO.observe(kopfEl);
+    kopfRO = new ResizeObserver(() => { if (kopfEl.offsetHeight) document.documentElement.style.setProperty('--kopf-hoehe', Math.round((parseFloat(getComputedStyle(kopfEl).top) || 0) + kopfEl.offsetHeight) + 'px'); });
+    kopfRO.observe(kopfEl);
+  }
+  // Stoffe des laufenden Einsatzes zuerst, dann die zuletzt geöffneten; feste Reihenfolge, damit die Ziele beim Wechseln nicht springen
+  async function wechselZeigen(leiste, stoff, teil) {
+    const ein = window.GSZBericht && GSZBericht.einsatz;
+    const alle = [{ zvg: stoff.zvg, name: stoff.name, t: stoff.transport }, ...(ein ? ein.stoffe.map(s => ({ zvg: s.zvg, name: s.name, t: s })).reverse() : []),
+      ...(await zuletzt(8)).map(x => ({ zvg: x.zvg, name: x.name, t: x.stoff && x.stoff.transport }))].filter(x => x.zvg);
+    const l8 = alle.filter((x, i) => alle.findIndex(y => y.zvg === x.zvg) === i), ordnen = l => l.sort((a, b) => a.zvg.localeCompare(b.zvg)), l = ordnen(l8.slice(0, 4));
+    if (!leiste.isConnected) return;
+    GSZLeitstand.liste(leiste.parentElement, 'Stoffe', ordnen(l8).map(x => [`#stoff/${esc(x.zvg)}${teil ? '/' + teil : ''}`, `${miniTafel(x.t)}<span>${esc(nameSchoen(x.name))}</span>`, x.zvg === stoff.zvg]));
+    if (l.length < 2) return;
+    leiste.insertAdjacentHTML('beforebegin', `<nav class="ez-wechsel" aria-label="Zuletzt geöffnete Stoffe">${l.map(x =>
+      `<a href="#stoff/${esc(x.zvg)}${teil ? '/' + teil : ''}" data-ersetzen="1"${x.zvg === stoff.zvg ? ' class="an" aria-current="true"' : ''}>${miniTafel(x.t)}<span>${esc(nameSchoen(x.name))}</span></a>`).join('')}</nav>`);
   }
   let stoffNr = 0;
   GSZ.ansicht('stoff', {
@@ -1803,7 +1943,7 @@
         document.dispatchEvent(new CustomEvent('gsz-stoff', { detail: { zvg, stoff } }));
       } catch (e) {
         if (nr !== stoffNr) return;
-        sEl.innerHTML = ''; sEl.appendChild(kopf({ titel: 'Stoff nicht abrufbar', eltern: 'einsatz' }));
+        sEl.classList.remove('mit-liste'); sEl.innerHTML = ''; sEl.appendChild(kopf({ titel: 'Stoff nicht abrufbar', eltern: 'einsatz' }));
         sEl.insertAdjacentHTML('beforeend', `<div class="ez-warn rot">GESTIS ist nicht erreichbar (${esc(e.message)}), und der Stoff ist nicht auf diesem Gerät gespeichert. Mit Netz erneut versuchen.</div>`);
       }
     },
@@ -1848,7 +1988,7 @@
   // Verfügbarkeit einer Datei (nur Web-App): Schild mit unsichtbarer Auswahl
   function verfWahl(d) {
     const online = d.wahl === 'online';
-    const text = online ? 'nur online' : d.offline ? '✓ offline' : 'lädt …';
+    const text = online ? 'nur online' : d.offline ? 'offline' : 'lädt …';
     return `<label class="ez-verf ${online ? '' : d.offline ? 'an' : 'teil'}" title="${online ? 'Nur online – wird nicht auf dem Gerät gespeichert' : d.offline ? 'Auf dem Gerät gespeichert – auch ohne Netz' : 'Wird auf das Gerät geladen'}">${esc(text)} ▾
       <select data-verf="${esc(d.pfad)}" aria-label="Verfügbarkeit: ${esc(d.name)}"><option value="offline"${online ? '' : ' selected'}>Auch offline (auf dem Gerät speichern)</option>
       <option value="online"${online ? ' selected' : ''}>Nur online (nicht speichern)</option></select></label>`;
@@ -1862,7 +2002,7 @@
     await listeHolen(false);
     schilderAktualisieren();
   }
-  // Schilder „✓ offline / nur online“ in der offenen Ansicht auf den neuen Stand bringen (Datei- und Geräteansicht werden nicht neu aufgebaut)
+  // Schilder „offline / nur online“ in der offenen Ansicht auf den neuen Stand bringen (Datei- und Geräteansicht werden nicht neu aufgebaut)
   function schilderAktualisieren() {
     for (const sel of document.querySelectorAll('select[data-verf]')) {
       const d = dateiInfo(sel.dataset.verf), l = sel.closest('.ez-verf');
@@ -2158,8 +2298,11 @@
     let sf = kontext ? stoffKontexte.get(kontext) || null : null;
     if (!sf && /^\d{6}$/.test(kontext)) { try { sf = stoffInfoVon(await stoffHolen(kontext)); stoffKontexte.set(kontext, sf); } catch { sf = null; } }
     gEl.appendChild(kopf({ titel: g ? (g.nr ? g.nr + ' · ' : '') + g.name : ordner, unter: BL, eltern: 'ordner/' + kodiere(BL) }));
+    gEl.classList.remove('mit-liste');
     if (!g) { gEl.insertAdjacentHTML('beforeend', '<div class="ez-leer">Gerät nicht gefunden.</div>'); return; }
     const d = g.daten, L = d && d.liste;
+    const alleG = (await geraete()).filter(x => kategorie(x) === kategorie(g));
+    GSZLeitstand.liste(gEl, 'Geräte', alleG.map(x => [`#geraet/${kodiere(x.ordner)}${kontext ? '/' + kodiere(kontext) : ''}`, `<span>${esc((x.nr ? x.nr + ' · ' : '') + x.name)}</span>`, x === g]));
     // Gliederung: übergeordnetes Gerät und Untergeräte als Verweise
     await gliederungLaden();
     const fam = B.gliedern(await geraete(), gliederung), ich = fam.find(x => x.ordner === nfc(g.ordner));
@@ -2972,6 +3115,8 @@
       const name = pfad.split('/').pop();
       dEl.appendChild(kopf({ titel: name.replace(/\.[^.]+$/, ''), unter: esc(ordnerVon(pfad).split('/').join(' › ')), eltern: ordnerVon(pfad).startsWith(BL + '/') ? 'geraet/' + kodiere(ordnerVon(pfad).slice(BL.length + 1)) : 'ordner/' + kodiere(ordnerVon(pfad)) }));
       if (!dateien.length && ad() && ad().verbunden()) await listeHolen(false);
+      const nachbarn = inhalt(ordnerVon(pfad)).dateien;
+      GSZLeitstand.liste(dEl, 'Unterlagen', nachbarn.map(d => ['#datei/' + kodiere(d.pfad), `<span>${esc(d.name.replace(/\.[^.]+$/, ''))}</span>`, d.pfad === pfad]));
       await dateiZeigen(dEl, { name, pfad });
     },
   });
