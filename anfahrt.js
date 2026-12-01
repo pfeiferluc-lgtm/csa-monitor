@@ -377,6 +377,10 @@
   const windVon = () => { const m = windManuell(); return m ? m.richtung : wind && wind.richtung !== null && wind.richtung !== undefined ? wind.richtung : null; };
   const windKmh = () => !windManuell() && wind && wind.kmh !== null && wind.kmh !== undefined && isFinite(wind.kmh) ? Number(wind.kmh) : null;
   const windStill = () => { const v = windKmh(); return v !== null && v < GG.AUSBREITUNG.still_kmh; };
+  // für die Navigation: Wind am Einsatzort, jeweils aktuell (immer eingeblendet)
+  const windInfo = () => { const m = windManuell(); return { von: windVon(), kmh: windKmh(), still: windStill(), vorOrt: !!m, zeit: m ? m.zeit : wind && wind.zeit || null, laedt: windLaedt }; };
+  // nach jeder Windänderung: eine laufende Navigation zeigt den neuen Wind sofort (sonst erst bei der nächsten GPS-Position)
+  const navWindNeu = () => { if (window.GSZNavigation && GSZNavigation.windNeu) GSZNavigation.windNeu(); };
   const zoneLaenge = ab => Math.max(ZONE_MIN_M, ab.schutz_m || 0);
   let routen = null, routeFehler = '', routeLaedt = false, routeStart = null;
   // Bewertung aller Routen; die erste ist die Vorschau dessen, was ein Navi voraussichtlich fährt
@@ -721,6 +725,7 @@
     windLaedt = true; windFehler = '';
     try { wind = await LG.windAn(ziel, { frisch }); } catch (e) { windFehler = e.message; }
     windLaedt = false;
+    navWindNeu();
     if (mein !== lauf || z.ziel !== ziel) return;
     ergebnisZeigen(); karteAktualisieren();
   }
@@ -822,9 +827,9 @@
       const w = a.dataset.afWind;
       if (w === 'neu') { z.windManuell = null; sichern(); windLaden(true); }
       if (w === 'vorort') box.querySelector('[data-af-kompass]').hidden = false;
-      if (w === 'dwd') { z.windManuell = null; sichern(); ergebnisZeigen(); karteAktualisieren(); }
+      if (w === 'dwd') { z.windManuell = null; sichern(); ergebnisZeigen(); karteAktualisieren(); navWindNeu(); }
     });
-    for (const b of box.querySelectorAll('[data-af-windwahl]')) b.addEventListener('click', () => { z.windManuell = { richtung: Number(b.dataset.afWindwahl), zeit: Date.now() }; sichern(); ergebnisZeigen(); karteAktualisieren(); });
+    for (const b of box.querySelectorAll('[data-af-windwahl]')) b.addEventListener('click', () => { z.windManuell = { richtung: Number(b.dataset.afWindwahl), zeit: Date.now() }; sichern(); ergebnisZeigen(); karteAktualisieren(); navWindNeu(); });
   }
   // ---------------------------------------------------------------- Navigation in der App (navigation.js)
   const gewaehlt = bw => bw && bw.alt && z.routeWahl !== 'schnell' ? bw.alt : bw && bw.haupt;
@@ -843,7 +848,7 @@
         const start = st && !st.standard ? st : routeStart || MIEHLEN;
         let l;
         try { l = await routenHolen(start, bereitstellung); } catch (e) { meldung('Keine Route zum Bereitstellungsraum (' + e.message + ') – Apple Karten oder Google Maps nutzen.', 7000); return; }
-        await NV.starten({ art: 'bereitstellung', ziel: { ...bereitstellung }, grenze_m: 0, grund: 'Bereitstellungsraum', route: NLg.routeAufbereiten(l[0].roh), routeText: bereitstellung.name,
+        await NV.starten({ art: 'bereitstellung', ziel: { ...bereitstellung }, grenze_m: 0, grund: 'Bereitstellungsraum', route: NLg.routeAufbereiten(l[0].roh), routeText: bereitstellung.name, windInfo,
           holeRoute: async pos => { const l2 = await routenHolen(pos, bereitstellung); return { route: NLg.routeAufbereiten(l2[0].roh), text: bereitstellung.name }; },
           tagebuch: t => { const b = bericht(); if (b) b.eintragen(t, 'system'); }, beiEnde: () => { if (el.isConnected) ergebnisZeigen(); } });
         return;
@@ -857,7 +862,7 @@
       }
       const x = gewaehlt(routenBewerten());
       const ab = abstaende(), von = windStill() ? null : windVon();
-      await NV.starten({ ziel: { ...z.ziel }, grenze_m: ab.grenze_m, grund: ab.grund, absperr_m: ab.absperr_m, wind: { von },
+      await NV.starten({ ziel: { ...z.ziel }, grenze_m: ab.grenze_m, grund: ab.grund, absperr_m: ab.absperr_m, wind: { von }, windInfo,
         zone: von !== null ? { laenge_m: zoneLaenge(ab), winkel: ZONE_WINKEL } : null,
         route: NLg.routeAufbereiten(x.r.roh), kritisch: x.p.kritisch, routeText: routeText(x),
         holeRoute: async pos => {

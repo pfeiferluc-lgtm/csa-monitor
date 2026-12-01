@@ -191,7 +191,7 @@
   /* ------------------------------------------------------------ Stoff-Übersicht: ab iPad hochkant zwei Spalten (Flächen ungeteilt) */
   @media (min-width: 744px) {
     :root #stoffansicht > .ez-stoff-inhalt.uebersicht { display: block !important; columns: 2; column-gap: 1rem; max-width: 78rem; }
-    :root #stoffansicht > .ez-stoff-inhalt.uebersicht > * { break-inside: avoid; margin: 0 0 .8rem; }
+    :root #stoffansicht > .ez-stoff-inhalt.uebersicht > *, :root #stoffansicht > .ez-stoff-inhalt.uebersicht > :is(.ez-ue-hinweise, .ez-ue-weitere) > *, :root #stoffansicht > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) > * { break-inside: avoid; margin: 0 0 .8rem; }
   }
 
   /* ------------------------------------------------------------ Startseite: rote Leiste mit Uhr und Suche, Bereiche, Schnellzugriff */
@@ -328,6 +328,9 @@
   /* Kennzahl-Kacheln (Abstände): Fläche 2 ohne bunte Kante – die Bedeutung trägt ein Farbfeld vor der Bezeichnung */
   :root .lg-abstand { border-left: 0; border-radius: var(--radius-m); background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); padding: .7rem .8rem; }
   :root .lg-abstand b { font-size: var(--schrift-2xl); font-weight: 700; line-height: 1.1; }
+  /* Handschuh: Zeilenhöhe 1,25 statt 1,1 – sonst überdeckten sich die umbrochenen Zeilen der ERG-Kachel „Tag … · Nacht …“ (die Schrift
+     ragt bei 1,1 über ihre Zeile hinaus) */
+  :root.gross .lg-abstand b { line-height: 1.25; }
   :root .lg-abstand > span:first-of-type::before { content: ""; display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; background: var(--c, var(--akzent));
     margin-right: .4rem; vertical-align: -.05rem; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
   :root .lg-abstand span { font-size: var(--schrift-s); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
@@ -345,6 +348,7 @@
         if (l.contains(el)) continue;
         const s = getComputedStyle(l), b = l.getBoundingClientRect();
         if (s.display === 'none' || s.visibility === 'hidden' || !b.height || !b.width || !/fixed|sticky/.test(s.position)) continue;
+        if (b.width < innerWidth / 2) continue;      // Seitenleiste links (ab 1100 px, breit.js): verdeckt nichts, der Inhalt steht rechts davon
         if (b.top > innerHeight / 2) unten = Math.min(unten, b.top); else if (b.top <= 1 + parseFloat(s.top || 0) + 8) oben = Math.max(oben, b.bottom);
       }
       if (r.bottom > unten - 4) window.scrollBy(0, r.bottom - unten + 12);

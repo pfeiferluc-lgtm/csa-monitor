@@ -101,10 +101,13 @@
     }
     for (const k of aus) k.p = ziel(o.lat, o.lon, seite, k.r);
     // Sammelschild am Unfallort: zur Seite der Ausbreitung hin, damit es am Kartenrand nicht abgeschnitten wird
+    // Liegt das Schild des kleinsten beschrifteten Kreises (gleiche Seite) so nah, dass sich beide Schilder überdecken würden
+    // (Abstand unter 27 + 22 Bildpunkten), kommt der Text des Sammelschilds mit in dieses Schild.
     if (klein.length) {
       const text = klein.map(k => (k.art === 'erg' ? 'ERG ' + meter(k.r) : k.text)).join(' · ');
       const ost = zug === null ? 0 : Math.sin(zug * RAD) > 0.2 ? 1 : Math.sin(zug * RAD) < -0.2 ? -1 : 0;
-      aus.push({ p: { lat: o.lat, lon: o.lon }, art: klein[0].art, text, dy: seite === 0 ? -27 : 27, dx: ost * Math.round((text.length * 6.3 + 18) / 2 - 12) });
+      if (aus.length && aus[0].r / mpp < 27 + 22) aus[0].text = text + ' · ' + aus[0].text;
+      else aus.push({ p: { lat: o.lat, lon: o.lon }, art: klein[0].art, text, dy: seite === 0 ? -27 : 27, dx: ost * Math.round((text.length * 6.3 + 18) / 2 - 12) });
     }
     // Olive und ERG-Zone: Schild innen nahe dem Ende (bleibt beim Einpassen sichtbar); liegen beide aufeinander, die Zone darunter
     const oliveM = oliveDa(opts) ? opts.olive.laenge_m * 0.84 : null;

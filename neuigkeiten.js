@@ -5,6 +5,11 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.17.0', datum: '2026-12-01', punkte: [
+    'Am Laptop, am großen Bildschirm und am iPad quer nutzt die App jetzt die ganze Breite: Die Abschnitte stehen in Spalten nebeneinander (Stoff in drei Spalten, Datenblatt, PSA, Messen, Doku und Listen ebenso), es muss deutlich weniger gescrollt werden, und die Reiter stehen links statt unten. Handy und iPad hochkant bleiben wie bisher.',
+    'In der Navigation ist der Wind am Einsatzort jetzt immer eingeblendet: woher er kommt, wie stark er ist und wohin sich ein Stoff ausbreitet – auch auf dem Weg zum Bereitstellungsraum. Wird der Wind neu abgerufen oder vor Ort eingegeben, übernimmt die laufende Navigation ihn sofort.',
+    'Behoben: Nach einer Anzeige am Prüfröhrchen zeigte der Hinweis auf das Folgeröhrchen einen übergroßen Pfeil.',
+  ] },
   { version: '2.16.0', datum: '2026-11-25', punkte: [
     'CSA-Monitor: Hinter dem Namen stehen kleine Felder aus „Personal aktiv“ – ABC-B bzw. ABC1 (ABC-Basis, ABC 1) sowie GF, ZF und VF (Gruppen-, Zug-, Verbandsführer). Zur Information für die Planung. Im Zeitstrahl stehen sie am Bildschirm im Hinweis, wenn man mit der Maus auf einen Punkt zeigt.',
   ] },

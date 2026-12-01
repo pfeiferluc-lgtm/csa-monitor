@@ -189,6 +189,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
   .nv-zentrieren { position: absolute; z-index: 600; right: calc(.6rem + var(--sicher-rechts, 0px)); font: inherit; font-weight: 700; font-size: .85rem; border: 0; border-radius: 999px;
     padding: .55rem .9rem; min-height: 44px; background: #2563c9; color: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, .4); cursor: pointer; }
   .nv-zentrieren[hidden] { display: none; }
+  /* Wind am Einsatzort – immer eingeblendet: oben rechts, unter dem Hinweis, wenn der die ganze Breite einnimmt (windLage) */
+  .nv-wind { position: absolute; z-index: 600; right: calc(.5rem + var(--sicher-rechts, 0px)); top: calc(.5rem + var(--sicher-oben, 0px)); max-width: min(26rem, calc(100% - 1rem - var(--sicher-links, 0px) - var(--sicher-rechts, 0px)));
+    background: rgba(10, 12, 15, .84); color: #fff; border-radius: .6rem; padding: .4rem .65rem; font-size: .85rem; font-weight: 700; line-height: 1.3;
+    display: flex; align-items: center; gap: .45rem; box-shadow: 0 3px 12px rgba(0, 0, 0, .4); pointer-events: none; }
+  .nv-wind svg { width: 1.35rem; height: 1.35rem; color: #ffd27a; flex: none; }
+  .nv-wind.unklar svg { color: #c9d1da; }
+  .nv-wind small { display: block; font-size: .74rem; font-weight: 600; color: #c9d1da; }
   .nv-pille { position: fixed; z-index: 3900; left: 50%; transform: translateX(-50%); bottom: calc(4.6rem + var(--sicher-unten, 0px)); max-width: calc(100% - 1.5rem);
     background: #14532d; color: #fff; border: 0; border-radius: 999px; padding: .6rem 1rem; min-height: 46px; font: inherit; font-weight: 700; font-size: .9rem;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .4); display: flex; align-items: center; gap: .5rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -237,7 +244,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
   }
   const sichtbarkeit = () => { if (N && !document.hidden && !N.sperre) wachHalten(); };
 
-  // opts: { ziel, grenze_m, grund, absperr_m, wind: { von }, zone: { laenge_m, winkel }, route (aufbereitet), routeText, holeRoute(pos) → Promise(route),
+  // opts: { ziel, grenze_m, grund, absperr_m, wind: { von }, windInfo() → { von, kmh, still, vorOrt, zeit, laedt }, zone: { laenge_m, winkel }, route (aufbereitet), routeText, holeRoute(pos) → Promise(route),
   //         tagebuch(text), beiEnde(), apple, google }
   async function starten(opts) {
     if (N) beenden({ still: true });
@@ -251,6 +258,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
     el.className = 'nv gsz-ebene'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', N.T.start);
     el.innerHTML = `<div class="nv-karte" data-nv-karte></div>
       <div class="nv-oben warten" data-nv-oben aria-live="polite"></div>
+      <div class="nv-wind" data-nv-wind></div>
       <button type="button" class="nv-zentrieren" data-nv="folgen" hidden>Zentrieren</button>
       <div class="nv-unten"><div class="nv-rest" data-nv-rest></div>
         <div class="nv-knoepfe"><button type="button" data-nv="ton"></button><button type="button" data-nv="uebersicht">${ICON.route}Übersicht</button>
@@ -263,7 +271,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
     N.el = el; N.pille = pille;
     el.querySelector('[data-nv="ende"]').addEventListener('click', () => beenden());
     el.querySelector('[data-nv="klein"]').addEventListener('click', () => { el.hidden = true; document.body.classList.remove('nv-an'); pilleZeigen(); });
-    pille.addEventListener('click', () => { el.hidden = false; pille.hidden = true; document.body.classList.add('nv-an'); if (N && N.karte) setTimeout(() => { N.karte.invalidateSize(); folgen(true); }, 50); });
+    // Wind sofort neu (er kann sich geändert haben, während die Navigation minimiert war), die Lage erst nach dem Einblenden
+    pille.addEventListener('click', () => { el.hidden = false; pille.hidden = true; document.body.classList.add('nv-an'); windZeigen(); setTimeout(() => { windLage(); if (N && N.karte) { N.karte.invalidateSize(); folgen(true); } }, 50); });
     el.querySelector('[data-nv="ton"]').addEventListener('click', () => { N.ton = !N.ton; LS.set('gsz-navi-ton', N.ton); if (!N.ton && window.speechSynthesis) speechSynthesis.cancel(); tonKnopf(); });
     el.querySelector('[data-nv="uebersicht"]').addEventListener('click', () => uebersicht());
     el.querySelector('[data-nv="folgen"]').addEventListener('click', () => { N.folgen = true; el.querySelector('[data-nv="folgen"]').hidden = true; folgen(true); });
@@ -292,6 +301,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
     } else N.hinweis = 'Dieses Gerät liefert keinen Standort – Apple Karten bzw. Google Maps nutzen.';
     wachHalten();
     document.addEventListener('visibilitychange', sichtbarkeit);
+    window.addEventListener('resize', windLage);
     const erste = NL.naechster(N.route, 0);
     sprechen(`${N.T.start}${N.routeText ? ', ' + N.routeText : ''}. ${erste ? NL.ansage(erste.schritt, erste.bis_m) : ''}`.trim());
     if (N.tagebuch) N.tagebuch(N.art === 'bereitstellung' ? `Navigation in der App zum Bereitstellungsraum gestartet: ${N.ziel.name || ''}` :
@@ -339,7 +349,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
     N.folgen = false; N.el.querySelector('[data-nv="folgen"]').hidden = false; folgenKnopfLage();
     const pk = [...N.route.punkte.slice(Math.max(0, N.lastI)), N.ziel, ...(N.pos ? [N.pos] : [])];
     const o = N.el.querySelector('[data-nv-oben]').getBoundingClientRect(), u = N.el.querySelector('.nv-unten').getBoundingClientRect();
-    N.karte.fitBounds(N.L.latLngBounds(pk.map(x => [x.lat, x.lon])), { paddingTopLeft: [24, o.bottom + 12], paddingBottomRight: [24, innerHeight - u.top + 12], maxZoom: 17, animate: false });
+    const w = N.el.querySelector('[data-nv-wind]').getBoundingClientRect();
+    N.karte.fitBounds(N.L.latLngBounds(pk.map(x => [x.lat, x.lon])), { paddingTopLeft: [24, Math.max(o.bottom, w.bottom) + 12], paddingBottomRight: [24, innerHeight - u.top + 12], maxZoom: 17, animate: false });
   }
 
   // ---------------------------------------------------------------- neue GPS-Position
@@ -433,8 +444,42 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
     rest.innerHTML = N.angekommen ? `<b>Angekommen</b><span>${N.art === 'bereitstellung' ? esc(N.ziel.name || N.T.ziel) : `Absperrgrenze ${NL.meterAnzeige(N.grenze_m)} · ${esc(N.grund || '')}`}</span>` :
       `<b>${NL.meterAnzeige(bisGrenze)}</b><span>${esc(N.T.bis)}${N.grenze_m > 0 ? ` (${NL.meterAnzeige(N.grenze_m)})` : ''}</span><span>Ankunft ca. ${uhr(Date.now() + restZeit * 1000)}</span>${N.routeText ? `<span>${esc(N.routeText)}</span>` : ''}`;
     hinweis.textContent = N.hinweis || (!N.gps ? 'GPS wird gesucht … (Angaben ab Start der Route)' : !navigator.wakeLock ? 'Bildschirm bitte anlassen – im Hintergrund liefert das iPhone der Web-App keinen Standort.' : '');
+    windZeigen();
     folgenKnopfLage();
     pilleZeigen();
+  }
+  // Wind am Einsatzort – immer eingeblendet. Stand aus der Anfahrt (windInfo, folgt neu abgerufenem oder vor Ort eingegebenem Wind),
+  // sonst der Wind beim Start; ohne Richtung „Wind unbekannt“, bei Windstille ein Hinweis statt Pfeil.
+  const WIND_ICON = SVG('<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>', 2.2);
+  function windZeigen() {
+    const el = N && N.el.querySelector('[data-nv-wind]');
+    if (!el) return;
+    let x = null;
+    try { x = typeof N.windInfo === 'function' ? N.windInfo() : null; } catch { x = null; }
+    if (!x) x = { von: N.wind ? N.wind.von : null };
+    const von = x.von === null || x.von === undefined || !isFinite(Number(x.von)) ? null : Number(x.von);
+    const quelle = x.zeit ? `${x.vorOrt ? 'Vor Ort bestimmt' : 'DWD'} ${uhr(x.zeit)}` : x.vorOrt ? 'Vor Ort bestimmt' : '';
+    let html, klar = false;
+    if (x.still) html = `${WIND_ICON}<span>Windstille – Ausbreitung in alle Richtungen möglich${quelle ? `<small>${esc(quelle)}</small>` : ''}</span>`;
+    else if (von === null) html = `${WIND_ICON}<span>${x.laedt ? 'Wind wird abgerufen …' : 'Wind unbekannt – vor Ort bestimmen'}</span>`;
+    else {
+      klar = true;
+      const zugGrad = GG.ausbreitungsrichtung(von), r = GG.himmelsrichtung(von), zug = GG.himmelsrichtung(zugGrad);
+      const kmh = x.kmh !== null && x.kmh !== undefined && isFinite(Number(x.kmh)) ? ` · ${Math.round(Number(x.kmh))} km/h` : '';
+      html = `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(${Math.round(zugGrad)} 12 12)"><path d="M12 20V5M6.5 10.5 12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>` +
+        `<span>Wind aus ${esc(GG.RICHTUNG_LANG[r] || r)}${kmh} · Ausbreitung nach ${esc(GG.RICHTUNG_LANG[zug] || zug)}${quelle ? `<small>${esc(quelle)}</small>` : ''}</span>`;
+    }
+    if (N.windHtml !== html) { el.innerHTML = html; N.windHtml = html; }
+    el.classList.toggle('unklar', !klar);
+    windLage();
+  }
+  // Wind oben rechts; nimmt der Hinweis oben die ganze Breite ein (Hochformat), direkt darunter
+  function windLage() {
+    const w = N && N.el.querySelector('[data-nv-wind]'), o = N && N.el.querySelector('[data-nv-oben]');
+    if (!w || !o || N.el.hidden) return;
+    w.style.top = '';
+    const ro = o.getBoundingClientRect(), rw = w.getBoundingClientRect();
+    if (rw.left < ro.right + 8 && rw.top < ro.bottom + 8) w.style.top = `${Math.round(ro.bottom + 8)}px`;
   }
   function pilleZeigen() {
     if (!N || !N.el.hidden) { if (N) N.pille.hidden = true; return; }
@@ -455,6 +500,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch { /* egal */ }
     try { if (n.karte) n.karte.remove(); } catch { /* egal */ }
     document.removeEventListener('visibilitychange', sichtbarkeit);
+    window.removeEventListener('resize', windLage);
     n.el.remove(); n.pille.remove();
     document.body.classList.remove('nv-an');
     if (!still && n.tagebuch) n.tagebuch('Navigation beendet' + (n.angekommen ? '' : ` (${NL.meterAnzeige(Math.max(0, n.grenzeAuf - n.entlang))} ${n.T.vor})`));
@@ -462,5 +508,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (() => {
   }
 
   function zeigen() { if (N && N.el.hidden) N.pille.click(); }
-  window.GSZNavigation = { starten, beenden, laeuft, zeigen, zustand: () => N && { entlang: N.entlang, grenzeAuf: N.grenzeAuf, angekommen: N.angekommen, abseits: N.abseits, route: N.route, letzteAnsage: N.letzteAnsage } };
+  // von der Anfahrt nach jeder Windänderung (neu abgerufen, vor Ort gewählt, DWD-Wert verwenden): Anzeige sofort, nicht erst bei der nächsten Position
+  function windNeu() { if (N) windZeigen(); }
+  window.GSZNavigation = { starten, beenden, laeuft, zeigen, windNeu, zustand: () => N && { entlang: N.entlang, grenzeAuf: N.grenzeAuf, angekommen: N.angekommen, abseits: N.abseits, route: N.route, letzteAnsage: N.letzteAnsage } };
 })();

@@ -92,6 +92,9 @@
   /* Karte (Google Maps bzw. OpenStreetMap) */
   /* eigene Ebene: die Ebenen der Karte (bis z-index 1000) dürfen nicht über Reiterleiste und Kopf liegen */
   .lg-karte-rahmen { position: relative; z-index: 0; isolation: isolate; margin: .2rem 0 .5rem; }
+  /* Hüllen im Panel „Absperren“ der Stoffseite (Karte mit Bedienung · Abstände und Texte): ohne eigene Box, erst
+     app/breit.js stellt sie ab 1360 px nebeneinander */
+  .lg-abs-karte, .lg-abs-text { display: contents; }
   .lg-karte { height: min(62vh, 26rem); border-radius: .8rem; overflow: hidden; background: #dfe3e8; border: 1px solid var(--rand); }
   .lg-karte-rahmen.gross .lg-karte { height: calc(100vh - 9rem); }
   /* Vollbild: Karte über den ganzen Bildschirm, Zeit- und Winkelwahl unten auf der Karte, Schließen oben links */
@@ -501,7 +504,7 @@
     const un = stoff && stoff.transport && stoff.transport.un;
     const ab = abstaendeHtml(un, { voll: true });
     return `<section class="kachel ez-karte"><h2>Wind</h2><div data-lg-wind></div></section>
-      <section class="kachel ez-karte"><h2>Absperren${un ? ' · UN ' + esc(un) : ''}</h2>
+      <section class="kachel ez-karte"><h2>Absperren${un ? ' · UN ' + esc(un) : ''}</h2><div class="lg-abs-karte">
         <div class="lg-karte-rahmen" data-lg-karte-rahmen><div class="lg-karte" data-lg-karte data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-erg="${ab.erg_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"></div>
           <div class="lg-karte-wind" data-lg-karte-wind hidden></div>
           <button type="button" class="lg-voll-auf" data-lg-k="voll" aria-label="Karte im Vollbild">${ICON.voll}Vollbild</button>
@@ -512,7 +515,7 @@
           <button type="button" class="knopf" data-lg-k="ganz">Alles zeigen</button><button type="button" class="knopf" data-lg-k="gross">Karte groß</button>
           <button type="button" class="knopf" data-lg-k="voll">${ICON.voll}Vollbild</button></div>
         <div class="lg-klein" data-lg-k-info></div>
-        <div data-lg-skizze hidden data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"></div>${ab.html}</section>${messenHtml(stoff)}`;
+        <div data-lg-skizze hidden data-abs="${ab.gefahr_m || ''}" data-absperr="${ab.absperr_m || ''}" data-schutz="${ab.schutz_km || ''}" data-zone="${ab.zone_m || ''}"></div></div><div class="lg-abs-text">${ab.html}</div></section>${messenHtml(stoff)}`;
   }
   // Messen mit Prüfröhrchen: Stoff der ETW-Liste (Dräger-Messstrategie) → Röhrchen und ETW, Sprung in den Messmodus
   function messenHtml(stoff) {

@@ -211,7 +211,12 @@
   .ez-kw > div:not(.ez-ausbr) > small { display: block; font-size: .74rem; color: var(--ink2); margin-top: .15rem; line-height: 1.3; overflow-wrap: anywhere; }
   .ez-kw > .gross { grid-column: span 2; }
   .ez-kw > .voll { grid-column: 1 / -1; }
-  /* AEGL-Tabelle */
+  /* AEGL-Tabelle (in den Kennwerten; das eigene Panel .ez-aegl-karte zeigt erst app/breit.js ab 1100 px) */
+  .ez-aegl-karte { display: none; }
+  /* Hüllen der Stoff-Übersicht und der PSA (Gruppen für app/breit.js): unter 1100 px ohne eigene Box */
+  .ez-ue-hinweise, .ez-ue-weitere, .ez-ue-a, .ez-ue-b, .ez-psa-fluss { display: contents; }
+  /* Gruppe Gerät + Untergeräte in den Beständigkeiten (Gruppe für app/breit.js): unter 1100 px ohne eigene Box */
+  .ez-geraete > li.ez-gruppe, .ez-geraete > li.ez-gruppe > .ez-geraete { display: contents; }
   .ez-aegl table { width: 100%; border-collapse: collapse; margin-top: .4rem; font-variant-numeric: tabular-nums; table-layout: fixed; }
   .ez-aegl th, .ez-aegl td { padding: .3rem .15rem; text-align: right; font-size: .84rem; white-space: nowrap; border-bottom: 1px solid var(--line); }
   .ez-aegl th { font-size: .68rem; color: var(--muted); font-weight: 600; text-transform: none; }
@@ -1391,6 +1396,12 @@
         ${sterne ? `<span>* ≥ 10 %, ** ≥ 50 %, *** ≥ 100 % der unteren Explosionsgrenze${a.ueg ? ` (UEG laut EPA ${esc(a.ueg)})` : ''} – Explosionsgefahr beachten.</span>` : ''}
         <span>– = nicht empfohlen (zu wenige Daten) · Werte für die Bevölkerung, Stand ${esc(A.stand)}</span></div></div>`).join('');
   }
+  // AEGL als eigenes Panel der Übersicht – nur ab 1100 px sichtbar (app/breit.js blendet dann die Tabelle in den Kennwerten
+  // aus); darunter bleibt es versteckt und die AEGL-Werte stehen wie bisher in den Kennwerten
+  function aeglKarteHtml(stoff) {
+    const a = aeglHtml(stoff);
+    return a ? `<section class="kachel ez-karte ez-aegl-karte"><h2>AEGL-Werte (US EPA)</h2>${a}</section>` : '';
+  }
   // gewählter Transport-Eintrag (ein Stoff kann mehrere UN-Nummern haben)
   function transportListe(stoff) {
     const T = stoff.transporte.length ? stoff.transporte : (stoff.transport.un || stoff.transport.bezeichnung ? [stoff.transport] : []);
@@ -1451,21 +1462,28 @@
       ${g.einstufung.length ? `<details style="margin-top:.5rem"><summary class="ez-klein" style="cursor:pointer">Einstufung nach CLP</summary><ul class="ez-zeilen" style="margin-top:.4rem">${g.einstufung.map(x => `<li data-z="•">${esc(x)}</li>`).join('')}</ul></details>` : ''}</section>`;
   }
   // Der eigentliche Einsatzbildschirm
+  // Gruppen für das Laptop-Layout (app/breit.js, drei Spalten ab 1320 px; 1100–1319 px zweispaltig wie auf dem Tablet): Hinweise oben, Kennzeichnung und Kennwerte in der ersten Spalte,
+  // Absperren · Wind (#lg-karte) in der zweiten, alles Weitere in der dritten – auf sehr breiten Bildschirmen geteilt in
+  // .ez-ue-a (AEGL, Löschmittel) in der dritten und .ez-ue-b (H-Sätze, Gefahrgut, Bestandteile, Quelle) in der vierten.
+  // Unter 1100 px sind alle Hüllen ohne eigene Box (display: contents) – Reihenfolge und Aussehen wie bisher.
   function uebersichtHtml(stoff, basis) {
     const kurz = [stoff.cas.length ? 'CAS ' + stoff.cas.slice(0, 3).join(', ') : '', stoff.transport.un ? 'UN ' + stoff.transport.un : '', stoff.eg ? 'EG ' + stoff.eg : ''].filter(Boolean).join(' · ');
+    const hinweise = (stoff.offline ? `<div class="ez-warn">Offline – gespeicherter Stand vom ${esc(datumZeit(stoff.abgerufen))}.</div>` : '') +
+      (stoff.anmerkung ? `<div class="ez-warn blau">${esc(stoff.anmerkung)}</div>` : '');
     return `
-      ${stoff.offline ? `<div class="ez-warn">Offline – gespeicherter Stand vom ${esc(datumZeit(stoff.abgerufen))}.</div>` : ''}
-      ${stoff.anmerkung ? `<div class="ez-warn blau">${esc(stoff.anmerkung)}</div>` : ''}
-      <section class="kachel ez-karte"><div class="ez-klein" style="margin-bottom:.45rem">${esc(kurz)}${stoff.synonyme.length ? ' · auch: ' + esc(stoff.synonyme.slice(0, 4).join(', ')) : ''}</div>
+      ${hinweise ? `<div class="ez-ue-hinweise">${hinweise}</div>` : ''}
+      <section class="kachel ez-karte ez-kennz-karte"><div class="ez-klein" style="margin-bottom:.45rem">${esc(kurz)}${stoff.synonyme.length ? ' · auch: ' + esc(stoff.synonyme.slice(0, 4).join(', ')) : ''}</div>
         <h2>Kennzeichnung · Gefahrenklasse · GHS</h2>${kennzeichnungHtml(stoff)}</section>
       ${window.GSZLage ? GSZLage.stoffKarteHtml(stoff, basis) : ''}
-      <section class="kachel ez-karte"><h2>Kennwerte</h2>${kennwerteHtml(stoff)}</section>
-      <section class="kachel ez-karte"><h2>Löschmittel</h2>${loeschHtml(stoff.loeschmittel)}</section>
+      <section class="kachel ez-karte ez-kw-karte"><h2>Kennwerte</h2>${kennwerteHtml(stoff)}</section>
+      <div class="ez-ue-weitere"><div class="ez-ue-a">
+      ${aeglKarteHtml(stoff)}
+      <section class="kachel ez-karte"><h2>Löschmittel</h2>${loeschHtml(stoff.loeschmittel)}</section></div><div class="ez-ue-b">
       ${hSaetzeHtml(stoff.ghs)}
       ${transportDetails(stoff)}
       ${stoff.bestandteile.length ? `<section class="kachel ez-karte"><h2>Gefährliche Bestandteile</h2><ul class="ez-codes">${stoff.bestandteile.map(b =>
         `<li><b>${esc(b.anteil || '')}</b> ${esc(b.name)}${b.cas ? ` · CAS <a href="#" data-cas="${esc(b.cas)}">${esc(b.cas)}</a>` : ''}${b.einstufung ? `<br><span class="ez-klein">${esc(b.einstufung)}</span>` : ''}</li>`).join('')}</ul></section>` : ''}
-      <div class="ez-quelle">${quelleHtml(stoff)}</div>`;
+      <div class="ez-quelle">${quelleHtml(stoff)}</div></div></div>`;
   }
   function quelleHtml(stoff) {
     if (stoff.quelle === 'gestis') return `Quelle: GESTIS-Stoffdatenbank des IFA (DGUV)${stoff.abgerufen ? ', abgerufen ' + esc(datumZeit(stoff.abgerufen)) : ''} · ` +
@@ -1521,10 +1539,12 @@
       : liste('Handschutz', p.hand);
     return (chips.length ? `<section class="kachel ez-karte"><h2>Auf einen Blick</h2><div class="ez-chips" style="margin:0">${chips.map(([t, c]) =>
         `<span class="ez-stufe" style="--c:${c}">${esc(t)}</span>`).join('')}</div><div class="ez-klein" style="margin-top:.45rem">Abgeleitet aus den Texten unten – maßgeblich sind die Texte und die Lage.</div></section>` : '') +
-      liste('Bei der Brandbekämpfung', stoff.loeschmittel.psaBrand) +
+      // Hülle ohne eigene Box (display: contents); ab 1100 px der Spaltenfluss unter „Auf einen Blick“ (breit.js)
+      '<div class="ez-psa-fluss">' + liste('Bei der Brandbekämpfung', stoff.loeschmittel.psaBrand) +
       liste('Bei Freisetzung', freis) +
       liste('Atemschutz', p.atem) + liste('Körperschutz', p.koerper) + liste('Augenschutz', p.augen) + hand +
-      '<section class="kachel ez-karte" id="ez-psa-unsere"><h2>Unsere Schutzausrüstung</h2><div class="ez-leer">wird geladen …</div></section>' +
+      // Inhalt in einer eigenen Hülle: bestaendigkeitHtml ersetzt nur sie, die Überschrift bleibt stehen
+      '<section class="kachel ez-karte" id="ez-psa-unsere"><h2>Unsere Schutzausrüstung</h2><div class="ez-psa-unsere-inhalt"><div class="ez-leer">wird geladen …</div></div></section></div>' +
       `<div class="ez-quelle">${quelleHtml(stoff)}</div>`;
   }
   // ---------------------------------------------------------------- Erste Hilfe und Dekontamination (Reiter „EH/Dekon“)
@@ -1611,13 +1631,22 @@
       // Untergeräte (z. B. Schläuche der Schlauchpumpe) direkt unter ihrem Gerät, eingerückt
       const sicht = B.stoffGegliedert(erg, gliederung, g => nurKategorie || bestFilter === 'Alle' || kategorie(g) === bestFilter);
       ziel.innerHTML = (nurKategorie || kats.length <= 2 ? '' : `<div class="ez-filter">${kats.map(k => `<button class="${k === bestFilter ? 'an' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`) +
-        (sicht.length ? `<ul class="ez-geraete">${sicht.map(x => geraetZeile(x.e, kontext, x)).join('')}</ul>` : '<div class="ez-leer">Keine Ausrüstung in dieser Gruppe.</div>') +
+        (sicht.length ? `<ul class="ez-geraete">${geraeteGruppen(sicht, kontext)}</ul>` : '<div class="ez-leer">Keine Ausrüstung in dieser Gruppe.</div>') +
         '<div class="ez-klein" style="margin-top:.6rem">Bewertung nach den Herstellerlisten. Maßgeblich ist die Originalliste – Tippen öffnet das Gerät mit Original. ' +
         'Bei mehreren Zeilen (Konzentration, Temperatur) zählt in der Übersicht die ungünstigste.</div>';
       for (const b of ziel.querySelectorAll('.ez-filter button')) b.addEventListener('click', () => { bestFilter = b.dataset.k; zeigen(); });
       fotoEinsetzen(ziel);
     };
     zeigen();
+  }
+  // Gerätezeilen der Beständigkeiten: ein Gerät mit seinen Untergeräten in einer Gruppe (li.ez-gruppe > ul.ez-geraete),
+  // damit der Spaltensatz ab 1100 px (app/breit.js) sie nicht trennt; unter 1100 px haben Gruppe und innere Liste keine
+  // eigene Box (display: contents), die Zeilen stehen wie bisher untereinander
+  function geraeteGruppen(sicht, kontext) {
+    const gruppen = [];
+    for (const x of sicht) { if (!x.tiefe || !gruppen.length) gruppen.push([]); gruppen[gruppen.length - 1].push(x); }
+    return gruppen.map(g => g.length > 1 ? `<li class="ez-gruppe"><ul class="ez-geraete">${g.map(x => geraetZeile(x.e, kontext, x)).join('')}</ul></li>`
+      : geraetZeile(g[0].e, kontext, g[0])).join('');
   }
   // Stoffname aus der Liste lesbar: „Chlor , trocken“ → „Chlor, trocken“
   const stoffText = t => String(t || '').replace(/\s+([,;.)])/g, '$1').replace(/\(\s+/g, '(').replace(/\s{2,}/g, ' ').trim();
@@ -1738,16 +1767,24 @@
     if (window.GSZLage && (!teil || teil === 'lage')) GSZLage.beleben(sEl);
     if (teil === 'datenblatt') datenblattSuche(sEl, stoff);
     if (teil === 'bestaendigkeit') bestaendigkeitHtml(stoff, sEl.querySelector('#ez-best'));
-    if (teil === 'psa') { const z = sEl.querySelector('#ez-psa-unsere .ez-leer').parentElement; bestaendigkeitHtml(stoff, z, { nurKategorie: 'Schutzkleidung' })
+    if (teil === 'psa') { const z = sEl.querySelector('#ez-psa-unsere > .ez-psa-unsere-inhalt'); bestaendigkeitHtml(stoff, z, { nurKategorie: 'Schutzkleidung' })
       .then(() => { if (!z.querySelector('.ez-geraete') && !z.querySelector('.ez-leer')) z.insertAdjacentHTML('beforeend', '<div class="ez-leer">Keine Schutzkleidung mit Beständigkeitsliste hinterlegt.</div>'); }); }
   }
-  // Abstand unten = tatsächliche Höhe der Leiste (zweizeilige Beschriftung, Home-Balken), damit nichts darunter verschwindet
+  // Abstand unten = tatsächliche Höhe der Leiste (zweizeilige Beschriftung, Home-Balken), damit nichts darunter verschwindet.
+  // Ab 1100 px steht die Leiste links unter der Kopfleiste (breit.js): --kopf-h = Unterkante der haftenden Kopfleiste
   let leisteRO = null;
   function leisteBeobachten(el, leiste) {
     if (leisteRO) leisteRO.disconnect();
     if (!window.ResizeObserver) return;
-    leisteRO = new ResizeObserver(() => { if (leiste.isConnected && leiste.offsetHeight) el.style.setProperty('--leiste-h', leiste.offsetHeight + 'px'); });
+    const kopfEl = el.querySelector(':scope > .ez-kopf');
+    // erst im nächsten Bild setzen: --kopf-h verschiebt die Seitenleiste, die selbst beobachtet wird (sonst ResizeObserver-Schleife)
+    const setzen = (name, wert) => { if (el.style.getPropertyValue(name) !== wert) el.style.setProperty(name, wert); };
+    leisteRO = new ResizeObserver(() => requestAnimationFrame(() => {
+      if (leiste.isConnected && leiste.offsetHeight) setzen('--leiste-h', leiste.offsetHeight + 'px');
+      if (kopfEl && kopfEl.isConnected && kopfEl.offsetHeight) setzen('--kopf-h', Math.round((parseFloat(getComputedStyle(kopfEl).top) || 0) + kopfEl.offsetHeight) + 'px');
+    }));
     leisteRO.observe(leiste);
+    if (kopfEl) leisteRO.observe(kopfEl);
   }
   let stoffNr = 0;
   GSZ.ansicht('stoff', {

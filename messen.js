@@ -108,7 +108,9 @@
   .ms-bew b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   .ms-schild { display: inline-flex; align-items: center; padding: .2rem .6rem; border-radius: .35rem; font-weight: 800; font-size: .82rem; color: #fff; background: var(--c-voll, var(--grau-voll, #5f6873)); }
   .ms-hinweis { font-size: .85rem; color: var(--ink2); line-height: 1.45; } .ms-hinweis b { color: var(--ink); }
+  .ms-r-a, .ms-r-b { display: contents; }
   .ms-folge { font-size: .85rem; font-weight: 700; color: var(--akzent); }
+  .ms-folge svg { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
   .ms-auswertung { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
   .ms-auswertung li { padding: .5rem .7rem; border-radius: .55rem; background: var(--surface2); border-left: 4px solid var(--ser); font-size: .9rem; }
   .ms-auswertung li.bestaetigt { border-left-color: var(--crit); font-weight: 700; }
@@ -248,14 +250,16 @@
           <button type="button" class="knopf los" data-erg="wert">${ICON.haken}Übernehmen</button>` : ''}</div>`;
     const bewHtml = bew ? `<div class="ms-bew" style="--c:${farb[0]}"><span class="ms-schild" style="--c-voll:${farb[1]}">${esc(bew.stufe === 'unter' || bew.stufe === 'etw4' || bew.stufe === 'etw1' ? STUFE[bew.stufe][2] : STUFE[bew.stufe] ? STUFE[bew.stufe][2] : '')}</span>
         <b>${esc(ergebnisText(r, e))}</b><span>${esc(bew.text || '')}</span>${bew.bereich ? `<span class="ms-hinweis" style="flex-basis:100%"><b>Hinweis:</b> ${esc(bew.bereich)}</span>` : ''}</div>` : '';
-    return `<div class="ms-r" data-roehrchen="${esc(k)}">
+    // zwei Hüllen ohne eigenes Aussehen (display: contents): Kopf, Zeichnung, Umschlag, Hubzahl | Zähler, Querempfindlichkeit, Ergebnis,
+    // Bewertung – beim bekannten Stoff ab 1100 px zwei feste Spalten (breit.js), sonst wie bisher untereinander
+    return `<div class="ms-r" data-roehrchen="${esc(k)}"><div class="ms-r-a">
       <div class="ms-r-kopf">${r.nr ? `<span class="nr">${r.nr}</span>` : ''}<div><h3>${esc(r.name)}${opt.titelZusatz ? ` <small style="font-weight:400;color:var(--ink2)">${esc(opt.titelZusatz)}</small>` : ''}</h3>
         <div class="etw">${r.quer ? `Nachweis von ${esc(r.quer)} über Querempfindlichkeit – nur qualitativ` : r.qualitativ ? 'qualitativer Test' : r.sensor ? esc(r.sensor) + ' · ' + etwText(r) : etwText(r)}${r.bestellnr ? ` · Best.-Nr. ${esc(r.bestellnr)}` : ''}</div></div><div class="ms-tags">${tags}</div></div>
       ${bildHtml(r)}${umschlagHtml(r.umschlag)}
-      ${stufenHtml}${zaehlerHtml}
+      ${stufenHtml}</div><div class="ms-r-b">${zaehlerHtml}
       ${opt.quer ? '' : querHtml(r)}
       ${ergHtml}${bewHtml}
-      ${r.folgeText && e && e.anzeige ? `<div class="ms-folge">${ICON.pfeil} ${esc(r.folgeText)}</div>` : ''}</div>`;
+      ${r.folgeText && e && e.anzeige ? `<div class="ms-folge">${ICON.pfeil} ${esc(r.folgeText)}</div>` : ''}</div></div>`;
   }
   // Ereignisse einer Ansicht mit Röhrchen-Karten (Delegation); finde(k) -> { r, e, setzen(neu) }
   function kartenBedienen(el, finde, neuZeichnen) {
@@ -530,6 +534,8 @@
       <div class="balken" aria-hidden="true"><i></i></div>
       <div class="knoepfe"><button type="button" class="knopf ms-hub" data-set-hub>${ICON.plus}Hub gezählt</button><button type="button" class="knopf" data-set-hub-minus aria-label="Einen Hub zurück">${ICON.minus}</button><button type="button" class="knopf" data-set-hub-null>Neu</button></div>
       <div class="ms-hinweis" style="grid-column:1/-1">${set.huebe ? (z && z.n >= set.huebe ? '<b>Hubzahl erreicht – Markierungen ablesen.</b>' : 'Nach jedem Hub tippen.') : 'Hubzahl nach Gebrauchsanweisung des Sets.'}</div></div>`;
+    // Die Einzelröhrchen stehen in einer eigenen Hülle (.ms-einzel-karten, ohne eigenes Aussehen): ab 1100 px stehen die Karten darin
+    // nebeneinander (breit.js), Überschrift und Hinweis des Panels bleiben darüber
     c.insertAdjacentHTML('beforeend', `${kopfHtml(m, { pid: false })}
       <section class="kachel ez-karte" id="ms-set"><h2>Dräger-Simultantest</h2>
         <div class="ms-seg" role="group" aria-label="Simultantest-Set">${M.SETS.filter(s => !s.begasung).map(s => `<button type="button" data-set="${s.id}" aria-pressed="${s.id === set.id}">${esc(s.name.replace('Simultantest-', '').replace('Simultantest ', ''))}<small>${s.huebe ? s.huebe + ' Hübe' : 'Hübe laut Anleitung'}${s.brand ? ' · Brand-Blatt' : ''}</small></button>`).join('')}</div>
@@ -537,9 +543,9 @@
         ${zaehlerHtml}
         <div style="margin-top:.6rem">${set.kanaele.map(kanal).join('')}</div></section>
       <section class="kachel ez-karte" id="ms-einzel"><h2>Dräger-Einzelröhrchen</h2><div class="ms-hinweis">Nach dem Brand-Blatt der Messstrategie mit diesen Hubzahlen.</div>
-        ${M.BRAND_EINZEL.map(x => { const r = M.roehrchen(x.nr), e = (m.einzel || {})[x.nr];
+        <div class="ms-einzel-karten">${M.BRAND_EINZEL.map(x => { const r = M.roehrchen(x.nr), e = (m.einzel || {})[x.nr];
           const extra = r.stufen.some(s => s.n === x.huebe) ? [] : [{ n: x.huebe, s: null, quelle: 'Brand-Blatt' }];
-          return roehrchenKarte(r, e, { schluessel: 'b', huebe: x.huebe, extraStufen: extra, titelZusatz: `· Brand: ${x.huebe} Hübe` }); }).join('')}</section>
+          return roehrchenKarte(r, e, { schluessel: 'b', huebe: x.huebe, extraStufen: extra, titelZusatz: `· Brand: ${x.huebe} Hübe` }); }).join('')}</div></section>
       <div class="ez-aktionen"><button type="button" class="knopf" data-neu>${ICON.neu}Neue Messung</button><a class="knopf" href="#messen/protokoll">${ICON.doku}Protokoll</a></div>`);
     kopfBedienen(c, m, () => {});
     c.addEventListener('click', ev => {
