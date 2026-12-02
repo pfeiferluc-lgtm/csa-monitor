@@ -336,7 +336,7 @@
       <nav class="st-menue" aria-label="Hauptmenü">
         ${gruppe('Einsatz führen', [
           zeile('#anfahrt', MODUL.anfahrt, 'Anfahrt', 'Unfallort, Route und Windrichtung', ' st-anfahrt'),
-          zeile('#mittel', MODUL.fahrzeug, 'Einsatzmittel', 'Fahrzeuge, Personal und Ausrückestärke'),
+          zeile('#pool', MODUL.fahrzeug, 'Einsatzmittel', 'Fahrzeuge, Personal und Ausrückestärke'),
           zeile('#abschnitte', MODUL.abschnitte, 'Abschnitte', 'Abschnittsleiter und Unterabschnitte'),
           zeile('#doku', MODUL.doku, 'Tagebuch', 'Einträge mit Uhrzeit, am Ende der Bericht'),
           zeile('#trupps', MODUL.trupp, 'Trupps', 'Zeiten unter CSA'),

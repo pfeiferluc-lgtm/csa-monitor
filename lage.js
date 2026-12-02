@@ -193,6 +193,15 @@
     background: var(--surface2); color: var(--ink); font: inherit; font-size: var(--schrift-xs); font-weight: 600; cursor: pointer; }
   .lk-knopf svg { width: 1.2rem; height: 1.2rem; } .lk-knopf:disabled { opacity: .4; }
   .lk-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 .9rem 1rem; border-top: 1px solid var(--line); }
+  /* Einsatzstelle suchen bzw. angetippten Punkt bestätigen: oben über der Karte, rechts neben dem Zoom */
+  .lk-suche { position: absolute; z-index: 1001; top: .6rem; left: 3.5rem; right: calc(.6rem + var(--sicher-rechts, 0px)); max-width: 30rem; display: flex; flex-direction: column; gap: .4rem; }
+  .lk-suche input { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 17px; padding: .55rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--rand-stark);
+    background: var(--surface); color: var(--ink); box-shadow: var(--schatten-ebene); }
+  .lk-treffer:not(:empty), .lk-vorschlag { max-height: 45vh; overflow-y: auto; box-sizing: border-box; padding: .5rem; background: var(--surface); border: 1px solid var(--rand-stark); border-radius: var(--radius-l); box-shadow: var(--schatten-ebene); }
+  .lk-treffer .af-treffer { margin: 0; }
+  .lk-vorschlag { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; } .lk-vorschlag[hidden] { display: none; }
+  .lk-v-text { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: .1rem; } .lk-v-text small { color: var(--muted); overflow-wrap: anywhere; }
+  .lk-vorschlag .knopf { flex: 1 1 0; min-height: 44px; }
   .lk-teil { padding: .8rem 0; border-bottom: 1px solid var(--line); } .lk-teil:last-child { border-bottom: 0; }
   #lagekarteansicht .lk-teil > h2 { margin: 0 0 .5rem; font-size: var(--schrift-m); font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--ink); }
   /* auch iPhone quer: unten wäre neben dem Fenster kaum noch Karte zu sehen */
@@ -602,7 +611,10 @@
           <div class="lk-teil"><h2>Ausbreitung</h2>${ausbHtml(true)}</div>
           <div class="lk-teil"><h2>Karte</h2>${kartenKnoepfe()}${legendeHtml(ab)}${skizzeFeld(ab)}</div>
           <div class="lk-teil"><h2>Bereiche</h2>${ab.html}<div class="lg-knoepfe"><a class="knopf" href="#einsatz">Stoff suchen</a></div></div></div></section>
-      <div class="lg-karte-rahmen" data-lg-karte-rahmen>${kartenFeld(ab)}</div></div>`;
+      <div class="lg-karte-rahmen" data-lg-karte-rahmen>${kartenFeld(ab)}
+        <div class="lk-suche" data-lk-suche><input type="search" data-lk-ort placeholder="Einsatzstelle: Adresse, Firma, Schule …" autocomplete="off" enterkeyhint="search"
+          aria-label="Einsatzstelle suchen: Adresse, Firma oder Einrichtung – oder auf die Karte tippen"><div class="lk-treffer" data-lk-treffer aria-live="polite"></div>
+          <div class="lk-vorschlag" data-lk-vorschlag hidden></div></div></div></div>`;
   }
   // Reiter „Lage“ eines Stoffs
   function stoffTeilHtml(stoff) {
@@ -711,7 +723,8 @@
   async function karteStarten(el, kEl, zugJetzt, ausbJetzt) {
     if (!window.GSZKarte) return null;
     const blatt = el.querySelector('[data-lk-blatt]'), info = el.querySelector('[data-lg-k-info]'), sk = el.querySelector('[data-lg-skizze]'), rahmen = el.querySelector('[data-lg-karte-rahmen]');
-    const d = kEl.dataset, zahl = x => Number(x) || null;
+    const d = kEl.dataset, zahl = x => Number(x) || null, suche = el.querySelector('[data-lk-suche]');
+    let tippen = null;
     await karteEinstLaden().catch(() => {});
     const st = await standortHolen().catch(() => MIEHLEN);
     const u = GSZKarte.unfallort() || GSZKarte.unfallortSetzen(st, st.gps ? 'auto' : 'standard');
@@ -719,7 +732,7 @@
     let k;
     const infoZeigen = async () => {
       const o = GSZKarte.unfallort() || u;
-      const art = o.art === 'hand' ? 'von Hand gesetzt' : o.art === 'gps' || o.art === 'auto' ? 'mein Standort' : o.art === 'anfahrt' ? 'aus der Anfahrt' : 'Standard';
+      const art = o.art === 'hand' ? 'von Hand gesetzt' : o.art === 'gps' || o.art === 'auto' ? 'mein Standort' : o.art === 'anfahrt' ? 'Einsatzstelle' : 'Standard';
       const zeile = name => `<b>Unfallort:</b> ${esc(name || `${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}`)} <i>(${art})</i> · Karte: ${k && k.art === 'google' ? 'Google Maps' : 'OpenStreetMap'}` +
         `${k && k.fehler ? ' <span>(Google: ' + esc(k.fehler) + ')</span>' : ''} · <a href="#" data-lg-google>${googleSchluessel() ? 'Google-Schlüssel ändern' : 'Google Maps einrichten'}</a>`;
       info.innerHTML = zeile('');
@@ -733,8 +746,9 @@
         zone: zoneM ? { m: zoneM, text: schutz ? `ERG: Schutzabstand ${zahlText(schutz)} km in Windrichtung (${nacht ? 'Nacht' : 'Tag'})` : `ERG: Räumung in Windrichtung erwägen (${meter(zoneM)})`,
           kurz: schutz ? `ERG-Schutz ${zahlText(schutz)} km (${nacht ? 'Nacht' : 'Tag'})` : `ERG-Räumung ${meter(zoneM)}` } : null,
         zugGrad: zugJetzt(), ...(ausbJetzt ? (({ olive, still }) => ({ olive, still }))(ausbJetzt()) : {}), google: googleSchluessel(), beiVerschieben: () => infoZeigen(), messpunkte: true, ringe: LS.get('gsz-karte-ringe') === true,
+        ...(suche ? { beiTippen: ort => { if (tippen) tippen(ort); } } : {}),
         // Lagekarte: das Fenster „Lage“ verdeckt den unteren Teil der Karte
-        ...(blatt ? { polster: () => { const r = blatt.getBoundingClientRect(), m = kEl.getBoundingClientRect(); return { unten: r.right > m.left + 1 ? Math.min(r.height, m.height / 2) + 30 : 30 }; } } : {}) });
+        ...(blatt ? { polster: () => { const r = blatt.getBoundingClientRect(), m = kEl.getBoundingClientRect(); return { unten: r.right > m.left + 1 ? Math.min(r.height, m.height / 2) + 30 : 30, oben: suche ? suche.offsetHeight + 30 : 24 }; } } : {}) });
     } catch (e) {
       if (rahmen) rahmen.hidden = true;
       if (blatt) blatt.dataset.hoehe = 'voll';
@@ -745,6 +759,7 @@
     }
     infoZeigen();
     standVerfolgen(el, k, zahl(d.abs), zahl(d.absperr));
+    if (suche) tippen = stelleBeleben(suche, k, infoZeigen);
     if (k.art === 'google') { const n = el.querySelector('[data-lg-k="nacht"]'); if (n) n.hidden = true; }
     for (const b of el.querySelectorAll('[data-lg-k]')) b.addEventListener('click', async () => {
       const w = b.dataset.lgK;
@@ -761,6 +776,38 @@
       if (w === 'voll') vollbild(el, k, !rahmen.classList.contains('voll'));
     });
     return k;
+  }
+  // Lagekarte: Einsatzstelle suchen (Adresse, Firma, Einrichtung) oder auf die Karte tippen – erst eine Stecknadel, gilt nach „Bestätigen“
+  // wie in der Anfahrt (auch ohne Einsatz, zum Nachschauen); sie wird Einsatzstelle der Anfahrt und Unfallort der Lagekarte
+  function stelleBeleben(suche, k, nachher) {
+    const feld = suche.querySelector('[data-lk-ort]'), box = suche.querySelector('[data-lk-vorschlag]');
+    let v = null, nr = 0;
+    const zeigen = () => {
+      box.hidden = !v;
+      box.innerHTML = v ? `<div class="lk-v-text"><b>Einsatzstelle hier?</b><small>${esc(v.name || 'Ort wird ermittelt …')}</small>
+        <small>${v.lat.toFixed(5)}, ${v.lon.toFixed(5)} · zum Verschieben auf die Karte tippen</small></div>
+        <button type="button" class="knopf primaer" data-lk-v="ja">Bestätigen</button><button type="button" class="knopf" data-lk-v="nein">Verwerfen</button>` : '';
+    };
+    const vorschlagen = (ort, zentrieren) => {
+      const mein = ++nr;
+      v = { lat: ort.lat, lon: ort.lon, name: ort.name || '', quelle: ort.quelle || 'karte' };
+      k.setzen({ vorschlag: v }); zeigen();
+      if (zentrieren) k.zeigeBereich([0, 90, 180, 270].map(g => GSZKarte.ziel(ort.lat, ort.lon, g, 180)));
+      if (!v.name) ortName(v).then(n => { if (n && mein === nr) { v.name = n; zeigen(); } }).catch(() => {});
+    };
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-lk-v]'), o = v;
+      if (!b) return;
+      v = null; nr++; k.setzen({ vorschlag: null }); zeigen();
+      if (b.dataset.lkV !== 'ja') return;
+      if (window.GSZAnfahrt && GSZAnfahrt.zielUebernehmen) GSZAnfahrt.zielUebernehmen(o); else GSZKarte.unfallortSetzen(o, 'anfahrt');
+      k.setzen({ unfallort: { lat: o.lat, lon: o.lon } }); k.zentrieren(); nachher();
+      feld.value = '';
+      const B = window.GSZBericht;
+      if (B && B.aktiv && B.aktiv()) B.eintragen(`Einsatzstelle (Lagekarte): ${o.name || o.lat.toFixed(5) + ', ' + o.lon.toFixed(5)}`, 'system');
+    });
+    if (window.GSZAnfahrt && GSZAnfahrt.sucheBeleben) GSZAnfahrt.sucheBeleben(feld, suche.querySelector('[data-lk-treffer]'), t => { feld.blur(); vorschlagen(t, true); });
+    return ort => { suche.querySelector('[data-lk-treffer]').innerHTML = ''; vorschlagen(ort, false); };
   }
   // Vollbild an/aus: Karte über den ganzen Bildschirm; die Zeit- und Winkelwahl wandert auf die Karte (und zurück)
   function vollbild(el, k, an) {

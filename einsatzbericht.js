@@ -167,11 +167,12 @@
   setInterval(() => { if (aktiv() && document.getElementById('eb-start-karte') && !document.hidden) chipZeigen(); }, 30000);
 
   // ---------------------------------------------------------------- Reiter des Einsatzes
-  const REITER = [['doku', 'Tagebuch'], ['mittel', 'Einsatzmittel'], ['abschnitte', 'Abschnitte'], ['trupps', 'Trupps']];
+  // Einsatzmittel starten immer im Fahrzeugpool GSZ; markiert bleibt der Reiter auf beiden Unterseiten
+  const REITER = [['doku', 'Tagebuch'], ['mittel', 'Einsatzmittel', 'pool'], ['abschnitte', 'Abschnitte'], ['trupps', 'Trupps']];
   // direkt nach dem Kopf in die Ansicht hängen
   function reiter(wurzel, hier) {
     wurzel.classList.add('mit-leiste', 'eb-seite');
-    wurzel.insertAdjacentHTML('beforeend', `<nav class="ez-leiste" aria-label="Einsatz">${REITER.map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}><span>${t}</span></a>`).join('')}</nav>`);
+    wurzel.insertAdjacentHTML('beforeend', `<nav class="ez-leiste" aria-label="Einsatz">${REITER.map(([id, t, ziel]) => `<a href="#${ziel || id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}><span>${t}</span></a>`).join('')}</nav>`);
     const an = wurzel.querySelector('.ez-leiste .an'); if (an.scrollIntoView) an.parentNode.scrollLeft = an.offsetLeft - 60;
   }
   const keinEinsatz = () => '<section class="kachel ez-karte eb-leer"><div>Es läuft kein Einsatz.</div><a class="knopf primaer gross" href="#doku">Einsatz beginnen</a></section>';
@@ -241,24 +242,9 @@
   // Einsatzort: beim Tippen Adressen und Orte von Interesse (Firmen, Schulen …) aus der Anfahrt-Suche; Antippen übernimmt Name und Adresse
   // ins Feld und setzt die Einsatzstelle für Anfahrt und Lagekarte
   function ortVorschlagen(feld, box) {
-    let takt = null, lauf = 0, liste = [];
-    feld.addEventListener('input', () => {
-      clearTimeout(takt);
-      const text = feld.value.trim(), mein = ++lauf;
-      if (text.length < 3 || !window.GSZAnfahrt || !GSZAnfahrt.vorschlaege) { box.innerHTML = ''; return; }
-      takt = setTimeout(async () => {
-        const l = await GSZAnfahrt.vorschlaege(text);
-        if (mein !== lauf) return;
-        liste = l;
-        box.innerHTML = l.length ? `<ul class="af-treffer">${l.map((t, i) => `<li><button type="button" data-ortvorschlag="${i}"><span class="af-treffer-text"><b>${esc(t.titel)}</b>
-          <small>${esc([t.art, t.unter].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>` : '';
-      }, 450);
-    });
-    box.addEventListener('click', e => {
-      const b = e.target.closest('[data-ortvorschlag]');
-      if (!b) return;
-      const t = liste[Number(b.dataset.ortvorschlag)];
-      feld.value = t.name; lauf++;
+    if (!window.GSZAnfahrt || !GSZAnfahrt.sucheBeleben) return;
+    GSZAnfahrt.sucheBeleben(feld, box, t => {
+      feld.value = t.name;
       GSZAnfahrt.zielUebernehmen(t);
       box.innerHTML = '<div class="ez-klein" style="margin-top:.45rem">Als Einsatzstelle auf der Karte gesetzt. Liegt sie woanders, in der <a href="#lagekarte">Lagekarte</a> die Stecknadel verschieben.</div>';
     });

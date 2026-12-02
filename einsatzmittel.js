@@ -394,8 +394,10 @@
     a.el.querySelectorAll('.em-rand, .em-autos').forEach((x, i) => { if (roll[i]) x.scrollTop = roll[i]; });
     if (!immer && scrollY !== y) scrollTo(scrollX, y);
     bilderSetzen(a.el);
-    const z = fokus && a.el.querySelector(`[data-fokus="${CSS.escape(fokus)}"]`);
-    if (z) z.focus({ preventScroll: true });
+    // Eine Auswahlliste bekommt den Fokus nicht zurück, iPhone und iPad klappten sie sonst sofort wieder auf; er bleibt in ihrer Zeile (Griff)
+    const z = fokus && a.el.querySelector(`[data-fokus="${CSS.escape(fokus)}"]`), zeile = z && z.tagName === 'SELECT' && z.closest('[data-zieh]');
+    const ziel = zeile ? zeile.querySelector('[data-griff]') : z && z.tagName !== 'SELECT' ? z : null;
+    if (ziel) ziel.focus({ preventScroll: true });
   }
   function ansicht(id, { titel, unter, reiter = false, unterleiste = '', eltern = 'start', inhalt, zoom = false, immer = false }) {
     const el = E.ansichtElement(id + 'ansicht');

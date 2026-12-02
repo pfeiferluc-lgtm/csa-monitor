@@ -5,6 +5,11 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.22.1', datum: '2026-12-02', punkte: [
+    'Karte: Die Einsatzstelle lässt sich auch ohne Einsatz setzen, etwa zum Nachschauen – oben auf der Karte nach Adresse, Firma oder Einrichtung suchen oder auf die Karte tippen, dann „Bestätigen“. Sie gilt auch für die Anfahrt; im laufenden Einsatz steht sie im Tagebuch.',
+    'Einsatzmittel öffnen immer im Reiter „Fahrzeugpool GSZ“.',
+    'iPhone und iPad: Die Funktionsauswahl einer Person klappte nach der Wahl sofort wieder auf. Sie schließt jetzt.',
+  ] },
   { version: '2.22.0', datum: '2026-12-02', punkte: [
     'Abschnittsleitung ohne Fahrzeug: Unter „Fahrzeuge im Einsatz“ steht oben die Kachel „Abschnittsleitung“. Wer aus Miehlen hineingezogen wird, ist Abschnittsleiter (EAL) und steht im Organigramm; weitere Personen bekommen ihre Funktion wie auf einem Fahrzeug.',
     'Der Abschnittsleiter lässt sich weiter als Name eintragen. Im Fenster des Abschnittsleiters steht jetzt auch die Stärke ohne Fahrzeug; sie zählt im Abschnitt Gefahrstoffe und in der Ausrückestärke als eigene Zeile.',

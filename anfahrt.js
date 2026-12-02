@@ -1124,5 +1124,27 @@
     sichern();
     if (window.GSZKarte) GSZKarte.unfallortSetzen(z.ziel, 'anfahrt');
   }
-  window.GSZAnfahrt = { zeigen, ortText, laden, vorschlaege, zielUebernehmen, routenBewerten: () => routenBewerten() };
+  // Ortsfeld mit Vorschlägen beim Tippen (Einsatz beginnen, Lagekarte): Trefferliste in box, Antippen ruft wahl(treffer)
+  function sucheBeleben(feld, box, wahl) {
+    let takt = null, mein = 0, liste = [];
+    feld.addEventListener('input', () => {
+      clearTimeout(takt);
+      const text = feld.value.trim(), nr = ++mein;
+      if (text.length < 3) { box.innerHTML = ''; return; }
+      takt = setTimeout(async () => {
+        const l = await vorschlaege(text);
+        if (nr !== mein) return;
+        liste = l;
+        box.innerHTML = l.length ? `<ul class="af-treffer">${l.map((t, i) => `<li><button type="button" data-ortvorschlag="${i}"><span class="af-treffer-text"><b>${esc(t.titel)}</b>
+          <small>${esc([t.art, t.unter].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>` : '';
+      }, 450);
+    });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-ortvorschlag]');
+      if (!b) return;
+      mein++; box.innerHTML = '';
+      wahl(liste[Number(b.dataset.ortvorschlag)]);
+    });
+  }
+  window.GSZAnfahrt = { zeigen, ortText, laden, vorschlaege, zielUebernehmen, sucheBeleben, routenBewerten: () => routenBewerten() };
 })();
