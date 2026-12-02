@@ -1,1 +1,1 @@
-window.CSA_KONFIG = {"appKey":"","pfad":"/CSA-Monitor-Daten.xlsm","stand":"02.12.2026 01:41"};
+window.CSA_KONFIG = {"appKey":"","pfad":"/CSA-Monitor-Daten.xlsm","stand":"02.12.2026 05:00"};

@@ -5,6 +5,14 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.20.0', datum: '2026-12-02', punkte: [
+    'Anfahrt: Führt die schnellste Route durch die Ausbreitung, fragt die App, ob eine Ausweichroute gesucht werden soll. Sie sucht dann die schnellste Route, die außen herum mit dem Wind im Rücken ankommt.',
+    'Einsatzbeginn: Der Einsatzort schlägt Adressen und Orte vor; die Wahl setzt die Einsatzstelle für Anfahrt und Lagekarte. Alarmstichworte (G1 bis G4.01) werden aus einer Liste gewählt.',
+    'Einsatzmittel in zwei Reitern: „Fahrzeugpool GSZ“ zum Zuweisen, „Fahrzeuge im Einsatz“ zum Einteilen des Personals. Die Teileinheiten stehen deutlich getrennt.',
+    'Stärke: Die Stärke in den Fahrzeug-Einstellungen ist die Maximalbesatzung. Im Einsatz beginnt sie bei null und wird selbst eingetragen; Namen füllen sie auf. Ohne hinterlegte Stärke gibt es keine Obergrenze.',
+    'Funktionen auf dem Fahrzeug nach FwDV 3 und den Trupps des Gefahrstoffkonzepts RLP; Besatzung als eigenes Blatt (PDF, PNG, teilen) und als Tabelle im Einsatzbericht.',
+    'Personen lassen sich jetzt auch am Namen zuverlässig ziehen.',
+  ] },
   { version: '2.19.0', datum: '2026-12-01', punkte: [
     'Neue Menüführung: Start ist ein Hauptmenü mit drei Gruppen, unten (am Computer links) stehen Start, Einsatz, Stoff, Karte und Messen. Der gewählte Reiter ist wie im Browser hervorgehoben.',
     'Einsatzmittel: Fahrzeuge mit Bild, Funkrufname, Bezeichnung und Stärke anlegen (Einstellungen → Fahrzeuge) und im Einsatz zuweisen. Bilder lassen sich zuschneiden, verschieben und zoomen.',

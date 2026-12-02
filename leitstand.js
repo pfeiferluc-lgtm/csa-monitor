@@ -167,7 +167,7 @@
 
   // ---------------------------------------------------------------- Hauptnavigation
   const OHNE = ['anfahrt', 'monitor', 'anwesenheit', 'geraet-neu', 'sdb-neu'];
-  const ZIEL = { lage: ['start', 'einstellungen', 'fahrzeuge'], stoff: ['einsatz', 'stoff', 'sdb', 'ordner', 'geraet', 'datei', 'claude', 'probe'], karte: ['lagekarte'], messen: ['messen', 'messung'], buch: ['doku', 'bericht', 'mittel', 'abschnitte', 'uebersichtsplan', 'trupps', 'gams', 'lagemeldung'] };
+  const ZIEL = { lage: ['start', 'einstellungen', 'fahrzeuge'], stoff: ['einsatz', 'stoff', 'sdb', 'ordner', 'geraet', 'datei', 'claude', 'probe'], karte: ['lagekarte'], messen: ['messen', 'messung'], buch: ['doku', 'bericht', 'mittel', 'pool', 'abschnitte', 'uebersichtsplan', 'besatzung', 'trupps', 'gams', 'lagemeldung'] };
   const nav = document.createElement('nav');
   nav.id = 'gsz-nav'; nav.className = 'gsz-ebene'; nav.setAttribute('aria-label', 'Hauptnavigation');
   nav.innerHTML = [['lage', '#start', 'Start'], ['buch', '#doku', 'Einsatz'], ['stoff', '#einsatz', 'Stoff'], ['karte', '#lagekarte', 'Karte'], ['messen', '#messen', 'Messen']].map(([id, z, t]) => `<a href="${z}" data-nav="${id}">${Z[id]}<span>${t}</span></a>`).join('');
@@ -179,7 +179,7 @@
     if (h === weg[weg.length - 1]) return;
     const zurueck = weg.length > 1 && h === weg[weg.length - 2];
     if (zurueck) weg.pop(); else weg.push(h);
-    if (!m || ['#start', '#einsatz', '#lagekarte', '#messen', '#doku', '#mittel', '#abschnitte', '#trupps', ''].includes(h) && !zurueck) return;
+    if (!m || ['#start', '#einsatz', '#lagekarte', '#messen', '#doku', '#mittel', '#pool', '#abschnitte', '#trupps', ''].includes(h) && !zurueck) return;
     if (['anfahrt', 'lagekarte'].includes(GSZ.aktuell.ansicht)) return;
     m.dataset.rein = zurueck ? 'zurueck' : 'vor';
     setTimeout(() => delete m.dataset.rein, 250);

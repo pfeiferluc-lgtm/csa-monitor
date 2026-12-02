@@ -179,6 +179,12 @@
   // ---------------------------------------------------------------- Ansicht #doku (Tagebuch)
   const dEl = E.ansichtElement('dokuansicht');
   const STIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/></svg>';
+  // Alarmstichworte Gefahrstoff (G1–G4) zur Auswahl statt Freitext; ein älteres freies Stichwort bleibt stehen
+  const STICHWORTE = [['G1', ['G1 Grundstufe', 'G1.01 Ölspur', 'G1.02 aus. Betriebsstoffe PKW<50L', 'G1.03 sonstige Kleinmengen <10L', 'G1.04 AEP GSG 1']],
+    ['G2', ['G2 Grundstufe', 'G2.01 aus. Betriebsstoffe PKW>50L', 'G2.02 AEP GSG 2', 'G2.03 Gasgeruch']], ['G3', ['G3 Grundstufe', 'G3.01 AEP GSG 3', 'G3.02 Gefahrstoffaustritt', 'G3.03 Gasausströmung']],
+    ['G4', ['G4 Grundstufe', 'G4.01 AEP GSG 4']]];
+  const stichwortWahl = (wert = '') => `<select id="eb-stichwort"><option value="">Stichwort wählen</option>${STICHWORTE.map(([g, l]) => `<optgroup label="${g}">${l.map(s => `<option${s === wert ? ' selected' : ''}>${esc(s)}</option>`).join('')}</optgroup>`).join('')}${
+    wert && !STICHWORTE.some(([, l]) => l.includes(wert)) ? `<option selected>${esc(wert)}</option>` : ''}</select>`;
   const SCHNELL = ['Erkundung abgeschlossen', 'Gefahrenbereich festgelegt', 'Absperrung steht', 'Dekon-Platz aufgebaut', 'Messung begonnen', 'Nachalarmierung', 'Lagemeldung an ELW', 'Stoff identifiziert'];
   let offen = null;          // Eintrag, dessen Korrekturfeld gerade offen ist
   const unterZeile = () => { const n = ein.tagebuch.length + ein.messungen.length; return `seit ${uhr(ein.beginn)} · ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`; };
@@ -189,12 +195,14 @@
     reiter(dEl, 'doku');
     if (!aktiv()) {
       dEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Einsatz beginnen</h2>
-        <div class="eb-zeile"><label class="eb-feld">Stichwort<input id="eb-stichwort" placeholder="z. B. ABC 2 – Gefahrstoffaustritt" maxlength="120" autocomplete="off"></label>
+        <div class="eb-zeile"><label class="eb-feld">Alarmstichwort${stichwortWahl()}</label>
           <label class="eb-feld">Einsatzort<input id="eb-ort" placeholder="Straße, Ort" maxlength="160" autocomplete="off" value="${esc(window.GSZAnfahrt && GSZAnfahrt.ortText ? GSZAnfahrt.ortText() : '')}"></label></div>
+        <div data-eb-ortvorschlag aria-live="polite"></div>
         <div class="ez-klein">Ab jetzt merkt sich die App jeden geöffneten Stoff mit Uhrzeit. Der Einsatz bleibt auch nach einem Neustart erhalten.</div></section>
         <section class="kachel ez-karte"><h2>Frühere Berichte</h2><div id="eb-alte"><div class="ez-leer">wird geladen …</div></div></section>
         <div class="gsz-fuss"><button type="button" class="knopf primaer" id="eb-beginnen">${I.plus}Einsatz jetzt beginnen</button></div>`);
       dEl.querySelector('#eb-beginnen').addEventListener('click', () => { beginnen(dEl.querySelector('#eb-stichwort').value.trim(), dEl.querySelector('#eb-ort').value.trim()); dokuZeigen(); });
+      ortVorschlagen(dEl.querySelector('#eb-ort'), dEl.querySelector('[data-eb-ortvorschlag]'));
       alteZeigen(dEl.querySelector('#eb-alte'));
       return;
     }
@@ -207,7 +215,7 @@
       <section class="kachel ez-karte" id="eb-verlauf"><h2>Verlauf</h2><ul class="eb-achse" id="eb-tb-liste"></ul>
         <div class="ez-klein" style="margin-top:.6rem">Das Tagebuch ist dokumentenecht: Gestrichenes bleibt durchgestrichen stehen, die Korrektur steht direkt darunter.</div></section>
       <section class="kachel ez-karte" id="eb-daten"><h2>Einsatz</h2>
-        <div class="eb-zeile"><label class="eb-feld">Stichwort<input id="eb-stichwort" value="${esc(ein.stichwort)}" maxlength="120" autocomplete="off"></label>
+        <div class="eb-zeile"><label class="eb-feld">Alarmstichwort${stichwortWahl(ein.stichwort)}</label>
           <label class="eb-feld">Einsatzort<input id="eb-ort" value="${esc(ein.ort)}" maxlength="160" autocomplete="off"></label></div>
         <div class="lg-knoepfe" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><button class="knopf" id="eb-wind">${I.wind}Wind festhalten</button></div>
         <div class="ez-klein" id="eb-wind-text" style="margin-top:.4rem">${ein.wind.length ? windZeile(ein.wind[ein.wind.length - 1]) : ''}</div></section>
@@ -229,6 +237,31 @@
     dEl.querySelector('#eb-wind').addEventListener('click', async () => { await windMerken(true); const t = dEl.querySelector('#eb-wind-text'); if (t && ein) t.innerHTML = ein.wind.length ? windZeile(ein.wind[ein.wind.length - 1]) : 'Wind nicht abrufbar.'; });
     dEl.querySelector('#eb-ende').addEventListener('click', beenden);
     listenZeigen();
+  }
+  // Einsatzort: beim Tippen Adressen und Orte von Interesse (Firmen, Schulen …) aus der Anfahrt-Suche; Antippen übernimmt Name und Adresse
+  // ins Feld und setzt die Einsatzstelle für Anfahrt und Lagekarte
+  function ortVorschlagen(feld, box) {
+    let takt = null, lauf = 0, liste = [];
+    feld.addEventListener('input', () => {
+      clearTimeout(takt);
+      const text = feld.value.trim(), mein = ++lauf;
+      if (text.length < 3 || !window.GSZAnfahrt || !GSZAnfahrt.vorschlaege) { box.innerHTML = ''; return; }
+      takt = setTimeout(async () => {
+        const l = await GSZAnfahrt.vorschlaege(text);
+        if (mein !== lauf) return;
+        liste = l;
+        box.innerHTML = l.length ? `<ul class="af-treffer">${l.map((t, i) => `<li><button type="button" data-ortvorschlag="${i}"><span class="af-treffer-text"><b>${esc(t.titel)}</b>
+          <small>${esc([t.art, t.unter].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>` : '';
+      }, 450);
+    });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-ortvorschlag]');
+      if (!b) return;
+      const t = liste[Number(b.dataset.ortvorschlag)];
+      feld.value = t.name; lauf++;
+      GSZAnfahrt.zielUebernehmen(t);
+      box.innerHTML = '<div class="ez-klein" style="margin-top:.45rem">Als Einsatzstelle auf der Karte gesetzt. Liegt sie woanders, in der <a href="#lagekarte">Lagekarte</a> die Stecknadel verschieben.</div>';
+    });
   }
   function beginnen(stichwort = '', ort = '') {
     if (aktiv()) return;
@@ -337,10 +370,14 @@
     const l = b.mittel || [], a = b.abschnitte || K.gliederungNeu(), st = x => K.staerkeText(K.summe(x));
     const wer = (titel, x) => [x.name || x.leiter ? `${titel}: ${esc(x.name || x.leiter)}` : '', x.rufname ? esc(x.rufname) : '', x.kanal ? 'Kanal ' + esc(x.kanal) : '', x.auftrag ? 'Auftrag: ' + esc(x.auftrag) : ''].filter(Boolean).join(' · ');
     const name = m => esc(m.rufname || m.bezeichnung), fahrzeuge = x => x.length ? `<div class="klein">${x.map(name).join(', ')}</div>` : '';
+    const fehlt = m => m.einheit === K.HEIMAT ? K.staerkeVon(m).g - m.personal.length : 0;
     const abschnitte = [['Gefahrstoffe', wer('Abschnittsleiter', a.leiter), K.imAbschnitt(l, a, 'leitung'), l.filter(m => !K.imAbschnitt(l, a, '').includes(m))], ...a.uea.map(u => { const x = K.imAbschnitt(l, a, u.id); return [u.name, wer('Leiter', u), x, x]; })].filter(x => x[1] || x[3].length);
     return (l.length ? `<h2>Einsatzmittel</h2><table><tr><th>Fahrzeug</th><th>Teileinheit</th><th>Stärke</th></tr>${l.map(m => { const s = K.staerkeVon(m);
-      return `<tr><td>${name(m)}${m.rufname && m.bezeichnung ? ' · ' + esc(m.bezeichnung) : ''}${m.auftrag ? `<div class="klein">Auftrag: ${esc(m.auftrag)}</div>` : ''}${m.personal.length ? `<div class="klein">${m.personal.map(p => `${esc(p.name)}, ${esc(p.vorname)} (${K.funktion(p.funktion)[1]})`).join('; ')}</div>` : ''}</td><td>${esc(m.einheitName)}</td><td style="white-space:nowrap">${K.staerkeText(s)}</td></tr>`; }).join('')}
+      return `<tr><td>${name(m)}${m.rufname && m.bezeichnung ? ' · ' + esc(m.bezeichnung) : ''}${m.auftrag ? `<div class="klein">Auftrag: ${esc(m.auftrag)}</div>` : ''}</td><td>${esc(m.einheitName)}</td><td style="white-space:nowrap">${K.staerkeText(s)}</td></tr>`; }).join('')}
       <tr><th colspan="2">Gefahrstoffzug gesamt</th><th style="white-space:nowrap">${K.staerkeText(K.summe(l))}</th></tr></table><p class="klein">Stärke: Zugführer / Gruppenführer / Mannschaft // Gesamt (AGT / CSA)</p>` : '') +
+      (l.some(m => m.personal.length || fehlt(m) > 0) ? `<h2>Besatzung</h2><table><tr><th>Fahrzeug</th><th>Funktion</th><th>Name</th></tr>${l.map(m => K.reihe(m.personal).map((p, i) => { const [, f, k] = K.funktion(p.funktion);
+        return `<tr><td>${i ? '' : name(m)}</td><td>${esc(f)}${k ? ` (${esc(k)})` : ''}</td><td>${esc(p.name)}, ${esc(p.vorname)}</td></tr>`; }).join('')
+        + (fehlt(m) > 0 ? `<tr><td>${m.personal.length ? '' : name(m)}</td><td colspan="2" class="klein">${fehlt(m)} nicht namentlich erfasst</td></tr>` : '')).join('')}</table>` : '') +
       (abschnitte.length ? `<h2>Abschnitte</h2><table>${abschnitte.map(([n, w, f, s]) => `<tr><td>${esc(n)}</td><td>${w}${fahrzeuge(f)}</td><td style="white-space:nowrap">${s.length ? st(s) : ''}</td></tr>`).join('')}</table>` : '');
   }
   function berichtHtml(b) {

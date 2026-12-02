@@ -1,8 +1,10 @@
 // Einsatzmittel und Abschnitte (ab 2.19.0), läuft nach einsatzbericht.js und fuehrung.js:
-//   #fahrzeuge   Fahrzeuge voranlegen (Einstellungen): Bild, Funkrufname, Bezeichnung, Ausrückestärke mit AGT und CSA, je Teileinheit
-//   #mittel      Einsatzmittel im laufenden Einsatz: zuweisen, Stärke anpassen, bei der TE Miehlen Personal auf die Fahrzeuge ziehen
+//   #fahrzeuge   Fahrzeuge voranlegen (Einstellungen): Bild, Funkrufname, Bezeichnung, Maximalbesatzung mit AGT und CSA, je Teileinheit
+//   #pool        Fahrzeugpool GSZ im laufenden Einsatz: alle hinterlegten Fahrzeuge, antippen weist zu (eigene Seite, damit beim Zuweisen nichts verrutscht)
+//   #mittel      Fahrzeuge im Einsatz: Stärke eintragen (startet bei null, höchstens die Maximalbesatzung), bei der TE Miehlen Personal auf die Fahrzeuge ziehen
 //   #abschnitte  Abschnittsbildung als Organigramm: Abschnittsleiter Gefahrstoffe, frei benannte Unterabschnitte, Fahrzeuge hineinziehen
 //   #uebersichtsplan  Organigramm auf einem Blatt A4 quer: ansehen, teilen (AirDrop), als PDF oder PNG sichern
+//   #besatzung        Besatzungsliste (Fahrzeug, Funktion, Name) auf einem Blatt A4 hoch, ebenso
 // Vorlagen liegen in der Dropbox unter Einsatz/_App/Einsatzmittel (fahrzeuge.json und Bilder) und auf dem Gerät; der laufende Einsatz
 // hält eigene Kopien (GSZBericht.einsatz.mittel und .abschnitte). Alles, was sich ziehen lässt, geht auch über Tippen.
 (function () {
@@ -89,15 +91,22 @@
   }
   /* Übersichtsplan: weißes Blatt, auch im dunklen Modus */
   .em-planleiste { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .em-planleiste .knopf { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 48px; margin: 0; } .em-planleiste .ez-zoomgruppe { margin-left: auto; } .em-planleiste .ez-zoomgruppe .knopf { width: 48px; padding: 0; } .em-planseite > p { margin: 0; }
-  #uebersichtsplanansicht.ez { padding-bottom: calc(.8rem + var(--nav-h)) !important; }
+  #uebersichtsplanansicht.ez, #besatzungansicht.ez { padding-bottom: calc(.8rem + var(--nav-h)) !important; }
   .em-planseite > .eb-leer { align-self: center; box-sizing: border-box; width: 100%; max-width: 48rem; }
   .em-planseite { display: flex !important; flex-direction: column; align-items: stretch; gap: .6rem; box-sizing: border-box; min-height: 22rem; height: calc(100vh - var(--kopf-hoehe, 0px) - 1.6rem - var(--nav-h)); height: calc(100dvh - var(--kopf-hoehe, 0px) - 1.6rem - var(--nav-h)); } .em-planseite > * { flex: none; } .em-planseite > .em-blatt { flex: 1 1 auto; min-height: 12rem; }
-  .em-blatt { overflow: auto; overscroll-behavior: contain; container-type: size; border-radius: var(--radius-m); background: var(--surface3); } .em-blatt img { display: block; width: calc(min(100cqw, 100cqh * 297 / 210) * var(--z, 1)); margin: 0 auto; background: #fff; }
+  .em-blatt { overflow: auto; overscroll-behavior: contain; container-type: size; border-radius: var(--radius-m); background: var(--surface3); } .em-blatt img { display: block; width: calc(min(100cqw, 100cqh * 297 / 210) * var(--z, 1)); margin: 0 auto; background: #fff; } .hoch .em-blatt img { width: calc(min(100cqw, 100cqh * 210 / 297) * var(--z, 1)); }
+  /* Teileinheiten klar getrennt: großer Name, dunkler Balken oben */
+  .kachel.em-einheit { border-top: 6px solid var(--ink); } :root .ez-karte.em-einheit > h2.em-kopf:first-child { font-size: var(--schrift-xl); font-weight: 800; min-height: 56px; background: var(--surface2); } .em-einheit > .em-kopf .em-st { font-size: var(--schrift-l); }
   .em-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .5rem .6rem; } .em-felder .breit { grid-column: 1 / -1; }
   .em-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem .6rem; min-width: 0; } .em-neu .em-text { align-items: center; }
   .em-dazu { margin-top: .6rem; width: 100%; justify-content: center; }
   /* Ziehen */
   .em-geist { position: fixed !important; left: 0; top: 0; z-index: 9999; margin: 0 !important; pointer-events: none; list-style: none; box-sizing: border-box; border-radius: var(--radius-m); background: var(--surface); color: var(--ink); font-size: 16px; box-shadow: 0 0 0 2px var(--akzent), 0 12px 28px rgba(0, 0, 0, .35); }
+  [data-zieh] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } [data-zieh][data-art="person"] { touch-action: pan-y; }
+  :is(#mittelansicht, #poolansicht) > .em-unterleiste { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 36rem; margin: .75rem auto 0; padding: 4px; box-sizing: border-box; border-radius: var(--radius-m); background: var(--surface3); }
+  .em-unterleiste a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 .5rem; border-radius: calc(var(--radius-m) - 2px); color: var(--muted); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
+  .em-unterleiste a.an { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .2), inset 0 -3px 0 var(--akzent); }
+  .em-drin .em-auf { cursor: default; } .em-drin .em-im { flex: none; font-size: var(--schrift-s); font-weight: 700; color: var(--good); }
   .em-quelle { opacity: .35; } .em-zieht { -webkit-user-select: none; user-select: none; cursor: grabbing; } .em-zieht[data-art="person"] [data-ziel-art="person"], .em-zieht[data-art="mittel"] [data-ziel-art="mittel"] { outline: 2px dashed var(--akzent); outline-offset: -2px; }
   .em-zieht .em-ziel { background: var(--akzent-t) !important; outline-style: solid !important; }
   /* Fenster */
@@ -225,14 +234,18 @@
     return new Promise(ok => { let wahl = null; d.addEventListener('click', e => { const k = e.target.closest('[data-wahl]'); if (k) { wahl = k.dataset.wahl; d.close(); } else if (e.target === d) d.close(); }); d.addEventListener('close', () => ok(wahl)); });
   }
   const ZAEHLER = [['f', 'Zugführer'], ['u', 'Gruppenführer'], ['m', 'Mannschaft'], ['agt', 'davon AGT'], ['csa', 'davon CSA-Träger']];
-  const summeHtml = w => `${staerke({ ...w, g: w.f + w.u + w.m })}`;
-  const zaehlerHtml = w => `<div class="em-zaehler">${ZAEHLER.map(([id, t]) => `<div role="group" aria-label="${t}"><span>${t}</span><button type="button" class="knopf" data-z="${id}" data-um="-1" aria-label="${t}: einer weniger">${Z.minus}</button><output data-w="${id}">${w[id]}</output><button type="button" class="knopf" data-z="${id}" data-um="1" aria-label="${t}: einer mehr">${I.plus}</button></div>`).join('')}</div>
-    <div class="em-summe" aria-live="polite">${summeHtml(w)}</div>`;
-  const zaehlerBeleben = (d, w) => d.addEventListener('click', e => { const k = e.target.closest('[data-um]'); if (!k) return;
-    w[k.dataset.z] = K.zahl(w[k.dataset.z] + Number(k.dataset.um)); d.querySelector(`[data-w="${k.dataset.z}"]`).textContent = w[k.dataset.z]; d.querySelector('.em-summe').innerHTML = summeHtml(w); });
+  // Mit Einsatzmittel m zählen die namentlich Eingeteilten mit (sie füllen die Zahl auf); f+u+m höchstens bis zur Maximalbesatzung, 0 = ohne Grenze
+  const summeHtml = (w, m) => staerke(K.staerkeVon({ personal: (m && m.personal) || [], staerke: w, agt: w.agt, csa: w.csa }));
+  const zaehlerHtml = (w, m) => `<div class="em-zaehler">${ZAEHLER.map(([id, t]) => `<div role="group" aria-label="${t}"><span>${t}</span><button type="button" class="knopf" data-z="${id}" data-um="-1" aria-label="${t}: einer weniger">${Z.minus}</button><output data-w="${id}">${w[id]}</output><button type="button" class="knopf" data-z="${id}" data-um="1" aria-label="${t}: einer mehr">${I.plus}</button></div>`).join('')}</div>
+    <div class="em-summe" aria-live="polite">${summeHtml(w, m)}</div>`;
+  const zaehlerBeleben = (d, w, m) => d.addEventListener('click', e => { const k = e.target.closest('[data-um]'); if (!k) return;
+    const z = k.dataset.z, um = Number(k.dataset.um), grenze = d.querySelector('[data-grenze]');
+    if (um > 0 && m && m.max && ['f', 'u', 'm'].includes(z) && w.f + w.u + w.m >= m.max) { if (grenze) { grenze.textContent = `Maximalbesatzung ${m.max} erreicht.`; grenze.classList.add('ez-warn'); } return; }
+    w[z] = K.zahl(w[z] + um); d.querySelector(`[data-w="${z}"]`).textContent = w[z]; d.querySelector('.em-summe').innerHTML = summeHtml(w, m); });
 
   // ---------------------------------------------------------------- Ziehen: [data-zieh] auf [data-ziel], beide mit der Art „person“ bzw. „mittel“
-  // Griff sofort, Maus an der ganzen Zeile, Finger nach kurzem Halten (sonst würde die Seite nicht mehr rollen); Fahrzeuge haben keinen Griff
+  // Griff sofort, Maus an der ganzen Zeile, Finger nach kurzem Halten (sonst würde die Seite nicht mehr rollen); Personen mit dem Finger
+  // auch sofort, wenn er seitwärts zieht (touch-action: pan-y, senkrecht rollt die Seite); Fahrzeuge haben keinen Griff
   let zieht = null, gezogenAm = 0, nachgezogen = false;
   function ziehbar(wurzel, ablegen) {
     let warten = null;
@@ -279,8 +292,9 @@
     });
     addEventListener('pointermove', e => {
       if (zieht && wurzel.contains(zieht.el)) return bewegen(e.clientX, e.clientY);
-      if (!warten || Math.hypot(e.clientX - warten.x, e.clientY - warten.y) < 6) return;
-      if (warten.sofort) { starten(warten); bewegen(e.clientX, e.clientY); } else los();
+      const dx = warten && Math.abs(e.clientX - warten.x), dy = warten && Math.abs(e.clientY - warten.y);
+      if (!warten || Math.hypot(dx, dy) < 10) return;
+      if (warten.sofort || (warten.el.dataset.art === 'person' && dx > 1.5 * dy)) { starten(warten); bewegen(e.clientX, e.clientY); } else los();
     });
     addEventListener('pointerup', () => { if (zieht ? wurzel.contains(zieht.el) : warten) beenden(false); });
     addEventListener('pointercancel', () => { if (zieht ? wurzel.contains(zieht.el) : warten) beenden(true); });
@@ -315,23 +329,25 @@
   function besetzen(schluessel, mittelId) {
     const p = leute().find(x => x.schluessel === schluessel) || mittel().flatMap(m => m.personal).find(x => x.schluessel === schluessel), alt = mittel().find(m => m.personal.some(x => x.schluessel === schluessel));
     if (!p || (alt ? alt.id : '') === mittelId) return;
+    const ziel = mittelId && nach(mittelId);
+    if (ziel && ziel.max && ziel.personal.length >= ziel.max) { meldung(`${name(ziel)} ist voll: Maximalbesatzung ${ziel.max}.`, 4000); ansage.textContent = `${name(ziel)} ist voll.`; return; }
     K.zuteilen(mittel(), p, mittelId || null);
     B.sichern();
     ansage.textContent = mittelId ? `${personName(p)} sitzt auf ${name(nach(mittelId))}.` : `${personName(p)} ist wieder frei.`;
   }
   // Fenster eines Einsatzmittels: Stärke anpassen, Abschnitt, Auftrag
   function mittelFenster(m, fokus) {
-    const s = K.staerkeVon(m), w = { f: s.f, u: s.u, m: s.m, agt: s.agt, csa: s.csa }, vorher = K.staerkeText(s), besetzt = m.personal.length;
+    const s = K.staerkeVon(m), w = { f: s.f, u: s.u, m: s.m, agt: s.agt, csa: s.csa }, vorher = K.staerkeText(s), n = m.personal.length;
     const d = fenster(`<h2>${esc(name(m))}</h2>${m.rufname && m.bezeichnung ? `<div>${esc(m.bezeichnung)}</div>` : ''}${m.bild ? bildHtml(m) : ''}
-      ${besetzt ? `<div class="em-summe">${summeHtml(w)}</div><p class="ez-klein">Die Stärke ergibt sich aus der Besatzung (${besetzt} ${besetzt === 1 ? 'Person' : 'Personen'}).</p>` : zaehlerHtml(w)}
+      <h3 class="eb-zwischen">Stärke</h3><p class="ez-klein" data-grenze aria-live="polite">${m.max ? `Maximalbesatzung ${m.max}.` : 'Keine Maximalbesatzung hinterlegt.'}${n ? ` ${n} namentlich eingeteilt, sie füllen die Zahl auf.` : ''}</p>${zaehlerHtml(w, m)}
       <div class="em-felder"><label class="eb-feld breit">Abschnitt<select name="abschnitt"><option value="">Nicht zugeordnet</option>${abschnitte().map(([id, n]) => `<option value="${esc(id)}"${m.abschnitt === id ? ' selected' : ''}>${abschnittNr(id) ? abschnittNr(id) + ' ' : ''}${esc(n)}</option>`).join('')}</select></label>
         <label class="eb-feld breit">Auftrag<input name="auftrag" maxlength="160" autocomplete="off" value="${esc(m.auftrag)}"></label></div>
       <div class="knoepfe"><button type="button" class="knopf primaer" data-zu>Fertig</button><button type="button" class="knopf" data-raus>Aus dem Einsatz nehmen</button></div>`, fokus);
-    if (!besetzt) zaehlerBeleben(d, w);
+    zaehlerBeleben(d, w, m);
     d.addEventListener('click', e => { if (e.target.closest('[data-raus]') && herausnehmen(m)) d.close('raus'); });
     d.addEventListener('close', () => {
       if (d.returnValue === 'raus' || !B.aktiv() || !nach(m.id)) return;
-      if (!besetzt) { m.staerke = { f: w.f, u: w.u, m: w.m }; m.agt = w.agt; m.csa = w.csa; const neu = K.staerkeText(K.staerkeVon(m)); if (neu !== vorher) B.eintragen(`${name(m)}: Stärke ${neu} (vorher ${vorher})`, 'system'); }
+      m.staerke = { f: w.f, u: w.u, m: w.m }; m.agt = w.agt; m.csa = w.csa; const neu = K.staerkeText(K.staerkeVon(m)); if (neu !== vorher) B.eintragen(`${name(m)}: Stärke ${neu} (vorher ${vorher})`, 'system');
       const auftrag = d.querySelector('[name="auftrag"]').value.trim();
       if (auftrag !== m.auftrag) { m.auftrag = auftrag; B.eintragen(`${name(m)}: ${auftrag ? 'Auftrag „' + auftrag + '“' : 'Auftrag aufgehoben'}`, 'system'); }
       verschieben(m.id, d.querySelector('[name="abschnitt"]').value);
@@ -350,21 +366,24 @@
     if (!immer && neu === stand) return;
     stand = neu;
     const fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fokus : '';
+    const y = scrollY, roll = [...a.el.querySelectorAll('.em-rand, .em-autos')].map(x => x.scrollTop);
     a.inhalt();
+    a.el.querySelectorAll('.em-rand, .em-autos').forEach((x, i) => { if (roll[i]) x.scrollTop = roll[i]; });
+    if (!immer && scrollY !== y) scrollTo(scrollX, y);
     bilderSetzen(a.el);
     const z = fokus && a.el.querySelector(`[data-fokus="${CSS.escape(fokus)}"]`);
     if (z) z.focus({ preventScroll: true });
   }
-  function ansicht(id, { titel, unter, reiter = false, eltern = 'start', inhalt, zoom = false, immer = false }) {
+  function ansicht(id, { titel, unter, reiter = false, unterleiste = '', eltern = 'start', inhalt, zoom = false, immer = false }) {
     const el = E.ansichtElement(id + 'ansicht');
     ansichten[id] = { el, inhalt() { const s = el.querySelector('.em-seite'); if (s) inhalt(s); const u = el.querySelector('.ez-titel > div'); if (u) u.textContent = unter(); } };
     GSZ.ansicht(id, { element: el, titel: () => titel, verlassen() { if (zoom) E.zoomErlauben(false); }, anzeigen() {
       if (zoom) E.zoomErlauben(true);
       el.innerHTML = '';
       el.appendChild(E.kopf({ titel, unter: esc(unter()), eltern }));
-      if (reiter) B.reiter(el, id);
+      if (reiter) B.reiter(el, reiter === true ? id : reiter);
       if (reiter && !B.aktiv()) { el.insertAdjacentHTML('beforeend', B.keinEinsatz()); stammLaden(); return; }
-      el.insertAdjacentHTML('beforeend', '<div class="em-seite"></div>');
+      el.insertAdjacentHTML('beforeend', unterleiste + '<div class="em-seite"></div>');
       zeichnen(true);
       stammLaden();
     } });
@@ -373,23 +392,25 @@
   document.addEventListener('gsz-einsatz', () => zeichnen());
   document.addEventListener('gsz-personal', () => zeichnen());
 
-  // ---------------------------------------------------------------- Ansicht #mittel
+  // ---------------------------------------------------------------- Ansichten #pool (Fahrzeugpool GSZ) und #mittel (Fahrzeuge im Einsatz)
+  // Zwei Seiten unter dem Reiter Einsatzmittel: beim Zuweisen und beim Einteilen verrutscht so nichts mehr unter dem Finger
   let suchePerson = '', sucheMittel = '', schnellOffen = false;
   const passt = (text, suche) => suche.toLowerCase().split(/\s+/).every(w => text.toLowerCase().includes(w));
   const ortHtml = m => { const n = abschnittNr(m.abschnitt), t = abschnittName(m.abschnitt); return `<span class="ort">${n ? `<span class="em-nr" aria-hidden="true">${n}</span>` : ''}${esc(t)}</span>`; };
   const marken = p => [p.agt ? 'AGT' : '', p.csa ? 'CSA' : '', ...['VF', 'ZF', 'GF'].filter(q => (p.quali || []).includes(q)).slice(0, 1)].filter(Boolean).map(t => `<span class="em-q">${t}</span>`).join('');
   const personHtml = p => `<span><span class="name">${esc(personName(p))}</span>${marken(p) ? `<span class="em-marken">${marken(p)}</span>` : ''}${p.hinweis ? `<span class="em-hinweis">${esc(p.hinweis)}</span>` : ''}</span>`;
   const crewHtml = (m, p) => `<li data-zieh="${esc(p.schluessel)}" data-art="person">${griff(`${personName(p)} verschieben`, 'g:' + p.schluessel)}${personHtml(p)}
-    <label class="em-fkt${p.funktion === 'mann' ? ' offen' : ''}"><span aria-hidden="true">${K.funktion(p.funktion)[2] || 'Funktion'}</span><select data-fkt="${esc(p.schluessel)}" data-fokus="f:${esc(p.schluessel)}" aria-label="Funktion von ${esc(personName(p))}">${K.FUNKTIONEN.map(([id, n, k]) => `<option value="${id}"${id === p.funktion ? ' selected' : ''}>${n}${k ? ` (${k})` : ''}</option>`).join('')}</select></label>
+    <label class="em-fkt${p.funktion === 'mann' ? ' offen' : ''}"><span aria-hidden="true">${K.funktion(p.funktion)[2] || 'Funktion'}</span><select data-fkt="${esc(p.schluessel)}" data-fokus="f:${esc(p.schluessel)}" aria-label="Funktion von ${esc(personName(p))}">${[['fwdv3', 'FwDV 3'], ['rlp', 'Gefahrstoffkonzept RLP'], ['', '']].map(([g, titel]) => { const o = K.FUNKTIONEN.filter(f => f[3] === g).map(([id, n, k]) => `<option value="${id}"${id === p.funktion ? ' selected' : ''}>${n}${k ? ` (${k})` : ''}</option>`).join(''); return titel ? `<optgroup label="${titel}">${o}</optgroup>` : o; }).join('')}</select></label>
     <button type="button" class="em-weg" data-absitzen="${esc(p.schluessel)}" aria-label="${esc(personName(p))} vom Fahrzeug nehmen">${Z.x}</button></li>`;
+  const namentlich = (m, s) => { const n = m.personal.length, rest = s.g - n;
+    return !s.g ? 'Noch keine Stärke eingetragen: Fahrzeug antippen.' : `${n} von ${s.g} namentlich${rest > 0 ? ` · ${rest} ${rest === 1 ? 'fehlt' : 'fehlen'} noch` : ' · vollständig'}`; };
   function kachelHtml(m) {
     const s = K.staerkeVon(m), heimat = m.einheit === K.HEIMAT;
     return `<article class="em-kachel"${heimat ? ` data-ziel="${esc(m.id)}" data-ziel-art="person"` : ''}><button type="button" class="em-auf" data-mittel="${esc(m.id)}" data-fokus="m:${esc(m.id)}" title="${voll(m)}">
         ${namenHtml(m)}${bildHtml(m)}${staerke(s)}${ortHtml(m)}<span class="auf">${esc(m.auftrag)}</span></button>
-      ${heimat ? (m.personal.length ? `<ul class="em-crew">${m.personal.map(p => crewHtml(m, p)).join('')}</ul>` : '<div class="em-leer">Personal hierher ziehen. Bis dahin gilt die hinterlegte Stärke.</div>') + `<button type="button" class="knopf" data-dazu="${esc(m.id)}" data-fokus="d:${esc(m.id)}">${I.plus}Person zuteilen</button>` : ''}</article>`;
+      ${heimat ? (m.personal.length ? `<ul class="em-crew">${m.personal.map(p => crewHtml(m, p)).join('')}</ul>` : '') + `<div class="em-leer">${namentlich(m, s)}</div><button type="button" class="knopf" data-dazu="${esc(m.id)}" data-fokus="d:${esc(m.id)}">${I.plus}Person zuteilen</button>` : s.g ? '' : `<div class="em-leer">${namentlich(m, s)}</div>`}</article>`;
   }
-  const verfuegbar = () => stamm.fahrzeuge.filter(f => !mittel().some(m => m.id === f.id));
-  const zeileHtml = f => { const s = K.staerkeVon(f); return `${bildHtml(f)}<span class="em-text">${namenHtml(f)}<span class="wert">${staerke(s)}</span></span>`; };
+  const zeileHtml = f => { const g = K.staerkeVon(f).g; return `${bildHtml(f)}<span class="em-text">${namenHtml(f)}<span class="wert">${g ? `Maximalbesatzung ${g}` : 'ohne Maximalbesatzung'}</span></span>`; };
   function personalHtml() {
     const alle = leute(), frei = alle.filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel)));
     if (!GSZ.personal) return `<p class="ez-klein" style="margin-top:0">Die Mitglieder kommen aus der Personaltabelle (Übungsanwesenheit).</p><button type="button" class="knopf primaer em-dazu" data-personal>Personal laden</button>`;
@@ -398,32 +419,40 @@
       <ul class="em-liste" style="margin-top:.5rem">${frei.map(p => `<li class="em-person" data-zieh="${esc(p.schluessel)}" data-art="person" data-text="${esc(personName(p))}"${passt(personName(p), suchePerson) ? '' : ' hidden'}>${griff(`${personName(p)} auf ein Fahrzeug ziehen`, 'g:' + p.schluessel)}
         <button type="button" class="em-auf" data-person="${esc(p.schluessel)}" data-fokus="p:${esc(p.schluessel)}">${personHtml(p)}<span class="hinzu">${I.plus}</span></button></li>`).join('')}</ul>${frei.length ? '' : '<div class="ez-leer">Alle eingeteilt.</div>'}`;
   }
-  const mEl = ansicht('mittel', { titel: 'Einsatzmittel', reiter: true, unter: () => B.aktiv() ? `${mittel().length} ${mittel().length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} im Einsatz` : 'Fahrzeuge, Personal und Stärken',
+  const unterleiste = hier => `<nav class="em-unterleiste" aria-label="Einsatzmittel">${[['pool', 'Fahrzeugpool GSZ'], ['mittel', 'Fahrzeuge im Einsatz']].map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+  const imEinsatz = () => `${mittel().length} ${mittel().length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} im Einsatz`;
+  const mEl = ansicht('mittel', { titel: 'Einsatzmittel', reiter: true, unterleiste: unterleiste('mittel'), unter: () => B.aktiv() ? imEinsatz() : 'Fahrzeuge, Personal und Stärken',
     inhalt(s) {
-      const ges = K.summe(mittel()), je = K.jeEinheit(mittel(), stamm), frei = verfuegbar(), heimat = mittel().some(m => m.einheit === K.HEIMAT);
+      const ges = K.summe(mittel()), je = K.jeEinheit(mittel(), stamm), heimat = mittel().some(m => m.einheit === K.HEIMAT);
       s.className = 'em-seite' + (heimat ? ' mit-rand' : '');
+      if (!mittel().length) { s.innerHTML = `<section class="kachel ez-karte eb-leer"><div>Noch kein Fahrzeug im Einsatz.</div><a class="knopf primaer" href="#pool" data-ersetzen="1">${I.plus}Fahrzeuge aus dem Pool zuweisen</a></section>`; return; }
       s.innerHTML = `<div class="em-haupt">
         <section class="kachel ez-karte"><h2>Ausrückestärke</h2><dl class="em-werte"><div class="gesamt"><dt>Gefahrstoffzug gesamt</dt><dd>${staerke(ges)}</dd></div>
-          ${je.map(e => `<div><dt>${esc(e.name)}</dt><dd>${staerke(e.staerke)}</dd></div>`).join('')}</dl><div class="ez-klein" style="margin-top:.5rem">Zugführer / Gruppenführer / Mannschaft // Gesamt</div></section>
-        ${je.map(e => `<section class="kachel ez-karte"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(e.staerke)}</h2><div class="em-raster${e.id === K.HEIMAT ? ' heimat' : ''}">${e.mittel.map(kachelHtml).join('')}</div></section>`).join('')}
-        <section class="kachel ez-karte em-neu"><h2>Fahrzeug zuweisen</h2>${stamm.fahrzeuge.length ? '' : `<p style="margin-top:0">Noch keine Fahrzeuge hinterlegt. Einmal angelegt, stehen sie hier in jedem Einsatz bereit.</p><a class="knopf primaer" href="#fahrzeuge">${I.plus}Fahrzeuge anlegen</a>`}
-          <div class="em-zwei"><div>${frei.length > 8 ? `<label class="eb-feld">Suchen<input type="search" data-suche="mittel" data-fokus="suche-mittel" autocomplete="off" value="${esc(sucheMittel)}"></label>` : ''}
-          ${stamm.einheiten.map(e => [e, frei.filter(f => f.einheit === e.id)]).filter(x => x[1].length).map(([e, l]) => `<div class="em-gruppe">${esc(e.name)}</div><ul class="em-liste">${l.map(f => `<li data-text="${esc(name(f) + ' ' + f.bezeichnung)}"${passt(name(f) + ' ' + f.bezeichnung, sucheMittel) ? '' : ' hidden'}><button type="button" class="em-auf" data-zuweisen="${esc(f.id)}" data-fokus="z:${esc(f.id)}" aria-label="${esc(name(f))} dem Einsatz zuweisen">${zeileHtml(f)}<span class="hinzu">${I.plus}</span></button></li>`).join('')}</ul>`).join('')}
-          ${stamm.fahrzeuge.length && !frei.length ? '<div class="ez-leer">Alle hinterlegten Fahrzeuge sind im Einsatz.</div>' : ''}</div>
-          <details class="ez-mehr" style="margin-top:.75rem"${schnellOffen ? ' open' : ''}><summary>Nicht hinterlegtes Fahrzeug</summary><form class="em-felder" data-schnell style="margin-top:.5rem"><label class="eb-feld">Funkrufname<input name="rufname" maxlength="60" autocomplete="off"></label><label class="eb-feld">Bezeichnung<input name="bezeichnung" maxlength="60" autocomplete="off"></label>
-            <label class="eb-feld">Teileinheit<select name="einheit">${stamm.einheiten.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></label><button class="knopf breit" type="submit">Zuweisen und Stärke eintragen</button></form></details></div></section></div>
+          ${je.map(e => `<div><dt>${esc(e.name)}</dt><dd>${staerke(e.staerke)}</dd></div>`).join('')}</dl><div class="ez-klein" style="margin-top:.5rem">Zugführer / Gruppenführer / Mannschaft // Gesamt</div><a class="knopf em-dazu" href="#besatzung">${I.teilen}Besatzungsliste (PDF, PNG)</a></section>
+        ${je.map(e => `<section class="kachel ez-karte em-einheit"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(e.staerke)}</h2><div class="em-raster${e.id === K.HEIMAT ? ' heimat' : ''}">${e.mittel.map(kachelHtml).join('')}</div></section>`).join('')}</div>
         ${heimat ? `<aside class="kachel ez-karte em-rand" data-ziel="" data-ziel-art="person" aria-label="Personal Miehlen"><h2>Personal ${esc(stamm.einheiten[0].name)}</h2>${personalHtml()}</aside>` : ''}`;
+    } });
+  const pEl = ansicht('pool', { titel: 'Einsatzmittel', reiter: 'mittel', unterleiste: unterleiste('pool'), unter: () => B.aktiv() ? `Fahrzeugpool GSZ · ${imEinsatz()}` : 'Fahrzeugpool GSZ',
+    inhalt(s) {
+      const zeile = f => { const t = name(f) + ' ' + f.bezeichnung, sicht = passt(t, sucheMittel) ? '' : ' hidden';
+        return nach(f.id) ? `<li class="em-drin" data-text="${esc(t)}"${sicht}><div class="em-auf">${zeileHtml(f)}<span class="em-im">Im Einsatz</span></div></li>`
+          : `<li data-text="${esc(t)}"${sicht}><button type="button" class="em-auf" data-zuweisen="${esc(f.id)}" data-fokus="z:${esc(f.id)}" aria-label="${esc(name(f))} dem Einsatz zuweisen">${zeileHtml(f)}<span class="hinzu">${I.plus}</span></button></li>`; };
+      s.className = 'em-seite';
+      s.innerHTML = `<div class="em-haupt spalten">${stamm.fahrzeuge.length > 8 ? `<label class="eb-feld" style="grid-column:1/-1">Suchen<input type="search" data-suche="mittel" data-fokus="suche-mittel" autocomplete="off" value="${esc(sucheMittel)}"></label>` : ''}
+        ${stamm.einheiten.map(e => [e, stamm.fahrzeuge.filter(f => f.einheit === e.id)]).filter(x => x[1].length).map(([e, l]) => `<section class="kachel ez-karte em-einheit em-neu"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span></h2><ul class="em-liste">${l.map(zeile).join('')}</ul></section>`).join('')}
+        <section class="kachel ez-karte em-neu"><h2>Weiteres Fahrzeug</h2>${stamm.fahrzeuge.length ? '' : `<p style="margin-top:0">Noch keine Fahrzeuge hinterlegt. Einmal angelegt, stehen sie hier in jedem Einsatz bereit.</p><a class="knopf primaer" href="#fahrzeuge">${I.plus}Fahrzeuge anlegen</a>`}
+          <details class="ez-mehr" style="margin-top:.75rem"${schnellOffen ? ' open' : ''}><summary>Nicht hinterlegtes Fahrzeug</summary><form class="em-felder" data-schnell style="margin-top:.5rem"><label class="eb-feld">Funkrufname<input name="rufname" maxlength="60" autocomplete="off"></label><label class="eb-feld">Bezeichnung<input name="bezeichnung" maxlength="60" autocomplete="off"></label>
+            <label class="eb-feld">Teileinheit<select name="einheit">${stamm.einheiten.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></label><button class="knopf breit" type="submit">Zuweisen und Stärke eintragen</button></form></details></section></div>`;
     } });
   ziehbar(mEl, besetzen);
   mEl.addEventListener('click', async e => {
     const k = e.target.closest('button'); if (!k) return;
     if (k.dataset.mittel) mittelFenster(nach(k.dataset.mittel), k.dataset.fokus);
-    else if (k.dataset.zuweisen) { const f = stamm.fahrzeuge.find(x => x.id === k.dataset.zuweisen); if (f && !nach(f.id)) zuweisen(f); }
     else if (k.dataset.absitzen) besetzen(k.dataset.absitzen, '');
     else if (k.matches('[data-personal]')) GSZ.adapter.personalAnfordern('mittel');
     else if (k.dataset.person) {
       const p = leute().find(x => x.schluessel === k.dataset.person), l = mittel().filter(m => m.einheit === K.HEIMAT);
-      const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}</span>`]), '', k.dataset.fokus);
+      const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}${m.max ? `, Maximalbesatzung ${m.max}` : ''}</span>`]), '', k.dataset.fokus);
       if (wahl) besetzen(p.schluessel, wahl);
     } else if (k.dataset.dazu) {
       const l = leute().filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel)));
@@ -434,12 +463,15 @@
   mEl.addEventListener('change', e => { const f = e.target.closest('[data-fkt]'); if (!f) return;
     const m = mittel().find(x => x.personal.some(p => p.schluessel === f.dataset.fkt)), p = m && m.personal.find(x => x.schluessel === f.dataset.fkt);
     if (!p) return;
-    K.zuteilen(mittel(), p, m.id, f.value); B.sichern(); ansage.textContent = `${personName(p)}: ${K.funktion(f.value)[1]}.`; });
-  mEl.addEventListener('input', e => { const f = e.target.closest('[data-suche]'); if (!f) return;
+    p.funktion = f.value; B.sichern(); ansage.textContent = `${personName(p)}: ${K.funktion(f.value)[1]}.`; });
+  const suchen = e => { const f = e.target.closest('[data-suche]'); if (!f) return;
     if (f.dataset.suche === 'person') suchePerson = f.value; else sucheMittel = f.value;
-    for (const li of f.closest('section, aside').querySelectorAll('[data-text]')) li.hidden = !passt(li.dataset.text, f.value); });
-  mEl.addEventListener('toggle', e => { if (e.target.matches('details')) schnellOffen = e.target.open; }, true);
-  mEl.addEventListener('submit', e => { const f = e.target.closest('[data-schnell]'); if (!f) return;
+    for (const li of f.closest(f.dataset.suche === 'person' ? 'aside' : '.em-seite').querySelectorAll('[data-text]')) li.hidden = !passt(li.dataset.text, f.value); };
+  mEl.addEventListener('input', suchen); pEl.addEventListener('input', suchen);
+  pEl.addEventListener('click', e => { const k = e.target.closest('[data-zuweisen]'); if (!k) return;
+    const f = stamm.fahrzeuge.find(x => x.id === k.dataset.zuweisen); if (f && !nach(f.id)) zuweisen(f); });
+  pEl.addEventListener('toggle', e => { if (e.target.matches('details')) schnellOffen = e.target.open; }, true);
+  pEl.addEventListener('submit', e => { const f = e.target.closest('[data-schnell]'); if (!f) return;
     e.preventDefault();
     const [v] = K.pruefen({ einheiten: stamm.einheiten, fahrzeuge: [{ id: neueId(), einheit: f.einheit.value, rufname: f.rufname.value, bezeichnung: f.bezeichnung.value }] }).fahrzeuge;
     if (!v) { f.rufname.focus(); return meldung('Bitte Funkrufname oder Bezeichnung eintragen.', 4000); }
@@ -473,7 +505,7 @@
           <div class="em-werk"><button type="button" class="knopf" data-neu data-fokus="neu">${I.plus}Unterabschnitt</button><a class="knopf" href="#uebersichtsplan">${Z.plan}Übersichtsplan</a></div></div>
         <div class="em-uea">${u.map((a, i) => knotenHtml(a.id, String(i + 1), a, [i % sp ? '' : 'erste', i % sp === sp - 1 || i === u.length - 1 ? 'letzte' : '', i % sp || u.length <= sp ? '' : 'rand', i && !(i % sp) ? 'stamm' : ''].join(' '))).join('') || '<div class="ez-leer">Noch kein Unterabschnitt. Die Bezeichnung ist frei wählbar.</div>'}</div>
         <aside class="kachel em-knoten em-pool" data-ziel="" data-ziel-art="mittel" aria-label="Nicht zugeordnete Fahrzeuge"><h2 class="em-kopf"><span class="name">Nicht zugeordnet</span>${staerke(K.summe(pool))}</h2>
-          ${mittel().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#mittel" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>`;
+          ${mittel().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#pool" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>`;
       requestAnimationFrame(dichtPruefen);
     } });
   ziehbar(aEl, verschieben);
@@ -516,72 +548,78 @@
     });
   }
 
-  // ---------------------------------------------------------------- Ansicht #uebersichtsplan: Organigramm auf einem Blatt A4 quer; teilen (AirDrop), PDF, PNG
+  // ---------------------------------------------------------------- Blätter zum Teilen (AirDrop), als PDF oder PNG: #uebersichtsplan (Organigramm, A4 quer), #besatzung (Besatzungsliste, A4 hoch)
   const zweistellig = n => String(n).padStart(2, '0'), tag = d => `${zweistellig(d.getDate())}.${zweistellig(d.getMonth() + 1)}.${d.getFullYear()}`;
   let mess = null;
-  function planSvg() {
+  const kopfdaten = () => {
     const e = B.einsatz, jetzt = new Date();
     mess = mess || document.createElement('canvas').getContext('2d');
-    return K.plan({ titel: e.stichwort || 'Einsatz', unter: [e.ort, `Beginn ${tag(new Date(e.beginn))} ${B.uhr(e.beginn)} Uhr`].filter(Boolean).join(' · '), stand: `Stand ${tag(jetzt)} ${B.uhr(jetzt.getTime())} Uhr`,
-      gliederung: gl(), mittel: mittel(), stamm, mass: (t, px, fett) => { mess.font = `${fett ? '700 ' : ''}${px}px Helvetica, Arial, sans-serif`; return mess.measureText(t).width; } });
-  }
+    return { titel: e.stichwort || 'Einsatz', unter: [e.ort, `Beginn ${tag(new Date(e.beginn))} ${B.uhr(e.beginn)} Uhr`].filter(Boolean).join(' · '), stand: `Stand ${tag(jetzt)} ${B.uhr(jetzt.getTime())} Uhr`,
+      mittel: mittel(), stamm, mass: (t, px, fett) => { mess.font = `${fett ? '700 ' : ''}${px}px Helvetica, Arial, sans-serif`; return mess.measureText(t).width; } };
+  };
   const alsBild = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  // A4 quer mit 300 dpi
-  async function planDatei(art) {
-    const bild = new Image();
-    await new Promise((ok, nein) => { bild.onload = ok; bild.onerror = () => nein(new Error('Bild nicht erzeugt')); bild.src = alsBild(planSvg()); });
-    const c = document.createElement('canvas'); c.width = 3508; c.height = 2480;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height);
-    const blob = await new Promise((ok, nein) => c.toBlob(b => b ? ok(b) : nein(new Error('zu wenig Speicher')), art === 'png' ? 'image/png' : 'image/jpeg', .92));
-    const d = new Date(), name = `Einsatzübersicht ${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistellig(d.getDate())} ${zweistellig(d.getHours())}-${zweistellig(d.getMinutes())}.${art}`;
-    return new File(art === 'png' ? [blob] : [K.pdf(new Uint8Array(await blob.arrayBuffer()), c.width, c.height)], name, { type: art === 'png' ? 'image/png' : 'application/pdf' });
-  }
   const istIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const kannTeilen = () => !!(window.csa && window.csa.teilen) || !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }));
-  // Teilen: auf iPhone und iPad der Teilen-Dialog (AirDrop, Dateien, Fotos), am Mac das Teilen-Menü
-  async function planAusgeben(art, teilen) {
-    try {
-      const f = planFertig[art] && planFertig.stand === planStand ? planFertig[art] : await planDatei(art);
-      if (teilen && window.csa && window.csa.teilen) await window.csa.teilen(f.name, new Uint8Array(await f.arrayBuffer()));
-      else if (teilen) await navigator.share({ files: [f], title: f.name });
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-    } catch (e) { if (e.name !== 'AbortError') meldung(`${teilen ? 'Teilen' : 'Speichern'} nicht möglich: ${e.message}`, 6000); }
+  function blatt(id, { titel, eltern, unter, datei, quer, svg, alt }) {
+    // Safari erlaubt das Teilen nur unmittelbar nach dem Tippen: beide Dateien liegen deshalb schon bereit
+    let fuerStand = '', zoom = 1;
+    const fertig = {};
+    // A4 mit 300 dpi
+    async function erzeugen(art) {
+      const bild = new Image();
+      await new Promise((ok, nein) => { bild.onload = ok; bild.onerror = () => nein(new Error('Bild nicht erzeugt')); bild.src = alsBild(svg()); });
+      const c = document.createElement('canvas'); [c.width, c.height] = quer ? [3508, 2480] : [2480, 3508];
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok, nein) => c.toBlob(b => b ? ok(b) : nein(new Error('zu wenig Speicher')), art === 'png' ? 'image/png' : 'image/jpeg', .92));
+      const d = new Date(), name = `${datei} ${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistellig(d.getDate())} ${zweistellig(d.getHours())}-${zweistellig(d.getMinutes())}.${art}`;
+      return new File(art === 'png' ? [blob] : [K.pdf(new Uint8Array(await blob.arrayBuffer()), c.width, c.height)], name, { type: art === 'png' ? 'image/png' : 'application/pdf' });
+    }
+    // Teilen: auf iPhone und iPad der Teilen-Dialog (AirDrop, Dateien, Fotos), am Mac das Teilen-Menü
+    async function ausgeben(art, teilen) {
+      try {
+        const f = fertig[art] && fertig.stand === fuerStand ? fertig[art] : await erzeugen(art);
+        if (teilen && window.csa && window.csa.teilen) await window.csa.teilen(f.name, new Uint8Array(await f.arrayBuffer()));
+        else if (teilen) await navigator.share({ files: [f], title: f.name });
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+      } catch (e) { if (e.name !== 'AbortError') meldung(`${teilen ? 'Teilen' : 'Speichern'} nicht möglich: ${e.message}`, 6000); }
+    }
+    async function vorbereiten() {
+      const fuer = fuerStand;
+      for (const art of ['pdf', 'png']) { const f = await erzeugen(art).catch(() => null); if (fuer !== fuerStand) return; fertig.stand = fuer; fertig[art] = f; }
+    }
+    const el = ansicht(id, { titel, eltern, zoom: true, unter: () => B.aktiv() ? unter : 'Es läuft kein Einsatz',
+      inhalt(s) {
+        s.className = 'em-seite em-planseite' + (quer ? '' : ' hoch');
+        if (!B.aktiv()) { s.innerHTML = B.keinEinsatz(); return; }
+        const teilen = kannTeilen();
+        fuerStand = schluessel();
+        s.innerHTML = `<div class="em-planleiste">${teilen ? `<button type="button" class="knopf primaer" data-plan="pdf" data-teilen data-fokus="pdf-t">${I.teilen}PDF teilen</button><button type="button" class="knopf" data-plan="png" data-teilen data-fokus="png-t">${I.teilen}PNG teilen</button>` : ''}
+            ${teilen && istIos() ? '' : `<button type="button" class="knopf" data-plan="pdf" data-fokus="pdf">PDF speichern</button><button type="button" class="knopf" data-plan="png" data-fokus="png">PNG speichern</button>`}
+            <span class="ez-zoomgruppe"><button type="button" class="knopf" data-zoom="-.5" data-fokus="z-" aria-label="Kleiner">${Z.minus}</button><button type="button" class="knopf" data-zoom="0" data-fokus="z0" aria-label="Einpassen">${Z.ganz}</button><button type="button" class="knopf" data-zoom=".5" data-fokus="z+" aria-label="Größer">${I.plus}</button></span></div>
+          ${teilen ? '<p class="ez-klein">Teilen: AirDrop, Nachrichten, Mail oder in Dateien und Fotos sichern.</p>' : ''}
+          <div class="em-blatt" tabindex="0" role="region" aria-label="${titel}" style="--z:${zoom}"><img alt="${alt()}" src="${esc(alsBild(svg()))}"></div>`;
+        vorbereiten();
+      } });
+    el.addEventListener('click', e => {
+      const k = e.target.closest('[data-plan], [data-zoom]'); if (!k) return;
+      if (k.dataset.plan) return ausgeben(k.dataset.plan, k.hasAttribute('data-teilen'));
+      zoom = k.dataset.zoom === '0' ? 1 : Math.min(4, Math.max(1, zoom + Number(k.dataset.zoom)));
+      el.querySelector('.em-blatt').style.setProperty('--z', zoom);
+    });
   }
-  // Safari erlaubt das Teilen nur unmittelbar nach dem Tippen: beide Dateien liegen deshalb schon bereit
-  let planStand = '', planZoom = 1;
-  const planFertig = {};
-  async function planVorbereiten() {
-    const fuer = planStand;
-    for (const art of ['pdf', 'png']) { const f = await planDatei(art).catch(() => null); if (fuer !== planStand) return; planFertig.stand = fuer; planFertig[art] = f; }
-  }
-  const pEl = ansicht('uebersichtsplan', { titel: 'Übersichtsplan', eltern: 'abschnitte', zoom: true, unter: () => B.aktiv() ? 'Einsatzübersicht als Organigramm' : 'Es läuft kein Einsatz',
-    inhalt(s) {
-      s.className = 'em-seite em-planseite';
-      if (!B.aktiv()) { s.innerHTML = B.keinEinsatz(); return; }
-      const svg = planSvg(), teilen = kannTeilen();
-      planStand = schluessel();
-      s.innerHTML = `<div class="em-planleiste">${teilen ? `<button type="button" class="knopf primaer" data-plan="pdf" data-teilen data-fokus="pdf-t">${I.teilen}PDF teilen</button><button type="button" class="knopf" data-plan="png" data-teilen data-fokus="png-t">${I.teilen}PNG teilen</button>` : ''}
-          ${teilen && istIos() ? '' : `<button type="button" class="knopf" data-plan="pdf" data-fokus="pdf">PDF speichern</button><button type="button" class="knopf" data-plan="png" data-fokus="png">PNG speichern</button>`}
-          <span class="ez-zoomgruppe"><button type="button" class="knopf" data-zoom="-.5" data-fokus="z-" aria-label="Kleiner">${Z.minus}</button><button type="button" class="knopf" data-zoom="0" data-fokus="z0" aria-label="Einpassen">${Z.ganz}</button><button type="button" class="knopf" data-zoom=".5" data-fokus="z+" aria-label="Größer">${I.plus}</button></span></div>
-        ${teilen ? '<p class="ez-klein">Teilen: AirDrop, Nachrichten, Mail oder in Dateien und Fotos sichern.</p>' : ''}
-        <div class="em-blatt" tabindex="0" role="region" aria-label="Übersichtsplan" style="--z:${planZoom}"><img alt="Organigramm: Abschnittsleiter Gefahrstoffe${gl().uea.map(a => `, ${esc(a.name)}`).join('')}. Stärke ${K.staerkeText(K.summe(mittel()))}" src="${esc(alsBild(svg))}"></div>`;
-      planVorbereiten();
-    } });
-  pEl.addEventListener('click', e => {
-    const k = e.target.closest('[data-plan], [data-zoom]'); if (!k) return;
-    if (k.dataset.plan) return planAusgeben(k.dataset.plan, k.hasAttribute('data-teilen'));
-    planZoom = k.dataset.zoom === '0' ? 1 : Math.min(4, Math.max(1, planZoom + Number(k.dataset.zoom)));
-    pEl.querySelector('.em-blatt').style.setProperty('--z', planZoom);
-  });
+  blatt('uebersichtsplan', { titel: 'Übersichtsplan', eltern: 'abschnitte', unter: 'Einsatzübersicht als Organigramm', datei: 'Einsatzübersicht', quer: true, svg: () => K.plan({ ...kopfdaten(), gliederung: gl() }),
+    alt: () => `Organigramm: Abschnittsleiter Gefahrstoffe${gl().uea.map(a => `, ${esc(a.name)}`).join('')}. Stärke ${K.staerkeText(K.summe(mittel()))}` });
+  blatt('besatzung', { titel: 'Besatzungsliste', eltern: 'mittel', unter: 'Fahrzeuge mit Besatzung und Funktion', datei: 'Besatzung', quer: false, svg: () => K.besatzung(kopfdaten()),
+    alt: () => `Besatzungsliste: ${mittel().map(m => esc(name(m)) + (m.personal.length ? ': ' + m.personal.map(p => esc(`${K.funktion(p.funktion)[1]} ${personName(p)}`)).join(', ') : '')).join('; ')}` });
 
   // ---------------------------------------------------------------- Ansicht #fahrzeuge (Einstellungen)
   const fEl = ansicht('fahrzeuge', { titel: 'Fahrzeuge', eltern: 'einstellungen', unter: () => `${stamm.fahrzeuge.length} ${stamm.fahrzeuge.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} in ${stamm.einheiten.length} ${stamm.einheiten.length === 1 ? 'Teileinheit' : 'Teileinheiten'}`,
     inhalt(s) {
       s.innerHTML = `<div class="em-haupt spalten">${stamm.einheiten.map(e => { const l = stamm.fahrzeuge.filter(f => f.einheit === e.id), st = K.summe(l);
-        return `<section class="kachel ez-karte"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(st)}<button type="button" class="knopf" data-einheit="${esc(e.id)}" data-fokus="e:${esc(e.id)}" aria-label="Teileinheit ${esc(e.name)} ändern">${Z.stift}</button></h2>
+        return `<section class="kachel ez-karte em-einheit"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(st)}<button type="button" class="knopf" data-einheit="${esc(e.id)}" data-fokus="e:${esc(e.id)}" aria-label="Teileinheit ${esc(e.name)} ändern">${Z.stift}</button></h2>
           ${l.length ? `<div class="em-raster">${l.map(f => { const s = K.staerkeVon(f); return `<article class="em-kachel"><button type="button" class="em-auf" data-fahrzeug="${esc(f.id)}" data-fokus="f:${esc(f.id)}" title="${voll(f)}">${namenHtml(f)}${bildHtml(f)}${staerke(s)}</button></article>`; }).join('')}</div>` : '<div class="ez-klein">Noch kein Fahrzeug.</div>'}
           <button type="button" class="knopf em-dazu" data-neu="${esc(e.id)}" data-fokus="n:${esc(e.id)}">${I.plus}Fahrzeug anlegen</button></section>`; }).join('')}
-        <section class="kachel ez-karte"><h2>Teileinheiten</h2><p class="ez-klein" style="margin-top:0">Bei Fahrzeugen der ersten Teileinheit (${esc(stamm.einheiten[0].name)}) lässt sich im Einsatz Personal aus der Personaltabelle zuteilen. Bei allen anderen wird die Stärke eingetragen.</p>
+        <section class="kachel ez-karte"><h2>Teileinheiten</h2><p class="ez-klein" style="margin-top:0">Bei Fahrzeugen der ersten Teileinheit (${esc(stamm.einheiten[0].name)}) lässt sich im Einsatz Personal aus der Personaltabelle zuteilen. Bei allen anderen wird die Stärke eingetragen. Die hier hinterlegte Stärke ist die Maximalbesatzung, im Einsatz startet die Stärke bei null.</p>
           <button type="button" class="knopf" data-einheit="" data-fokus="e:neu">${I.plus}Teileinheit hinzufügen</button></section></div>`;
     } });
   fEl.addEventListener('click', e => {
@@ -601,7 +639,7 @@
       <input type="file" accept="image/*" hidden><div class="reihe"><button type="button" class="knopf" data-waehlen>${I.bild}Bild wählen</button><button type="button" class="knopf" data-ohne>Bild entfernen</button></div>
       <div class="em-felder"><label class="eb-feld">Funkrufname<input name="rufname" maxlength="60" autocomplete="off" value="${esc(f ? f.rufname : '')}"></label><label class="eb-feld">Fahrzeugbezeichnung<input name="bezeichnung" maxlength="60" autocomplete="off" placeholder="z. B. GW-G" value="${esc(f ? f.bezeichnung : '')}"></label>
         <label class="eb-feld breit">Teileinheit<select name="einheit">${stamm.einheiten.map(e => `<option value="${esc(e.id)}"${e.id === (f ? f.einheit : einheit) ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label></div>
-      <h3 class="eb-zwischen">Ausrückestärke</h3>${zaehlerHtml(w)}<p class="ez-warn" data-fehler role="alert" hidden></p>
+      <h3 class="eb-zwischen">Maximalbesatzung</h3><p class="ez-klein" style="margin-top:0">Höchstens so viele fahren im Einsatz mit. Dort startet die Stärke bei null und wird eingetragen. Bleibt alles auf 0, gibt es keine Obergrenze.</p>${zaehlerHtml(w)}<p class="ez-warn" data-fehler role="alert" hidden></p>
       <div class="knoepfe"><button class="knopf primaer" type="submit">Speichern</button><button type="button" class="knopf" data-zu>Abbrechen</button>${f ? `<button type="button" class="knopf" data-loeschen>${I.muell}Fahrzeug löschen</button>` : ''}</div></form>`, fokus);
     const rahmen = d.querySelector('[data-bild]'), mehr = d.querySelector('[data-schnitt]'), regler = mehr.querySelector('input'), verhaeltnis = i => i.naturalWidth ? i.naturalWidth / i.naturalHeight : K.RAHMEN;
     const schnittSetzen = s => { const i = rahmen.querySelector('img'); if (!i) return; schnitt = K.schnittHalten(s, verhaeltnis(i)); i.setAttribute('style', schnittStil(schnitt)); regler.value = schnitt.z; mehr.querySelector('b').textContent = `${Math.round(schnitt.z * 100)} %`; };

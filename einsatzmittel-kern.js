@@ -5,9 +5,16 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const FORMAT = 'gsz-einsatzmittel-1', HEIMAT = 'miehlen';
-  // Funktionen nach Gefahrstoffkonzept RLP; in der Stärkemeldung zählen alle außer Zug- und Gruppenführer als Mannschaft
-  const FUNKTIONEN = [['zf', 'Zugführer', 'ZF'], ['gf', 'Gruppenführer', 'GF'], ['ma', 'Maschinist', 'Ma'], ['fuetr', 'Führungstrupp', 'Fü-Tr'], ['gtr', 'Gerätetrupp', 'G-Tr'],
-    ['metr', 'Messtrupp', 'Me-Tr'], ['atr', 'Angriffstrupp', 'A-Tr'], ['sitr', 'Sicherheitstrupp', 'Si-Tr'], ['str', 'Schwarztrupp', 'S-Tr'], ['wtr', 'Weißtrupp', 'W-Tr'], ['mann', 'Mannschaft', '']];
+  // Funktionen nach FwDV 3 (Zugtrupp, Gruppe, Staffel, selbstständiger Trupp), dazu die Trupps aus dem Gefahrstoffkonzept RLP.
+  // Stärkemeldung wie FwDV 3 (Zug 1/3/18/22): Zugführer vorn, Unterführer in der Mitte, alle anderen Mannschaft.
+  const FUNKTIONEN = [['zf', 'Zugführer', 'ZF', 'fwdv3'], ['gf', 'Gruppenführer', 'GF', 'fwdv3'], ['staf', 'Staffelführer', 'StFü', 'fwdv3'],
+    ['tf', 'Truppführer (selbstständiger Trupp)', 'TF', 'fwdv3'], ['fuass', 'Führungsassistent', 'FüAss', 'fwdv3'], ['me', 'Melder', 'Me', 'fwdv3'],
+    ['ma', 'Maschinist', 'Ma', 'fwdv3'], ['fa', 'Fahrer', 'Fa', 'fwdv3'], ['atf', 'Angriffstruppführer', 'ATF', 'fwdv3'], ['atm', 'Angriffstruppmann', 'ATM', 'fwdv3'],
+    ['wtf', 'Wassertruppführer', 'WTF', 'fwdv3'], ['wtm', 'Wassertruppmann', 'WTM', 'fwdv3'], ['sctf', 'Schlauchtruppführer', 'STF', 'fwdv3'], ['sctm', 'Schlauchtruppmann', 'STM', 'fwdv3'],
+    ['tm', 'Truppmann (selbstständiger Trupp)', 'TM', 'fwdv3'],
+    ['fuetr', 'Führungstrupp', 'Fü-Tr', 'rlp'], ['gtr', 'Gerätetrupp', 'G-Tr', 'rlp'], ['metr', 'Messtrupp', 'Me-Tr', 'rlp'], ['atr', 'Angriffstrupp', 'A-Tr', 'rlp'],
+    ['sitr', 'Sicherheitstrupp', 'Si-Tr', 'rlp'], ['str', 'Schwarztrupp', 'S-Tr', 'rlp'], ['wtr', 'Weißtrupp', 'W-Tr', 'rlp'], ['mann', 'Mannschaft', '', '']];
+  const UNTERFUEHRER = ['gf', 'staf', 'tf', 'fuass'];
   const funktion = id => FUNKTIONEN.find(f => f[0] === id) || FUNKTIONEN[FUNKTIONEN.length - 1];
   const rang = id => FUNKTIONEN.indexOf(funktion(id));
 
@@ -16,16 +23,15 @@
   const istId = x => /^[a-z0-9-]{1,40}$/.test(String(x));
   const istBild = x => /^[a-z0-9-]{1,60}\.(png|jpg)$/.test(String(x));
 
-  // Stärke eines Einsatzmittels: aus der Besatzung, sobald jemand eingeteilt ist, sonst der eingetragene Wert
+  // Stärke eines Einsatzmittels: es zählt die eingetragene Zahl. Namentlich Eingeteilte füllen sie auf und zählen erst darüber hinaus;
+  // eine Führungskraft ohne eingetragenen Führungsposten nimmt einen Platz der Mannschaft ein.
   function staerkeVon(m) {
-    const p = m.personal || [], s = m.staerke || {};
-    const a = p.length
-      ? { f: p.filter(x => x.funktion === 'zf').length, u: p.filter(x => x.funktion === 'gf').length, agt: p.filter(x => x.agt).length, csa: p.filter(x => x.csa).length }
-      : { f: zahl(s.f), u: zahl(s.u), agt: zahl(m.agt), csa: zahl(m.csa) };
-    a.m = p.length ? p.length - a.f - a.u : zahl(s.m);
-    a.g = a.f + a.u + a.m;
-    return a;
+    const p = m.personal || [], s = m.staerke || {}, wie = l => p.filter(x => l.includes(x.funktion)).length, nf = wie(['zf']), nu = wie(UNTERFUEHRER);
+    const f = Math.max(zahl(s.f), nf), u = Math.max(zahl(s.u), nu), mann = Math.max(zahl(s.f) + zahl(s.u) + zahl(s.m) - f - u, p.length - nf - nu);
+    return { f, u, m: mann, g: f + u + mann, agt: Math.max(zahl(m.agt), p.filter(x => x.agt).length), csa: Math.max(zahl(m.csa), p.filter(x => x.csa).length) };
   }
+  // Besatzung nach Funktion geordnet (für Listen und Bericht; auf dem Fahrzeug bleibt die Reihenfolge beim Ändern der Funktion stehen)
+  const reihe = l => [...l].sort((a, b) => rang(a.funktion) - rang(b.funktion) || a.name.localeCompare(b.name, 'de'));
   const summe = liste => liste.map(staerkeVon).reduce((a, b) => { for (const k of Object.keys(a)) a[k] += b[k]; return a; }, { f: 0, u: 0, m: 0, g: 0, agt: 0, csa: 0 });
   const staerkeText = s => `${s.f}/${s.u}/${s.m} // ${s.g} (${s.agt}/${s.csa})`;
 
@@ -42,9 +48,9 @@
   }
   // Vorschlag für die Funktion beim Zuteilen: freie Führungsposten zuerst, nur mit passendem Lehrgang
   function funktionVorschlag(m, p) {
-    const q = p.quali || [], s = m.staerke || {}, hat = f => (m.personal || []).filter(x => x.funktion === f).length;
-    if ((q.includes('ZF') || q.includes('VF')) && zahl(s.f) > hat('zf')) return 'zf';
-    if ((q.includes('GF') || q.includes('ZF') || q.includes('VF')) && zahl(s.u) > hat('gf')) return 'gf';
+    const q = p.quali || [], s = m.staerke || {}, hat = f => (m.personal || []).filter(x => f.includes(x.funktion)).length;
+    if ((q.includes('ZF') || q.includes('VF')) && zahl(s.f) > hat(['zf'])) return 'zf';
+    if ((q.includes('GF') || q.includes('ZF') || q.includes('VF')) && zahl(s.u) > hat(UNTERFUEHRER)) return 'gf';
     return 'mann';
   }
   // Eine Person sitzt immer nur auf einem Fahrzeug; mittelId = null nimmt sie ganz heraus
@@ -54,7 +60,7 @@
     if (!ziel) return null;
     const neu = { schluessel: person.schluessel, name: person.name, vorname: person.vorname, funktion: funktionId || funktionVorschlag(ziel, person), agt: !!person.agt, csa: !!person.csa, hinweis: person.hinweis || '' };
     ziel.personal.push(neu);
-    ziel.personal.sort((a, b) => rang(a.funktion) - rang(b.funktion) || a.name.localeCompare(b.name, 'de'));
+    ziel.personal = reihe(ziel.personal);
     return neu;
   }
 
@@ -93,9 +99,10 @@
   }
   // Zwei Geräte haben unabhängig geändert: nichts verlieren, bei gleichem Fahrzeug gilt der eigene Stand
   const verbinden = (eigen, fern) => pruefen({ geaendert: eigen.geaendert, einheiten: [...fern.einheiten, ...eigen.einheiten], fahrzeuge: [...eigen.fahrzeuge, ...fern.fahrzeuge] });
-  // Vorlage → Einsatzmittel im laufenden Einsatz (Kopie: spätere Änderungen an der Vorlage ändern den Einsatz nicht)
+  // Vorlage → Einsatzmittel im laufenden Einsatz (Kopie: spätere Änderungen an der Vorlage ändern den Einsatz nicht).
+  // Die Stärke der Vorlage ist die Maximalbesatzung (0 = keine Obergrenze); im Einsatz startet die Stärke bei null und wird eingetragen.
   const fuerEinsatz = (f, stamm, jetzt) => ({ id: f.id, einheit: f.einheit, einheitName: ((stamm.einheiten.find(e => e.id === f.einheit)) || {}).name || '', rufname: f.rufname, bezeichnung: f.bezeichnung, bild: f.bild, schnitt: f.schnitt,
-    staerke: { ...f.staerke }, agt: f.agt, csa: f.csa, personal: [], auftrag: '', abschnitt: '', seit: jetzt });
+    staerke: { f: 0, u: 0, m: 0 }, agt: 0, csa: 0, max: ['f', 'u', 'm'].reduce((a, x) => a + zahl((f.staerke || {})[x]), 0), personal: [], auftrag: '', abschnitt: '', seit: jetzt });
   // Stärke je Teileinheit, in der Reihenfolge der Stammdaten; nur Einheiten mit Fahrzeugen im Einsatz
   const jeEinheit = (mittel, stamm) => {
     const ids = [...stamm.einheiten.map(e => e.id), ...mittel.map(m => m.einheit)].filter((id, i, a) => a.indexOf(id) === i);
@@ -111,10 +118,8 @@
   // Spalten des Organigramms: bis „hoechst“ Abschnitte nebeneinander, sonst möglichst gleich volle Reihen
   const spalten = (n, hoechst) => n <= hoechst ? Math.max(1, n) : Math.ceil(n / Math.ceil(n / hoechst));
 
-  // Übersichtsplan (Organigramm) als SVG, A4 quer, vier Einheiten je Millimeter. mass(Text, Größe, fett) misst die Textbreite.
-  // shortcut: immer eine Seite – sehr viele Fahrzeuge werden kleiner gedruckt, mehrere Seiten erst bei Bedarf
-  const PLAN_B = 1188, PLAN_H = 840;
-  function plan({ titel, unter, stand, gliederung: g, mittel, stamm, mass = (t, px) => t.length * px * .56 }) {
+  // Zeichenhelfer der Blätter (SVG). mass(Text, Größe, fett) misst die Textbreite.
+  function zeichner(mass = (t, px) => String(t).length * px * .56) {
     const xml = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), r = n => Math.round(n * 10) / 10;
     const kurz = (t, px, b, fett) => { let s = String(t || ''); if (mass(s, px, fett) <= b) return s; while (s && mass(s + '…', px, fett) > b) s = s.slice(0, -1); return s.trimEnd() + '…'; };
     const text = (x, y, t, px, mehr = '', fett = false) => t ? `<text x="${r(x)}" y="${r(y)}" font-size="${px}"${fett ? ' font-weight="700"' : ''}${mehr}>${t}</text>` : '';
@@ -125,6 +130,13 @@
       const a = spalteB(s.agt, 'AGT', px), c = spalteB(s.csa, 'CSA', px), z = px * .52, hoch = (mx, t) => text(mx, y, t, r(px * 1.5), MITTE + GRAU), unter = (mx, n, q) => text(mx, y - px * .38, String(n), r(px * .75), MITTE, fett) + text(mx, y + px * .14, q, r(px * .58), MITTE, fett);
       return text(x - klammerB(s, px) - px * .3, y, `${s.f}/${s.u}/${s.m} // <tspan text-decoration="underline">${s.g}</tspan>`, px, ENDE, fett) + hoch(x - 2.5 * z - a - c, '(') + unter(x - 2 * z - c - a / 2, s.agt, 'AGT') + hoch(x - 1.5 * z - c, '/') + unter(x - z - c / 2, s.csa, 'CSA') + hoch(x - z / 2, ')');
     };
+    return { mass, xml, r, kurz, text, ENDE, MITTE, GRAU, klammerB, st };
+  }
+  // Übersichtsplan (Organigramm) als SVG, A4 quer, vier Einheiten je Millimeter.
+  // shortcut: immer eine Seite – sehr viele Fahrzeuge werden kleiner gedruckt, mehrere Seiten erst bei Bedarf
+  const PLAN_B = 1188, PLAN_H = 840;
+  function plan({ titel, unter, stand, gliederung: g, mittel, stamm, mass: messen }) {
+    const { mass, xml, r, kurz, text, ENDE, MITTE, GRAU, klammerB, st } = zeichner(messen);
     const B = 288, KOPF = 72, Z = 30, GX = 18, GY = 44;
     const hoehe = k => KOPF + (k.auftrag ? 18 : 0) + Math.max(1, k.mittel.length) * Z + 8;
     // Kasten: gelbes Führungszeichen mit Nummer, rechts oben die Stärke, darunter die Fahrzeuge
@@ -160,17 +172,42 @@ ${text(PLAN_B - 32, 40, 'Gefahrstoffzug gesamt', 14, ENDE + GRAU)}${st(PLAN_B - 
 <g transform="translate(${r((PLAN_B - breite * m) / 2)} 122) scale(${Math.round(m * 1000) / 1000})"><path d="${linien}" fill="none" stroke="#555" stroke-width="2.5"/>${teile}</g>
 ${fuss}${text(PLAN_B - 32, PLAN_H - 24, 'Zugführer/Gruppenführer/Mannschaft // Gesamt', 12, ENDE + GRAU)}</svg>`;
   }
-  // PDF: eine Seite A4 quer, ganz vom JPEG bedeckt
+  // Besatzungsliste als SVG, A4 hoch: je Fahrzeug (nach Teileinheit) die Stärke, darunter Funktion und Name – ohne Tauglichkeit
+  // shortcut: immer eine Seite – lange Listen werden kleiner gedruckt, mehrere Seiten erst bei Bedarf
+  const LISTE_B = 840, LISTE_H = 1188;
+  function besatzung({ titel, unter, stand, mittel, stamm, mass: messen }) {
+    const { xml, r, kurz, text, ENDE, GRAU, st } = zeichner(messen);
+    const B = LISTE_B - 64, Z = 26, KOPF = 36;
+    let y = 22, teile = text(10, 14, 'Funktion', 11, GRAU) + text(330, 14, 'Name, Vorname', 11, GRAU);
+    for (const m of jeEinheit(mittel, stamm).flatMap(e => e.mittel)) {
+      const l = reihe(m.personal || []), fehlt = staerkeVon(m).g - l.length, rest = !l.length ? 'Besatzung nicht namentlich erfasst' : fehlt > 0 ? `${fehlt} nicht namentlich erfasst` : '';
+      const bez = [m.rufname ? m.bezeichnung : '', m.einheitName].filter(Boolean).join(' · ');
+      teile += `<rect x="0" y="${r(y)}" width="${B}" height="${KOPF}" fill="#e8e8e8"/>${text(10, y + 24, xml(kurz(m.rufname || m.bezeichnung, 16, 300, true)), 16, '', true)}${text(330, y + 23, xml(kurz(bez, 12, 220)), 12, GRAU)}${st(B - 10, y + 23, staerkeVon(m), 14)}`;
+      y += KOPF;
+      teile += l.map((p, i) => { const [, fn, kz] = funktion(p.funktion), zy = y + i * Z;
+        return text(10, zy + 18, xml(kz), 13, '', true) + text(62, zy + 18, xml(kurz(fn, 13, 260)), 13) + text(330, zy + 18, xml(kurz(`${p.name}, ${p.vorname}`, 13, B - 340)), 13) + `<path d="M0 ${r(zy + Z)}H${B}" stroke="#ccc"/>`; }).join('')
+        + (rest ? text(10, y + l.length * Z + 18, rest, 12, GRAU) : '');
+      y += (l.length + (rest ? 1 : 0)) * Z + 16;
+    }
+    if (!mittel.length) teile += text(10, y + 18, 'Noch keine Fahrzeuge im Einsatz.', 13, GRAU);
+    const faktor = Math.min(1, (LISTE_H - 122 - 56) / y);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LISTE_B} ${LISTE_H}" width="${LISTE_B}" height="${LISTE_H}" font-family="Helvetica, Arial, sans-serif"><rect width="100%" height="100%" fill="#fff"/>
+${text(32, 40, 'Besatzungsliste', 14, GRAU)}${text(32, 70, xml(kurz(titel, 26, 470, true)), 26, '', true)}${text(32, 92, xml(kurz(unter, 14, 470)), 14)}
+${text(LISTE_B - 32, 40, 'Gefahrstoffzug gesamt', 14, ENDE + GRAU)}${st(LISTE_B - 32, 71, summe(mittel), 24)}${text(LISTE_B - 32, 92, xml(stand), 14, ENDE)}<path d="M32 104H${LISTE_B - 32}" stroke="#333" stroke-width="1.5"/>
+<g transform="translate(32 122) scale(${Math.round(faktor * 1000) / 1000})">${teile}</g>
+${text(32, LISTE_H - 24, 'Stärke: Zugführer/Gruppenführer/Mannschaft // Gesamt', 12, GRAU)}</svg>`;
+  }
+  // PDF: eine Seite A4, quer oder hoch wie das Bild, ganz vom JPEG bedeckt
   // shortcut: der Text im PDF ist Bild (nicht durchsuchbar); Schrift einbetten erst bei Bedarf
   function pdf(jpeg, b, h) {
     const teile = [], stellen = []; let n = 0;
     const raus = x => { const d = typeof x === 'string' ? Uint8Array.from(x, c => c.charCodeAt(0)) : x; teile.push(d); n += d.length; };
     const objekt = (...x) => { stellen.push(n); raus(`${stellen.length} 0 obj\n`); x.forEach(raus); raus('\nendobj\n'); };
-    const inhalt = 'q 842 0 0 595 0 0 cm /B Do Q';
+    const [pb, ph] = b > h ? [842, 595] : [595, 842], inhalt = `q ${pb} 0 0 ${ph} 0 0 cm /B Do Q`;
     raus('%PDF-1.4\n');
     objekt('<</Type/Catalog/Pages 2 0 R>>');
     objekt('<</Type/Pages/Kids[3 0 R]/Count 1>>');
-    objekt('<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</B 4 0 R>>>>/Contents 5 0 R>>');
+    objekt(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pb} ${ph}]/Resources<</XObject<</B 4 0 R>>>>/Contents 5 0 R>>`);
     objekt(`<</Type/XObject/Subtype/Image/Width ${b}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>\nstream\n`, jpeg, '\nendstream');
     objekt(`<</Length ${inhalt.length}>>\nstream\n${inhalt}\nendstream`);
     const x = n;
@@ -180,6 +217,6 @@ ${fuss}${text(PLAN_B - 32, PLAN_H - 24, 'Zugführer/Gruppenführer/Mannschaft //
     return aus;
   }
 
-  return { FORMAT, HEIMAT, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, summe, staerkeText, personen, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
-    leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, pdf };
+  return { FORMAT, HEIMAT, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, reihe, summe, staerkeText, personen, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
+    leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, besatzung, pdf };
 });

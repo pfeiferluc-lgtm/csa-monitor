@@ -199,15 +199,16 @@
     return aus;
   }
   // Route vom Standort zur Einsatzstelle (OSRM, mit Ausweichrouten) → [{ punkte, m, s, steps }]
-  let routeCache = null;
-  async function routenHolen(start, ziel) {
-    const k = [start.lat, start.lon, ziel.lat, ziel.lon].map(x => x.toFixed(4)).join(',');
-    if (routeCache && routeCache.k === k && Date.now() - routeCache.zeit < ROUTE_GUELTIG_MS) return routeCache.routen;
-    const j = await json(`${OSRM}${start.lon},${start.lat};${ziel.lon},${ziel.lat}?overview=full&geometries=geojson&steps=true&alternatives=true`);
+  // via: stille Zwischenpunkte (waypoints=Start;Ziel) – die Route bleibt eine Etappe, die Navigation sagt dort nichts an
+  const routeCache = new Map();
+  async function routenHolen(start, ziel, via = []) {
+    const pk = [start, ...via, ziel], k = pk.map(p => p.lat.toFixed(4) + ',' + p.lon.toFixed(4)).join(';'), c = routeCache.get(k);
+    if (c && Date.now() - c.zeit < ROUTE_GUELTIG_MS) return c.routen;
+    const j = await json(`${OSRM}${pk.map(p => `${p.lon},${p.lat}`).join(';')}?overview=full&geometries=geojson&steps=true&${via.length ? `waypoints=0;${pk.length - 1}` : 'alternatives=true'}`);
     if (!j || j.code !== 'Ok' || !Array.isArray(j.routes) || !j.routes.length) throw new Error(j && j.message ? j.message : 'keine Route gefunden');
     const routen = j.routes.map(r => ({ roh: r, punkte: ((r.geometry && r.geometry.coordinates) || []).map(([lon, lat]) => ({ lat, lon })), m: r.distance, s: r.duration,
       steps: ((r.legs && r.legs[0] && r.legs[0].steps) || []).map(st => ({ name: st.name || '', ref: st.ref || '', ort: st.maneuver && st.maneuver.location ? { lon: st.maneuver.location[0], lat: st.maneuver.location[1] } : null })) }));
-    routeCache = { k, zeit: Date.now(), routen };
+    routeCache.set(k, { zeit: Date.now(), routen });
     return routen;
   }
   // Straße, über die die Route den Kreis um die Einsatzstelle erreicht (letzter Abschnitt, der außerhalb beginnt)
@@ -383,23 +384,60 @@
   const navWindNeu = () => { if (window.GSZNavigation && GSZNavigation.windNeu) GSZNavigation.windNeu(); };
   const zoneLaenge = ab => Math.max(ZONE_MIN_M, ab.schutz_m || 0);
   let routen = null, routeFehler = '', routeLaedt = false, routeStart = null;
+  // Ausweichroute: Führt die schnellste Route durch die Ausbreitung, fragt die App, ob gesucht werden soll.
+  // Die Antwort gilt je Einsatzstelle und Windrichtung (Achtelkreis); dreht der Wind, kommt die Frage neu.
+  let umwege = null;   // { k, l, fertig, p }: Routen über Zwischenpunkte auf der Windseite
+  const ausweichK = () => { const v = windVon(); return z.ziel && v !== null ? `${z.ziel.lat.toFixed(4)},${z.ziel.lon.toFixed(4)},${Math.round(v / 45) % 8}` : ''; };
+  const umwegK = st => st ? `${st.lat.toFixed(4)},${st.lon.toFixed(4)};${ausweichK()}` : '';
+  // Punkt in Peilung grad und Abstand m (eben gerechnet – auf wenigen Kilometern genau genug)
+  const punktBei = (o, grad, m) => { const g = grad * Math.PI / 180; return { lat: o.lat + m * Math.cos(g) / 111320, lon: o.lon + m * Math.sin(g) / (111320 * Math.cos(o.lat * Math.PI / 180)) }; };
   // Bewertung aller Routen; die erste ist die Vorschau dessen, was ein Navi voraussichtlich fährt
   function routenBewerten() {
     if (!routen || !routen.length || !z.ziel) return null;
     const ab = abstaende(), von = windStill() ? null : windVon();
     const opt = { vonGrad: von, grenze_m: ab.grenze_m, zone: { laenge_m: zoneLaenge(ab), winkel: ZONE_WINKEL } };
     const rAn = Math.max(2 * ab.grenze_m, 250);
-    const l = routen.map(r => ({ r, p: GG.routePruefen(r.punkte, z.ziel, opt), strasse: ankunftStrasse(r, z.ziel, rAn) }));
+    const bewerten = r => ({ r, p: GG.routePruefen(r.punkte, z.ziel, opt), strasse: ankunftStrasse(r, z.ziel, rAn) });
+    const l = routen.map(bewerten);
     const haupt = l[0];
     const passt = x => x.p.bewertung === 'gut' && !x.p.imWindM && !x.p.durchGefahr;
-    const alt = !passt(haupt) && von !== null ? l.slice(1).find(passt) || null : null;
+    const durch = von !== null && !!(haupt.p.imWindM || haupt.p.durchGefahr);
+    const wahl = durch && z.ausweich && z.ausweich.k === ausweichK() ? z.ausweich.wahl : null;
+    const uk = umwegK(routeStart), um = umwege && umwege.k === uk ? umwege : null;
+    // durch die Ausbreitung: Ausweichroute erst nach „suchen“; sonst wie bisher gleich die passende Ausweichroute vorschlagen
+    const kand = [...l.slice(1), ...(um && um.fertig ? um.l.map(bewerten) : [])].filter(passt).sort((a, b) => a.r.s - b.r.s);
+    const alt = !passt(haupt) && von !== null && (!durch || wahl === 'suchen') ? kand[0] || null : null;
     // Zwischenpunkt für Google Maps: dort, wo die Ausweichroute den Kreis um die Einsatzstelle erreicht
     let zwischen = null;
     if (alt) {
       const pk = alt.r.punkte;
       for (let i = pk.length - 1; i > 0; i--) if (GG.abstandM(z.ziel, pk[i]) <= rAn && GG.abstandM(z.ziel, pk[i - 1]) > rAn) { zwischen = pk[i - 1]; break; }
     }
-    return { haupt, alt, zwischen };
+    return { haupt, alt, zwischen, durch, wahl, frage: durch && !wahl, sucht: !!(um && !um.fertig), suchFehler: !!(um && um.fehler) };
+  }
+  // Suche nach der schnellsten Ausweichroute: Zwischenpunkte auf der Windseite – geradeaus und links oder rechts um den Bereich in Windrichtung herum.
+  // Jede Route wird wie die anderen geprüft; die schnellste, die passt, wird vorgeschlagen.
+  // shortcut: feste Zwischenpunkte statt echter Sperrfläche im Routing – reicht für Landstraßennetz, bei dichtem Netz ggf. eigenen OSRM-Dienst mit Sperrzone nutzen
+  function umwegeAktuell() {
+    const bw = routenBewerten();
+    if (!bw || !bw.durch || bw.wahl !== 'suchen' || !routeStart) return Promise.resolve();
+    const k = umwegK(routeStart);
+    if (umwege && umwege.k === k) return umwege.p;
+    const ab = abstaende(), von = windVon(), ziel = z.ziel, start = routeStart, d = 2 * Math.max(2 * ab.grenze_m, 250), L = zoneLaenge(ab), P = (w, m) => punktBei(ziel, von + w, m);
+    const u = umwege = { k, l: [], fertig: false };
+    u.p = Promise.allSettled([[P(0, d)], [P(-90, L), P(-45, d)], [P(90, L), P(45, d)]].map(v => routenHolen(start, ziel, v)))
+      .then(r => { u.l = r.flatMap(x => x.status === 'fulfilled' ? x.value : []); u.fehler = r.every(x => x.status === 'rejected'); u.fertig = true; neuRechnen(); });
+    neuRechnen();
+    return u.p;
+  }
+  async function ausweichAntwort(wahl) {
+    z.ausweich = { k: ausweichK(), wahl };
+    if (wahl === 'suchen') z.routeWahl = 'empfohlen';
+    if (umwege && umwege.fehler) umwege = null;   // „Erneut suchen“ nach einem Netzfehler
+    sichern(); neuRechnen();
+    await umwegeAktuell();
+    const bw = routenBewerten(), b = bericht();
+    if (b) b.eintragen(`Anfahrt: Die schnellste Route führt durch die Ausbreitung – ${wahl === 'behalten' ? 'Route beibehalten' : bw && bw.alt ? 'Ausweichroute gewählt: ' + routeText(bw.alt) : bw && bw.suchFehler ? 'Ausweichroute nicht suchbar (Routendienst nicht erreichbar)' : 'keine Ausweichroute gefunden'}`, 'system');
   }
 
   // ---------------------------------------------------------------- Ansicht: Karte im Vollbild, darüber Fenster zum Ein- und Ausblenden
@@ -727,7 +765,7 @@
     windLaedt = false;
     navWindNeu();
     if (mein !== lauf || z.ziel !== ziel) return;
-    ergebnisZeigen(); karteAktualisieren();
+    ergebnisZeigen(); karteAktualisieren(); umwegeAktuell();
   }
   // ---------------------------------------------------------------- Route (Vorschau und Prüfung)
   async function routeLaden() {
@@ -742,7 +780,7 @@
     } catch (e) { routeFehler = e.message; routen = null; }
     routeLaedt = false;
     if (mein !== lauf || z.ziel !== ziel) return;
-    ergebnisZeigen(); karteAktualisieren();
+    ergebnisZeigen(); karteAktualisieren(); umwegeAktuell();
   }
 
   // ---------------------------------------------------------------- Ergebnis: Anfahrtsrichtung, Werte, Prüfung, Navi
@@ -788,8 +826,15 @@
       if (p.imWindM) { teile.push(`Sie führt etwa ${meter(p.imWindM)} durch den Bereich in Windrichtung (bis ${meter(zoneLaenge(ab))}, rot auf der Karte).`); art = 'gegen'; }
       if (p.durchGefahr) { teile.push('Sie führt durch die Absperrgrenze hindurch, an der Einsatzstelle vorbei.'); art = 'gegen'; }
       if (bw.alt) teile.push(`<b>Besser:</b> Die Ausweichroute${bw.alt.strasse ? ' über ' + esc(bw.alt.strasse) : ''} kommt aus ${esc(richtung(bw.alt.p.ankunftGrad))} (grün gestrichelt, ${meter(bw.alt.r.m)}). Im Navi diese Route wählen oder unten „Google Maps über …“.`);
-      else if (art !== 'gut' && von !== null && !still) teile.push(`Letzte Strecke so wählen, dass ihr aus ${esc(richtung(von))} kommt, und an der Absperrgrenze (${meter(ab.grenze_m)}) halten.`);
-      pruef = `<div class="af-pruefung ${art}">${art === 'gut' ? ICON.ok : art ? ICON.warn : ICON.navi}<span>${teile.join(' ')}</span></div>`;
+      else {
+        if (bw.sucht) teile.push('<b>Schnellste Ausweichroute wird gesucht …</b>');
+        else if (bw.suchFehler) teile.push('<b>Ausweichroute nicht suchbar</b> – der Routendienst ist nicht erreichbar.');
+        else if (bw.wahl === 'suchen') teile.push('<b>Keine Ausweichroute gefunden,</b> die außerhalb der Ausbreitung bleibt und mit dem Wind im Rücken ankommt.');
+        if (art !== 'gut' && von !== null && !still) teile.push(`Letzte Strecke so wählen, dass ihr aus ${esc(richtung(von))} kommt, und an der Absperrgrenze (${meter(ab.grenze_m)}) halten.`);
+      }
+      const suchen = bw.durch && !bw.alt && !bw.sucht && (bw.wahl !== 'suchen' || bw.suchFehler);
+      pruef = `<div class="af-pruefung ${art}">${art === 'gut' ? ICON.ok : art ? ICON.warn : ICON.navi}<span>${teile.join(' ')}</span></div>` +
+        (suchen ? `<div class="af-knoepfe"><button type="button" class="knopf" data-af-ausweich="suchen">${ICON.navi}${bw.suchFehler ? 'Erneut suchen' : 'Schnellste Ausweichroute suchen'}</button></div>` : '');
       pruefArt = bw.alt && z.routeWahl !== 'schnell' ? 'gut' : art;
     }
     // Navigation in der App (Hauptweg, führt bis zur Absperrgrenze); Apple Karten und Google Maps als Ausweichweg zur Adresse
@@ -822,6 +867,7 @@
     const bs = box.querySelector('[data-af-start-bereit]');
     if (bs) bs.addEventListener('click', () => navStarten({ bereitstellung: OBJEKTE.find(o => GG.abstandM(o, z.ziel) <= o.umkreis_m).bereitstellung }));
     for (const b of box.querySelectorAll('[data-af-route]')) b.addEventListener('click', () => { z.routeWahl = b.dataset.afRoute; sichern(); ergebnisZeigen(); karteAktualisieren(); });
+    for (const b of box.querySelectorAll('[data-af-ausweich]')) b.addEventListener('click', () => ausweichAntwort(b.dataset.afAusweich));
     for (const a of box.querySelectorAll('[data-af-wind]')) a.addEventListener('click', e => {
       e.preventDefault();
       const w = a.dataset.afWind;
@@ -860,6 +906,7 @@
         await routeLaden();
         if (!routen || !routen.length) { meldung('Ohne Route keine Navigation in der App' + (routeFehler ? ` (${routeFehler})` : '') + ' – Apple Karten oder Google Maps nutzen.', 7000); return; }
       }
+      await umwegeAktuell();
       const x = gewaehlt(routenBewerten());
       const ab = abstaende(), von = windStill() ? null : windVon();
       await NV.starten({ ziel: { ...z.ziel }, grenze_m: ab.grenze_m, grund: ab.grund, absperr_m: ab.absperr_m, wind: { von }, windInfo,
@@ -868,6 +915,7 @@
         holeRoute: async pos => {
           const l = await routenHolen(pos, z.ziel);
           routen = l; routeStart = pos;
+          await umwegeAktuell();
           const y = gewaehlt(routenBewerten());
           return { route: NLg.routeAufbereiten(y.r.roh), text: routeText(y), kritisch: y.p.kritisch };
         },
@@ -1035,16 +1083,24 @@
       return;
     }
     const ab = abstaende(), von = windVon(), still = windStill(), bw = routenBewerten(), x = gewaehlt(bw);
+    if (bw && bw.frage) {
+      box.innerHTML = `<div class="af-unten-zeile">${ICON.warn.replace('<svg', '<svg class="af-unten-ort"')}<div class="af-unten-text"><b>Die schnellste Route führt durch die Ausbreitung</b>
+          <small>Andere, schnellste Route suchen, die außen herum aus ${esc(richtung(von))} ankommt?</small></div></div>
+        <div class="af-unten-knoepfe">${knopf('data-af-ausweich="suchen"', 'Ausweichroute suchen', true, ICON.navi)}${knopf('data-af-ausweich="behalten"', 'Route behalten')}</div>`;
+      for (const b of box.querySelectorAll('[data-af-ausweich]')) b.addEventListener('click', () => ausweichAntwort(b.dataset.afAusweich));
+      return;
+    }
     const e = eintreffen(x, ab.grenze_m);
     let titel;
     if (routen && !routen.length) titel = 'Vor Ort (unter 150 m)';
+    else if (bw && bw.sucht) titel = 'Schnellste Ausweichroute wird gesucht …';
     else if (e) { const min = Math.max(1, Math.round(e.s / 60)); titel = `Eintreffen in ${min} min · ${uhrzeit(Date.now() + e.s * 1000)}`; }
     else if (routeLaedt) titel = 'Eintreffen wird berechnet …';
     else titel = routeFehler ? 'Eintreffen: ohne Route nicht berechenbar' : 'Eintreffen: –';
     const teile = [von === null ? (windLaedt ? 'Wind wird abgerufen' : 'Windrichtung unbekannt') : still ? 'Windstille' : `Anfahrt aus ${richtung(von)}`];
     if (e) teile.push(`${meter(e.m)} bis zur Absperrgrenze (${meter(ab.grenze_m)})`); else teile.push(`Absperrgrenze ${meter(ab.grenze_m)}`);
     const nav = window.GSZNavigation;
-    const navKnopf = nav && !(routen && !routen.length) ? knopf(`data-af-start ${routeLaedt && !routen ? 'disabled' : ''}`, nav.laeuft() ? 'Navigation öffnen' : 'Navigation starten', true, ICON.navi) : '';
+    const navKnopf = nav && !(routen && !routen.length) ? knopf(`data-af-start ${routeLaedt && !routen || bw && bw.sucht ? 'disabled' : ''}`, nav.laeuft() ? 'Navigation öffnen' : 'Navigation starten', true, ICON.navi) : '';
     box.innerHTML = `<div class="af-unten-zeile">${von !== null && !still ? fahrtPfeil(GG.ausbreitungsrichtung(von)) : ICON.ort.replace('<svg', '<svg class="af-unten-ort"')}
         <div class="af-unten-text"><b data-af-eintreffen>${esc(titel)}</b><small>${esc(teile.join(' · '))}${e ? ' · ohne Sonderrechte' : ''}</small></div></div>
       ${navKnopf ? `<div class="af-unten-knoepfe">${navKnopf}</div>` : ''}`;
@@ -1053,5 +1109,20 @@
   }
 
   GSZ.ansicht('anfahrt', { element: el, titel: () => 'Anfahrt', anzeigen() { zeigen(); } });
-  window.GSZAnfahrt = { zeigen, ortText, laden, routenBewerten: () => routenBewerten() };
+  // Vorschläge für „Einsatzort“ beim Einsatzbeginn: wie beim Tippen in der Suche (eigene Objekte, Adressen und POI über Photon); ohne Netz nur eigene
+  async function vorschlaege(text) {
+    const m = suchMitte(), eigene = eigeneSuchen(text, m);
+    let poi = [];
+    try { poi = await photonSuchen(text, m); } catch { /* ohne Netz */ }
+    return zusammenfuehren([...eigene, ...poi]).slice(0, 8);
+  }
+  // gewählter Vorschlag aus „Einsatz beginnen“: Einsatzstelle der Anfahrt und Unfallort der Lagekarte (dort weiter per Ziehen verschiebbar)
+  function zielUebernehmen(t) {
+    z = laden();
+    z.ziel = { lat: t.lat, lon: t.lon, name: t.name || t.titel || '', quelle: t.quelle === 'objekt' || t.quelle === 'poi' ? t.quelle : 'adresse' };
+    lauf++; wind = null; windFehler = ''; routen = null; routeFehler = '';   // Wind und Route gehörten zur alten Einsatzstelle
+    sichern();
+    if (window.GSZKarte) GSZKarte.unfallortSetzen(z.ziel, 'anfahrt');
+  }
+  window.GSZAnfahrt = { zeigen, ortText, laden, vorschlaege, zielUebernehmen, routenBewerten: () => routenBewerten() };
 })();
