@@ -1,0 +1,185 @@
+// Einsatzmittel und Abschnitte: Stärkemeldung „Zugführer/Gruppenführer/Mannschaft // Gesamt (AGT/CSA)“, AGT und CSA aus der Besatzung, Vorlagen, Gliederung.
+// Ohne DOM – auch für tests/einsatzmittel-test.js.
+(function (wurzel, fabrik) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrik(); else wurzel.GSZMittelKern = fabrik();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const FORMAT = 'gsz-einsatzmittel-1', HEIMAT = 'miehlen';
+  // Funktionen nach Gefahrstoffkonzept RLP; in der Stärkemeldung zählen alle außer Zug- und Gruppenführer als Mannschaft
+  const FUNKTIONEN = [['zf', 'Zugführer', 'ZF'], ['gf', 'Gruppenführer', 'GF'], ['ma', 'Maschinist', 'Ma'], ['fuetr', 'Führungstrupp', 'Fü-Tr'], ['gtr', 'Gerätetrupp', 'G-Tr'],
+    ['metr', 'Messtrupp', 'Me-Tr'], ['atr', 'Angriffstrupp', 'A-Tr'], ['sitr', 'Sicherheitstrupp', 'Si-Tr'], ['str', 'Schwarztrupp', 'S-Tr'], ['wtr', 'Weißtrupp', 'W-Tr'], ['mann', 'Mannschaft', '']];
+  const funktion = id => FUNKTIONEN.find(f => f[0] === id) || FUNKTIONEN[FUNKTIONEN.length - 1];
+  const rang = id => FUNKTIONEN.indexOf(funktion(id));
+
+  const zahl = (x, hoechst = 99) => Math.min(hoechst, Math.max(0, Math.round(Number(x)) || 0));
+  const text = (x, n) => String(x === null || x === undefined ? '' : x).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n);
+  const istId = x => /^[a-z0-9-]{1,40}$/.test(String(x));
+  const istBild = x => /^[a-z0-9-]{1,60}\.(png|jpg)$/.test(String(x));
+
+  // Stärke eines Einsatzmittels: aus der Besatzung, sobald jemand eingeteilt ist, sonst der eingetragene Wert
+  function staerkeVon(m) {
+    const p = m.personal || [], s = m.staerke || {};
+    const a = p.length
+      ? { f: p.filter(x => x.funktion === 'zf').length, u: p.filter(x => x.funktion === 'gf').length, agt: p.filter(x => x.agt).length, csa: p.filter(x => x.csa).length }
+      : { f: zahl(s.f), u: zahl(s.u), agt: zahl(m.agt), csa: zahl(m.csa) };
+    a.m = p.length ? p.length - a.f - a.u : zahl(s.m);
+    a.g = a.f + a.u + a.m;
+    return a;
+  }
+  const summe = liste => liste.map(staerkeVon).reduce((a, b) => { for (const k of Object.keys(a)) a[k] += b[k]; return a; }, { f: 0, u: 0, m: 0, g: 0, agt: 0, csa: 0 });
+  const staerkeText = s => `${s.f}/${s.u}/${s.m} // ${s.g} (${s.agt}/${s.csa})`;
+
+  // Wer fährt mit: aktive Mitglieder der Teileinheit (Übungsanwesenheit), nach Namen
+  const personen = (anwesenheit, heute) => ((anwesenheit && anwesenheit.personen) || [])
+    .filter(p => !p.fremd && !(p.bis && p.bis < heute) && !(p.seit && p.seit > heute))
+    .map(p => ({ schluessel: p.schluessel, name: p.name, vorname: p.vorname, quali: p.quali || [], agt: (p.quali || []).includes('AGT'), csa: !!p.csa, hinweis: hinweis(p, heute) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.vorname.localeCompare(b.vorname, 'de'));
+  // Nicht tauglich heißt hier: CSA-Träger ohne gültige Belastungsübung. Zählt mit, bekommt aber diesen Hinweis.
+  function hinweis(p, heute) {
+    if (!p.csa) return '';
+    if (!p.csaLetzte) return 'CSA-Übung nicht erfasst';
+    return p.csaFaellig && p.csaFaellig < heute ? `CSA-Übung überfällig seit ${p.csaFaellig.split('-').reverse().join('.')}` : '';
+  }
+  // Vorschlag für die Funktion beim Zuteilen: freie Führungsposten zuerst, nur mit passendem Lehrgang
+  function funktionVorschlag(m, p) {
+    const q = p.quali || [], s = m.staerke || {}, hat = f => (m.personal || []).filter(x => x.funktion === f).length;
+    if ((q.includes('ZF') || q.includes('VF')) && zahl(s.f) > hat('zf')) return 'zf';
+    if ((q.includes('GF') || q.includes('ZF') || q.includes('VF')) && zahl(s.u) > hat('gf')) return 'gf';
+    return 'mann';
+  }
+  // Eine Person sitzt immer nur auf einem Fahrzeug; mittelId = null nimmt sie ganz heraus
+  function zuteilen(mittel, person, mittelId, funktionId) {
+    for (const m of mittel) m.personal = (m.personal || []).filter(x => x.schluessel !== person.schluessel);
+    const ziel = mittel.find(m => m.id === mittelId);
+    if (!ziel) return null;
+    const neu = { schluessel: person.schluessel, name: person.name, vorname: person.vorname, funktion: funktionId || funktionVorschlag(ziel, person), agt: !!person.agt, csa: !!person.csa, hinweis: person.hinweis || '' };
+    ziel.personal.push(neu);
+    ziel.personal.sort((a, b) => rang(a.funktion) - rang(b.funktion) || a.name.localeCompare(b.name, 'de'));
+    return neu;
+  }
+
+  // Bildausschnitt im Rahmen 2:1: z = Größe (1 = ganzes Bild), x/y = Mitte des Bildes in Prozent des Rahmens neben der Rahmenmitte
+  const RAHMEN = 2, ZMIN = .5, ZMAX = 5, GANZ = { z: 1, x: 0, y: 0 };
+  const grenze = (n, a, b) => Math.min(b, Math.max(a, Number(n) || 0));
+  const schnitt = s => {
+    if (!s || typeof s !== 'object') return null;
+    const r = n => Math.round(n * 100) / 100, n = { z: r(grenze(Number(s.z) || 1, ZMIN, ZMAX)), x: r(grenze(s.x, -300, 300)), y: r(grenze(s.y, -300, 300)) };
+    return n.z === 1 && !n.x && !n.y ? null : n;
+  };
+  // Zoomen um einen Punkt: was unter dem Finger liegt, bleibt dort
+  const schnittZoom = (s, z, px = 0, py = 0) => { const n = grenze(z, ZMIN, ZMAX), f = n / s.z; return { z: n, x: px - (px - s.x) * f, y: py - (py - s.y) * f }; };
+  // Das Bild (Seitenverhältnis v) lässt sich nie ganz aus dem Rahmen schieben
+  const schnittHalten = (s, v) => { const z = grenze(s.z, ZMIN, ZMAX), x = Math.max(50, 50 * z * Math.min(1, v / RAHMEN)), y = Math.max(50, 50 * z * Math.min(1, RAHMEN / v)); return { z, x: grenze(s.x, -x, x), y: grenze(s.y, -y, y) }; };
+  const schnittFuellen = v => ({ z: grenze(Math.max(v / RAHMEN, RAHMEN / v), ZMIN, ZMAX), x: 0, y: 0 });
+
+  // Stammdaten (Dropbox, Gerätespeicher): alles, was von außen kommt, wird hier auf Form und Länge geprüft
+  function pruefen(j) {
+    const q = j && typeof j === 'object' ? j : {};
+    const einheiten = [], gesehen = new Set();
+    for (const e of [{ id: HEIMAT, name: 'Miehlen' }, ...(Array.isArray(q.einheiten) ? q.einheiten : [])]) {
+      if (!e || !istId(e.id) || !text(e.name, 40)) continue;
+      const alt = einheiten.find(x => x.id === e.id);
+      if (alt) alt.name = text(e.name, 40); else if (einheiten.length < 30) einheiten.push({ id: e.id, name: text(e.name, 40) });
+    }
+    const fahrzeuge = [];
+    for (const f of Array.isArray(q.fahrzeuge) ? q.fahrzeuge : []) {
+      if (!f || !istId(f.id) || gesehen.has(f.id) || fahrzeuge.length >= 200 || !(text(f.rufname, 60) || text(f.bezeichnung, 60))) continue;
+      gesehen.add(f.id);
+      const s = f.staerke || {};
+      fahrzeuge.push({ id: f.id, einheit: einheiten.some(e => e.id === f.einheit) ? f.einheit : HEIMAT, rufname: text(f.rufname, 60), bezeichnung: text(f.bezeichnung, 60),
+        bild: istBild(f.bild) ? f.bild : '', staerke: { f: zahl(s.f), u: zahl(s.u), m: zahl(s.m) }, agt: zahl(f.agt), csa: zahl(f.csa), ...(istBild(f.bild) && schnitt(f.schnitt) ? { schnitt: schnitt(f.schnitt) } : {}) });
+    }
+    return { format: FORMAT, geaendert: /^\d{4}-\d\d-\d\dT/.test(q.geaendert) ? String(q.geaendert).slice(0, 30) : '', einheiten, fahrzeuge };
+  }
+  // Zwei Geräte haben unabhängig geändert: nichts verlieren, bei gleichem Fahrzeug gilt der eigene Stand
+  const verbinden = (eigen, fern) => pruefen({ geaendert: eigen.geaendert, einheiten: [...fern.einheiten, ...eigen.einheiten], fahrzeuge: [...eigen.fahrzeuge, ...fern.fahrzeuge] });
+  // Vorlage → Einsatzmittel im laufenden Einsatz (Kopie: spätere Änderungen an der Vorlage ändern den Einsatz nicht)
+  const fuerEinsatz = (f, stamm, jetzt) => ({ id: f.id, einheit: f.einheit, einheitName: ((stamm.einheiten.find(e => e.id === f.einheit)) || {}).name || '', rufname: f.rufname, bezeichnung: f.bezeichnung, bild: f.bild, schnitt: f.schnitt,
+    staerke: { ...f.staerke }, agt: f.agt, csa: f.csa, personal: [], auftrag: '', abschnitt: '', seit: jetzt });
+  // Stärke je Teileinheit, in der Reihenfolge der Stammdaten; nur Einheiten mit Fahrzeugen im Einsatz
+  const jeEinheit = (mittel, stamm) => {
+    const ids = [...stamm.einheiten.map(e => e.id), ...mittel.map(m => m.einheit)].filter((id, i, a) => a.indexOf(id) === i);
+    return ids.map(id => { const liste = mittel.filter(m => m.einheit === id); return { id, name: (liste[0] && liste[0].einheitName) || (stamm.einheiten.find(e => e.id === id) || {}).name || id, mittel: liste, staerke: summe(liste) }; }).filter(e => e.mittel.length);
+  };
+
+  // Abschnittsbildung: Kopf ist der Abschnittsleiter Gefahrstoffe, die Unterabschnitte legt die Führung im Einsatz selbst an und benennt sie
+  const leererAbschnitt = (id, name) => ({ id, name, leiter: '', rufname: '', kanal: '', auftrag: '' });
+  const gliederungNeu = () => ({ leiter: { name: '', rufname: '', kanal: '' }, uea: [] });
+  // abschnitt '' oder unbekannt = Pool, 'leitung' = Abschnittsleitung
+  const imAbschnitt = (mittel, gliederung, id) => mittel.filter(m => id ? m.abschnitt === id : m.abschnitt !== 'leitung' && !gliederung.uea.some(a => a.id === m.abschnitt));
+
+  // Spalten des Organigramms: bis „hoechst“ Abschnitte nebeneinander, sonst möglichst gleich volle Reihen
+  const spalten = (n, hoechst) => n <= hoechst ? Math.max(1, n) : Math.ceil(n / Math.ceil(n / hoechst));
+
+  // Übersichtsplan (Organigramm) als SVG, A4 quer, vier Einheiten je Millimeter. mass(Text, Größe, fett) misst die Textbreite.
+  // shortcut: immer eine Seite – sehr viele Fahrzeuge werden kleiner gedruckt, mehrere Seiten erst bei Bedarf
+  const PLAN_B = 1188, PLAN_H = 840;
+  function plan({ titel, unter, stand, gliederung: g, mittel, stamm, mass = (t, px) => t.length * px * .56 }) {
+    const xml = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), r = n => Math.round(n * 10) / 10;
+    const kurz = (t, px, b, fett) => { let s = String(t || ''); if (mass(s, px, fett) <= b) return s; while (s && mass(s + '…', px, fett) > b) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+    const text = (x, y, t, px, mehr = '', fett = false) => t ? `<text x="${r(x)}" y="${r(y)}" font-size="${px}"${fett ? ' font-weight="700"' : ''}${mehr}>${t}</text>` : '';
+    const ENDE = ' text-anchor="end"', MITTE = ' text-anchor="middle"', GRAU = ' fill="#444"';
+    // Stärke, rechts an x: Zahl oben, Abkürzung darunter, beides innerhalb der hohen Klammer
+    const spalteB = (n, q, px) => Math.max(mass(String(n), px * .75, true), mass(q, px * .58, true)) + 2, klammerB = (s, px) => 3 * px * .52 + spalteB(s.agt, 'AGT', px) + spalteB(s.csa, 'CSA', px);
+    const st = (x, y, s, px, fett = true) => {
+      const a = spalteB(s.agt, 'AGT', px), c = spalteB(s.csa, 'CSA', px), z = px * .52, hoch = (mx, t) => text(mx, y, t, r(px * 1.5), MITTE + GRAU), unter = (mx, n, q) => text(mx, y - px * .38, String(n), r(px * .75), MITTE, fett) + text(mx, y + px * .14, q, r(px * .58), MITTE, fett);
+      return text(x - klammerB(s, px) - px * .3, y, `${s.f}/${s.u}/${s.m} // <tspan text-decoration="underline">${s.g}</tspan>`, px, ENDE, fett) + hoch(x - 2.5 * z - a - c, '(') + unter(x - 2 * z - c - a / 2, s.agt, 'AGT') + hoch(x - 1.5 * z - c, '/') + unter(x - z - c / 2, s.csa, 'CSA') + hoch(x - z / 2, ')');
+    };
+    const B = 288, KOPF = 72, Z = 30, GX = 18, GY = 44;
+    const hoehe = k => KOPF + (k.auftrag ? 18 : 0) + Math.max(1, k.mittel.length) * Z + 8;
+    // Kasten: gelbes Führungszeichen mit Nummer, rechts oben die Stärke, darunter die Fahrzeuge
+    const kasten = (k, x, y, h) => {
+      const b = B - 62, s = summe(k.mittel), ky = y + KOPF + (k.auftrag ? 18 : 0), strich = (x1, y1, x2, y2) => `<path d="M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}" stroke="#555"/>`;
+      return `<rect x="${r(x)}" y="${r(y)}" width="${B}" height="${r(h)}" fill="${k.pool ? '#f0f0f0' : '#fff'}" stroke="#333" stroke-width="1.5"${k.pool ? ' stroke-dasharray="6 4"' : ''}/>${k.pool ? '' : `<rect x="${r(x)}" y="${r(y)}" width="${B}" height="5" fill="#222"/>`}
+<circle cx="${r(x + 29)}" cy="${r(y + 40)}" r="22" fill="${k.pool ? '#d9d9d9' : '#ffe600'}" stroke="#000" stroke-width="1.5"/>${text(x + 29, y + (k.nr ? 38 : 45), k.zeichen, k.nr ? 12 : 14, MITTE, true)}${text(x + 29, y + 53, k.nr || '', 13, MITTE, true)}
+${st(x + B - 8, y + 23, s, 14)}${text(x + 58, y + 40, xml(kurz(k.name, 14, b, true)), 14, '', true)}${text(x + 58, y + 55, xml(kurz(k.leiter, 12, b)), 12)}${text(x + 58, y + 69, xml(kurz([k.rufname, k.kanal].filter(Boolean).join(' · '), 12, b)), 12, GRAU)}
+${k.auftrag ? text(x + 8, y + 85, xml(kurz('Auftrag: ' + k.auftrag, 12, B - 16)), 12) : ''}${strich(x, ky + 4, x + B, ky + 4)}${strich(x + B - 128, ky + 4, x + B - 128, y + h)}${k.mittel.map((m, i) => {
+        const my = ky + 4 + i * Z, n = m.rufname || m.bezeichnung, bez = m.rufname ? m.bezeichnung : '';
+        return text(x + 8, my + (bez ? 14 : 19), xml(kurz(n, 12, B - 144, true)), 12, '', true) + text(x + 8, my + 26, xml(kurz(bez, 11, B - 144)), 11, GRAU) + st(x + B - 8, my + 19, staerkeVon(m), 12, false); }).join('')}`;
+    };
+    const kopf = { zeichen: 'EA', name: 'Abschnitt Gefahrstoffe', leiter: g.leiter.name, rufname: g.leiter.rufname, kanal: g.leiter.kanal, mittel: imAbschnitt(mittel, g, 'leitung') };
+    const uea = g.uea.map((a, i) => ({ ...a, zeichen: 'UEA', nr: String(i + 1), mittel: imAbschnitt(mittel, g, a.id) }));
+    const frei = imAbschnitt(mittel, g, ''), pool = frei.length ? { pool: true, zeichen: 'Pool', name: 'Nicht zugeordnet', mittel: frei } : null;
+    const sp = spalten(uea.length, 4), reihen = Math.ceil(uea.length / sp), rand = reihen > 1 ? 20 : 0;
+    const breite = Math.max(uea.length ? rand + sp * B + (sp - 1) * GX : B, pool ? 3 * B + 2 * 48 : B), mx = breite / 2;
+    const x0 = (breite - (sp * B + (sp - 1) * GX)) / 2 + rand / 2, hk = hoehe(kopf), hp = pool ? hoehe(pool) : 0;
+    let y = Math.max(hk, hp), linien = pool ? `M${mx + B / 2} ${Math.min(hk, hp) / 2}H${mx + B / 2 + 48}` : '', teile = kasten(kopf, mx - B / 2, 0, hk) + (pool ? kasten(pool, mx + B / 2 + 48, 0, hp) : ''), vorher = hk;
+    for (let i = 0; i < reihen; i++) {
+      const reihe = uea.slice(i * sp, (i + 1) * sp), h = Math.max(...reihe.map(hoehe)), bus = y + GY / 2, mitte = j => x0 + j * (B + GX) + B / 2, links = x0 - 16;
+      y += GY;
+      linien += i ? `M${links} ${r(vorher)}V${r(bus)}H${mitte(reihe.length - 1)}` : `M${mx} ${vorher}V${r(bus)}M${reihen > 1 ? links : Math.min(mitte(0), mx)} ${r(bus)}H${Math.max(mitte(reihe.length - 1), mx)}`;
+      reihe.forEach((k, j) => { linien += `M${mitte(j)} ${r(bus)}V${r(y)}`; teile += kasten(k, mitte(j) - B / 2, y, h); });
+      vorher = bus; y += h;
+    }
+    const m = Math.min((PLAN_B - 48) / breite, 660 / y, 1.3), gesamt = jeEinheit(mittel, stamm);
+    let fx = 32;
+    const fuss = gesamt.map(e => { const n = kurz(e.name, 13, 160), s = e.staerke, b = mass(n + ` ${s.f}/${s.u}/${s.m} // ${s.g}`, 13, true) + klammerB(s, 13) + 10, x = fx; fx += b + 18; return fx > 820 ? '' : text(x, PLAN_H - 24, xml(n), 13) + st(x + b, PLAN_H - 24, s, 13); }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLAN_B} ${PLAN_H}" width="${PLAN_B}" height="${PLAN_H}" font-family="Helvetica, Arial, sans-serif"><rect width="100%" height="100%" fill="#fff"/>
+${text(32, 40, 'Einsatzübersicht', 14, GRAU)}${text(32, 70, xml(kurz(titel, 26, 700, true)), 26, '', true)}${text(32, 92, xml(kurz(unter, 14, 700)), 14)}
+${text(PLAN_B - 32, 40, 'Gefahrstoffzug gesamt', 14, ENDE + GRAU)}${st(PLAN_B - 32, 71, summe(mittel), 24)}${text(PLAN_B - 32, 92, xml(stand), 14, ENDE)}<path d="M32 104H${PLAN_B - 32}" stroke="#333" stroke-width="1.5"/>
+<g transform="translate(${r((PLAN_B - breite * m) / 2)} 122) scale(${Math.round(m * 1000) / 1000})"><path d="${linien}" fill="none" stroke="#555" stroke-width="2.5"/>${teile}</g>
+${fuss}${text(PLAN_B - 32, PLAN_H - 24, 'Zugführer/Gruppenführer/Mannschaft // Gesamt', 12, ENDE + GRAU)}</svg>`;
+  }
+  // PDF: eine Seite A4 quer, ganz vom JPEG bedeckt
+  // shortcut: der Text im PDF ist Bild (nicht durchsuchbar); Schrift einbetten erst bei Bedarf
+  function pdf(jpeg, b, h) {
+    const teile = [], stellen = []; let n = 0;
+    const raus = x => { const d = typeof x === 'string' ? Uint8Array.from(x, c => c.charCodeAt(0)) : x; teile.push(d); n += d.length; };
+    const objekt = (...x) => { stellen.push(n); raus(`${stellen.length} 0 obj\n`); x.forEach(raus); raus('\nendobj\n'); };
+    const inhalt = 'q 842 0 0 595 0 0 cm /B Do Q';
+    raus('%PDF-1.4\n');
+    objekt('<</Type/Catalog/Pages 2 0 R>>');
+    objekt('<</Type/Pages/Kids[3 0 R]/Count 1>>');
+    objekt('<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</B 4 0 R>>>>/Contents 5 0 R>>');
+    objekt(`<</Type/XObject/Subtype/Image/Width ${b}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>\nstream\n`, jpeg, '\nendstream');
+    objekt(`<</Length ${inhalt.length}>>\nstream\n${inhalt}\nendstream`);
+    const x = n;
+    raus(`xref\n0 6\n0000000000 65535 f \n${stellen.map(s => String(s).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+    const aus = new Uint8Array(n); let p = 0;
+    for (const t of teile) { aus.set(t, p); p += t.length; }
+    return aus;
+  }
+
+  return { FORMAT, HEIMAT, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, summe, staerkeText, personen, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
+    leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, pdf };
+});

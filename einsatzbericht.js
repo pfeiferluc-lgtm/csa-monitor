@@ -8,7 +8,7 @@
 (() => {
   const E = window.GSZEinsatz, B = window.GSZBestaendigkeit, SP = window.GSZSpeicher;
   if (!E || !window.GSZ) return;
-  const { esc, meldung, I } = E;
+  const { esc, meldung, I } = E, K = window.GSZMittelKern;
   const AKTIV = 'gsz-einsatz-aktiv';
   const p2 = n => String(n).padStart(2, '0');
   const uhr = t => { const d = new Date(t); return isNaN(d) ? '' : `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -22,6 +22,7 @@
   // ---------------------------------------------------------------- Zustand
   let ein = null;
   try { ein = JSON.parse(localStorage.getItem(AKTIV) || 'null'); } catch { ein = null; }
+  if (ein) { ein.mittel = ein.mittel || []; ein.abschnitte = ein.abschnitte || K.gliederungNeu(); }      // Einsatz aus der Zeit vor 2.19.0
   function sichern() {
     try { if (ein) localStorage.setItem(AKTIV, JSON.stringify(ein)); else localStorage.removeItem(AKTIV); }
     catch { meldung('Der Einsatz konnte nicht gespeichert werden – Gerätespeicher voll oder gesperrt. Einträge zusätzlich auf Papier festhalten.', 0); }
@@ -86,6 +87,8 @@
   .eb-mess { display: flex; gap: .35rem; flex-wrap: wrap; }
   .eb-mess span { border-radius: var(--radius-m); padding: 0 .35rem; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .eb-mess span.warn { background: var(--crit-t); border-color: var(--crit); color: var(--crit); font-weight: 700; }
+  /* Reiter des laufenden Einsatzes: bündig unter der Kopfleiste, darunter der übliche Abstand */
+  :root .ez.mit-leiste.eb-seite { gap: .8rem; } .eb-seite > .ez-leiste { margin-top: -.8rem; }
   /* Bericht: wie Papier (auch im dunklen Modus), beim Drucken nur der Bericht */
   .eb-papier { background: #fff; color: #111; border-radius: var(--radius-l); padding: 1.4rem 1.5rem; box-shadow: var(--schatten); font-size: 14px; line-height: 1.45; }
   #berichtansicht .eb-papier h1, .eb-papier h1 { font-size: var(--schrift-xl); margin: 0; color: #111; text-transform: none; letter-spacing: 0; }
@@ -163,6 +166,16 @@
   addEventListener('hashchange', () => { if (/^#?einsatz$/.test(location.hash.replace(/^#/, '')) || location.hash === '#einsatz') setTimeout(einsatzSeiteErgaenzen, 0); });
   setInterval(() => { if (aktiv() && document.getElementById('eb-start-karte') && !document.hidden) chipZeigen(); }, 30000);
 
+  // ---------------------------------------------------------------- Reiter des Einsatzes
+  const REITER = [['doku', 'Tagebuch'], ['mittel', 'Einsatzmittel'], ['abschnitte', 'Abschnitte'], ['trupps', 'Trupps']];
+  // direkt nach dem Kopf in die Ansicht hängen
+  function reiter(wurzel, hier) {
+    wurzel.classList.add('mit-leiste', 'eb-seite');
+    wurzel.insertAdjacentHTML('beforeend', `<nav class="ez-leiste" aria-label="Einsatz">${REITER.map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}><span>${t}</span></a>`).join('')}</nav>`);
+    const an = wurzel.querySelector('.ez-leiste .an'); if (an.scrollIntoView) an.parentNode.scrollLeft = an.offsetLeft - 60;
+  }
+  const keinEinsatz = () => '<section class="kachel ez-karte eb-leer"><div>Es läuft kein Einsatz.</div><a class="knopf primaer gross" href="#doku">Einsatz beginnen</a></section>';
+
   // ---------------------------------------------------------------- Ansicht #doku (Tagebuch)
   const dEl = E.ansichtElement('dokuansicht');
   const STIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/></svg>';
@@ -173,6 +186,7 @@
     dEl.innerHTML = '';
     dEl.classList.toggle('laeuft', aktiv());
     dEl.appendChild(E.kopf({ titel: 'Tagebuch', unter: aktiv() ? unterZeile() : 'Einsatztagebuch und Berichte', eltern: 'start' }));
+    reiter(dEl, 'doku');
     if (!aktiv()) {
       dEl.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Einsatz beginnen</h2>
         <div class="eb-zeile"><label class="eb-feld">Stichwort<input id="eb-stichwort" placeholder="z. B. ABC 2 – Gefahrstoffaustritt" maxlength="120" autocomplete="off"></label>
@@ -218,7 +232,7 @@
   }
   function beginnen(stichwort = '', ort = '') {
     if (aktiv()) return;
-    ein = { id: neueId(), beginn: Date.now(), stichwort, ort, tagebuch: [], messungen: [], stoffe: [], wind: [], trupps: [], gams: {}, ende: null,
+    ein = { id: neueId(), beginn: Date.now(), stichwort, ort, tagebuch: [], messungen: [], stoffe: [], wind: [], trupps: [], gams: {}, mittel: [], abschnitte: K.gliederungNeu(), ende: null,
       grundlage: window.GSZLage && GSZLage.grundlage ? GSZLage.grundlage() : 'rlp' };
     eintragen('Einsatz begonnen' + (stichwort ? ': ' + stichwort : ''), 'system');
     windMerken();
@@ -284,7 +298,7 @@
     if (!aktiv()) return;
     if (!(await endeFragen())) return;
     // erst den Bericht sichern, dann den laufenden Einsatz räumen – schlägt das Speichern fehl, läuft der Einsatz weiter
-    const ende = Date.now(), bericht = { ...ein, ende, tagebuch: [{ zeit: ende, text: 'Einsatz beendet', art: 'system' }, ...ein.tagebuch] };
+    const ende = Date.now(), bericht = { ...ein, ende, mittel: ein.mittel.map(m => ({ ...m, personal: m.personal.map(({ hinweis, ...p }) => p) })), tagebuch: [{ zeit: ende, text: 'Einsatz beendet', art: 'system' }, ...ein.tagebuch] };
     try { await SP.setze('meta', 'bericht:' + bericht.id, bericht); }
     catch (e) { meldung('Bericht nicht gespeichert (' + e.message + ') – der Einsatz läuft weiter.', 8000); return; }
     ein = null; sichern(); chipZeigen();
@@ -318,6 +332,17 @@
   // ---------------------------------------------------------------- Bericht (#bericht/<id>)
   const bEl = E.ansichtElement('berichtansicht');
   const LOGO_HELL = () => { const i = document.querySelector('.kopfleiste .logo-hell'); return i && i.getAttribute('src') ? i.getAttribute('src') : ''; };
+  // Kräfte im Bericht: Stärken, Besatzung (Name und Funktion, ohne Tauglichkeit) und Abschnitte
+  function kraefteHtml(b) {
+    const l = b.mittel || [], a = b.abschnitte || K.gliederungNeu(), st = x => K.staerkeText(K.summe(x));
+    const wer = (titel, x) => [x.name || x.leiter ? `${titel}: ${esc(x.name || x.leiter)}` : '', x.rufname ? esc(x.rufname) : '', x.kanal ? 'Kanal ' + esc(x.kanal) : '', x.auftrag ? 'Auftrag: ' + esc(x.auftrag) : ''].filter(Boolean).join(' · ');
+    const name = m => esc(m.rufname || m.bezeichnung), fahrzeuge = x => x.length ? `<div class="klein">${x.map(name).join(', ')}</div>` : '';
+    const abschnitte = [['Gefahrstoffe', wer('Abschnittsleiter', a.leiter), K.imAbschnitt(l, a, 'leitung'), l.filter(m => !K.imAbschnitt(l, a, '').includes(m))], ...a.uea.map(u => { const x = K.imAbschnitt(l, a, u.id); return [u.name, wer('Leiter', u), x, x]; })].filter(x => x[1] || x[3].length);
+    return (l.length ? `<h2>Einsatzmittel</h2><table><tr><th>Fahrzeug</th><th>Teileinheit</th><th>Stärke</th></tr>${l.map(m => { const s = K.staerkeVon(m);
+      return `<tr><td>${name(m)}${m.rufname && m.bezeichnung ? ' · ' + esc(m.bezeichnung) : ''}${m.auftrag ? `<div class="klein">Auftrag: ${esc(m.auftrag)}</div>` : ''}${m.personal.length ? `<div class="klein">${m.personal.map(p => `${esc(p.name)}, ${esc(p.vorname)} (${K.funktion(p.funktion)[1]})`).join('; ')}</div>` : ''}</td><td>${esc(m.einheitName)}</td><td style="white-space:nowrap">${K.staerkeText(s)}</td></tr>`; }).join('')}
+      <tr><th colspan="2">Gefahrstoffzug gesamt</th><th style="white-space:nowrap">${K.staerkeText(K.summe(l))}</th></tr></table><p class="klein">Stärke: Zugführer / Gruppenführer / Mannschaft // Gesamt (AGT / CSA)</p>` : '') +
+      (abschnitte.length ? `<h2>Abschnitte</h2><table>${abschnitte.map(([n, w, f, s]) => `<tr><td>${esc(n)}</td><td>${w}${fahrzeuge(f)}</td><td style="white-space:nowrap">${s.length ? st(s) : ''}</td></tr>`).join('')}</table>` : '');
+  }
   function berichtHtml(b) {
     const logo = LOGO_HELL();
     const zeile = (z, t) => `<tr><td style="width:4.2rem;white-space:nowrap">${z}</td><td>${t}</td></tr>`;
@@ -333,6 +358,7 @@
         return `<tr><td>${uhr(f.zeit)}</td><td>${korrektur ? 'Korrektur: ' : ''}${del(KANAL.filter(k => f.werte[k.id] !== null && f.werte[k.id] !== undefined)
           .map(k => `<span class="${k.auff(f.werte[k.id]) ? 'warn' : ''}">${k.name} ${String(f.werte[k.id]).replace('.', ',')} ${k.einheit}</span>`).join(' · ') + (f.extra ? ' · ' + esc(f.extra) : ''))}${m.weg ? ` <span class="klein">gestrichen ${uhr(m.weg)}</span>` : ''}</td>
           <td>${del(esc(f.ort || ''))}${f.pin ? `<div class="klein">${f.pin.lat.toFixed(5)}, ${f.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`; }).join('')).join('')}</table>` : ''}
+      ${kraefteHtml(b)}
       <h2>Einsatztagebuch</h2><table>${[...b.tagebuch].reverse().map(t => fassungen(t).map(({ f, gestrichen, korrektur }) =>
         zeile(uhr(f.zeit), `${korrektur ? 'Korrektur: ' : ''}${gestrichen ? `<del>${esc(f.text)}</del>` : esc(f.text)}${t.weg ? ` <span class="klein">gestrichen ${uhr(t.weg)}</span>` : ''}`)).join('')).join('')}</table>
       <p class="klein" style="margin-top:1.2rem">Erstellt mit der App „Gefahrstoffzug TE Miehlen“ · ${datum(Date.now())} ${uhr(Date.now())}</p></article>`;
@@ -373,5 +399,5 @@
   // Einsatz-Seite ergänzen, sobald sie aufgebaut ist
   const beobachter = new MutationObserver(() => { const e = document.getElementById('einsatz'); if (e && e.firstChild && !e.querySelector('#eb-start-karte')) einsatzSeiteErgaenzen(); });
   beobachter.observe(document.body, { childList: true, subtree: true });
-  window.GSZBericht = { aktiv, get einsatz() { return ein; }, eintragen, sichern, beginnen, beenden, berichtHtml, KANAL, kritisch, fassungen, gueltig, korrigieren, streichen, achseHtml, windMerken, uhr };
+  window.GSZBericht = { aktiv, get einsatz() { return ein; }, eintragen, sichern, beginnen, beenden, berichtHtml, KANAL, kritisch, fassungen, gueltig, korrigieren, streichen, achseHtml, windMerken, uhr, reiter, keinEinsatz };
 })();

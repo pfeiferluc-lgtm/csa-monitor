@@ -26,7 +26,7 @@
     padding: calc(.7rem + var(--frei-oben)) var(--rand-r) calc(1.4rem + var(--sicher-unten)) var(--rand-l); }
   /* Inhalt höchstens 62rem breit und mittig; der dunkle Kopf (auf der Einsatz-Seite samt Suche) läuft über die volle Breite */
   .ez > :not(.ez-kopf):not(.ez-leiste) { width: 100%; max-width: 62rem; margin-left: auto; margin-right: auto; box-sizing: border-box; }
-  body:not([data-ansicht="uebungen"]):not([data-ansicht="anwesenheit"]):not([data-ansicht="monitor"]) #statusband { background: var(--kopf); }
+  body:not([data-ansicht="anwesenheit"]):not([data-ansicht="monitor"]) #statusband { background: var(--kopf); }
   /* Stoffseite: Reiter bündig unter der Kopfleiste */
   :root .ez.mit-leiste { gap: 0; } .ez.mit-leiste > .ez-kopf { margin-bottom: 0; } .ez.mit-leiste > .ez-stoff-inhalt { margin-top: .7rem; }
   :root:has(main.mit-leiste.aktiv) { scroll-padding-top: calc(var(--kopf-hoehe, 0px) + 3.6rem); }
@@ -43,7 +43,7 @@
   .ez > .ez-kopf .ez-titel div { color: var(--muted); }
   /* Einsatz-Seite: Stoffsuche als erste Karte */
   #einsatz > .ez-held { margin-top: .2rem; }
-  .ez-kopf img { height: 3.1rem; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: var(--radius-m); flex: none; }
+  .ez-kopf img { height: 3.1rem; width: auto; flex: none; }
   .ez-kopf .zur { flex: none; padding: .45rem .6rem; }
   .ez-titel { flex: 1; min-width: 0; }
   .ez-titel h1 { margin: 0; font-size: var(--schrift-xl); line-height: 1.15; overflow: hidden; overflow-wrap: normal; -webkit-hyphens: manual; hyphens: manual; }
@@ -281,12 +281,17 @@
     color: var(--ink2); cursor: pointer; }
   .ez-unwahl button.an { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 600; }
   .ez-leiste { position: sticky; top: var(--kopf-hoehe, 0px); z-index: 20; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    background: var(--leiste-bg, var(--kopf)); border-bottom: 1px solid var(--line); margin: 0 calc(-1 * var(--rand-r)) 0 calc(-1 * var(--rand-l)); padding: 0 var(--rand-r) 0 var(--rand-l); }
+    background: var(--reiter, var(--kopf)); margin: 0 calc(-1 * var(--rand-r)) 0 calc(-1 * var(--rand-l)); padding: 4px max(10px, var(--rand-r)) 0 max(10px, var(--rand-l)); }
   .ez-leiste::-webkit-scrollbar { display: none; }
-  .ez-leiste a { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 48px; box-sizing: border-box; padding: 0 .8rem; border-top: 3px solid transparent; border-bottom: 3px solid transparent;
+  /* Reiter wie im Browser: der gewählte ist eine Karte in der Seitenfarbe und geht mit runden Füßen in den Inhalt darunter über */
+  .ez-leiste a { position: relative; flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 46px; box-sizing: border-box; padding: 0 .8rem; border-radius: 10px;
     color: var(--ink2); font-size: var(--schrift-m); font-weight: 600; text-decoration: none; white-space: nowrap; }
   @media (min-width: 744px) { .ez-leiste a { padding: 0 .4rem; } }
-  .ez-leiste a.an { color: var(--ink); border-bottom-color: var(--akzent); }
+  .ez-leiste a:not(.an):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .ez-leiste a.an { z-index: 1; border-radius: 10px 10px 0 0; background: var(--page); color: var(--ink); font-weight: 700; box-shadow: inset 0 4px 0 var(--akzent); }
+  .ez-leiste a.an::before, .ez-leiste a.an::after { content: ""; position: absolute; bottom: 0; width: 10px; height: 10px; pointer-events: none; }
+  .ez-leiste a.an::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 9.5px, var(--page) 10px); } .ez-leiste a.an::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--page) 10px); }
+  .ez-leiste a:not(.an) + a:not(.an)::before { content: ""; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: var(--rand-stark); opacity: .6; } .ez-leiste a:not(.an):hover::before, .ez-leiste a:hover + a:not(.an)::before { opacity: 0; }
   :root .ez-leiste a:focus-visible { outline-offset: -3px; }
   /* zuletzt geöffnete Stoffe: Wechsel ohne Suche, der Reiter bleibt */
   .ez.mit-leiste > nav.ez-wechsel { display: flex; gap: .4rem; width: auto; max-width: none; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--rand-r)) 0 calc(-1 * var(--rand-l)); padding: .35rem var(--rand-r) .35rem var(--rand-l); background: var(--leiste-bg, var(--kopf)); }
@@ -988,7 +993,7 @@
   const platzhalter = zahl => zahl ? (innerWidth <= 360 ? 'UN-Nummer' : 'UN-Nummer, z. B. 1005') : (innerWidth <= 360 ? 'Stoff oder Nummer' : 'Name, UN- oder CAS-Nr.');
   function einsatzAufbauen() {
     eEl.innerHTML = '';
-    const kp = kopf({ titel: 'Einsatz', unter: 'Gefahrstoffzug · Teileinheit Miehlen', logo: true });
+    const kp = kopf({ titel: 'Stoff', unter: 'Gefahrstoffzug · Teileinheit Miehlen', logo: true });
     kp.classList.add('mit-suche');
     const kpUnter = kp.querySelector('.ez-titel div');
     if (kpUnter) kpUnter.id = 'ez-kopf-status';
@@ -1242,13 +1247,13 @@
     else if (lauf) kopfText('warte', 'Online · Unterlagen werden geladen');
     else if (a.art === 'web') kopfText(off === gewollt.length ? '' : 'warte', off === gewollt.length ? 'Online · Unterlagen offline bereit' : `Online · ${off} von ${gewollt.length} Unterlagen offline`);
     else kopfText('', 'Online · Dropbox-Ordner verbunden');
-    GSZ.kachelInfo('einsatz', `Stoffsuche · ${d.length} Datei${d.length === 1 ? '' : 'en'} in den Ordnern` +
+    GSZ.kachelInfo('einsatz', `${d.length} Datei${d.length === 1 ? '' : 'en'} in den Ordnern` +
       (a.art === 'web' ? ` · <span class="${off === gewollt.length ? 'gut' : 'warn'}">${off} offline</span>` : ''));
   }
   addEventListener('online', () => { if (GSZ.aktuell.ansicht === 'einsatz') statusZeigen(); });
   addEventListener('offline', () => { if (GSZ.aktuell.ansicht === 'einsatz') statusZeigen(); });
   GSZ.ansicht('einsatz', {
-    element: eEl, titel: () => 'Einsatz',
+    element: eEl, titel: () => 'Stoff',
     anzeigen() { if (!eEl.firstChild) einsatzAufbauen(); letzteZeigen(); eigeneZeigen(); ordnerZeigen(); statusZeigen(); listeHolen(false);
       if (window.GSZLage) { const l = eEl.querySelector('#lg-start'); if (l) GSZLage.beleben(l); } },
     einrichten(adapter) {
@@ -1921,7 +1926,7 @@
       ...(await zuletzt(8)).map(x => ({ zvg: x.zvg, name: x.name, t: x.stoff && x.stoff.transport }))].filter(x => x.zvg);
     const l8 = alle.filter((x, i) => alle.findIndex(y => y.zvg === x.zvg) === i), ordnen = l => l.sort((a, b) => a.zvg.localeCompare(b.zvg)), l = ordnen(l8.slice(0, 4));
     if (!leiste.isConnected) return;
-    GSZLeitstand.liste(leiste.parentElement, 'Stoffe', ordnen(l8).map(x => [`#stoff/${esc(x.zvg)}${teil ? '/' + teil : ''}`, `${miniTafel(x.t)}<span>${esc(nameSchoen(x.name))}</span>`, x.zvg === stoff.zvg]));
+    GSZLeitstand.liste(leiste.parentElement, 'Zuletzt geöffnete Stoffe', ordnen(l8).map(x => [`#stoff/${esc(x.zvg)}${teil ? '/' + teil : ''}`, `${miniTafel(x.t)}<span>${esc(nameSchoen(x.name))}</span>`, x.zvg === stoff.zvg]));
     if (l.length < 2) return;
     leiste.insertAdjacentHTML('beforebegin', `<nav class="ez-wechsel" aria-label="Zuletzt geöffnete Stoffe">${l.map(x =>
       `<a href="#stoff/${esc(x.zvg)}${teil ? '/' + teil : ''}" data-ersetzen="1"${x.zvg === stoff.zvg ? ' class="an" aria-current="true"' : ''}>${miniTafel(x.t)}<span>${esc(nameSchoen(x.name))}</span></a>`).join('')}</nav>`);
@@ -1955,7 +1960,7 @@
     oEl.innerHTML = '';
     const name = pfad.split('/').pop();
     const eltern = pfad.includes('/') ? 'ordner/' + kodiere(ordnerVon(pfad)) : 'einsatz';
-    oEl.appendChild(kopf({ titel: name, unter: 'Einsatz' + (pfad.includes('/') ? ' › ' + esc(ordnerVon(pfad).split('/').join(' › ')) : ''), eltern }));
+    oEl.appendChild(kopf({ titel: name, unter: 'Unterlagen' + (pfad.includes('/') ? ' › ' + esc(ordnerVon(pfad).split('/').join(' › ')) : ''), eltern }));
     const k = document.createElement('section');
     k.className = 'kachel ez-karte';
     oEl.appendChild(k);

@@ -37,6 +37,8 @@
     .ez:not(#anfahrtansicht):not(#claudeansicht), :root #einsatz { --rand-l: calc(24px + var(--sicher-links)); --rand-r: calc(24px + var(--sicher-rechts)); }
     .ez:not(#anfahrtansicht):not(#claudeansicht) > :not(.ez-kopf):not(.ez-leiste) { max-width: none; }
     :root :is(#stoffansicht, #sdbansicht) > .ez-stoff-inhalt.uebersicht { max-width: none; }
+    /* „Es läuft kein Einsatz“ (Einsatzmittel, Abschnitte, Trupps): einziges Panel, höchstens 48rem, mittig */
+    :root .ez:not(#anfahrtansicht):not(#claudeansicht) > .eb-leer.kachel { grid-column: 1 / -1; box-sizing: border-box; width: 100%; max-width: 48rem; margin-inline: auto; }
     /* Kopfleiste: über die volle Breite (Ränder wie bisher über --rand-l/-r), Inhalt 24 px vom Rand statt auf 62rem gemittelt.
        Ansichten als Fenster (Aufgabe 8, Korrekturrunde 1: Dateiansicht, Original des eigenen Datenblatts) setzen --fenster – dann
        stehen Knöpfe und Titel wie bei Claude auf die Fensterbreite gemittelt; ohne --fenster (100 %) bleibt es beim Rand. */
@@ -50,39 +52,20 @@
     #claudeansicht > .ez-kopf { padding-left: max(var(--rand-l), calc((100% - var(--fenster)) / 2 + var(--rand-l)));
       padding-right: max(var(--rand-r), calc((100% - var(--fenster)) / 2 + var(--rand-r))); }
 
-    /* ---------------------------------------------------------- Startseite und Übungen: ohne 46/60rem-Grenze */
+    /* ---------------------------------------------------------- Startseite: ohne 60rem-Grenze */
     .st-held { padding-left: calc(24px + var(--sicher-links)); padding-right: calc(24px + var(--sicher-rechts)); }
     .st-held-innen, .st-inhalt { width: 100%; }
     .st-inhalt { padding-left: calc(24px + var(--sicher-links)); padding-right: calc(24px + var(--sicher-rechts)); }
-    #uebungen { align-items: stretch; padding-left: calc(24px + var(--sicher-links)); padding-right: calc(24px + var(--sicher-rechts)); }
-    :root .ue-kopf { width: auto; margin-left: calc(-24px - var(--sicher-links)); margin-right: calc(-24px - var(--sicher-rechts));
-      padding-left: calc(24px + var(--sicher-links)); padding-right: calc(24px + var(--sicher-rechts)); }
-    #uebungen .st-kacheln { width: 100%; }
-    #uebungen .st-fuss { max-width: none; }
-
-    /* ---------------------------------------------------------- Hauptmenü in Spalten (Aufgabe 3)
-       Suche (in der Kopfleiste) und Fußzeile über die volle Breite, „Einsatz“/„Übungen“ nebeneinander (2 Spalten wie bisher),
-       darunter der Schnellzugriff, darunter „Was ist neu“ und „Zuletzt geöffnet“ nebeneinander; die Fußzeile bleibt unten.
-       Ist nur einer der beiden Abschnitte sichtbar, nimmt er die ganze Breite. Raster statt Flex – die Reihenfolge im Markup
-       bleibt, nur die Anordnung ändert sich. */
-    .st-inhalt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr;
+    /* ---------------------------------------------------------- Hauptmenü in Spalten: Lagebild · Gruppen (drei Spalten, aussehen.js) ·
+       „Was ist neu“ und „Zuletzt geöffnet“ nebeneinander · Fußzeile unten. Ist nur einer der beiden Abschnitte sichtbar, nimmt er
+       die ganze Breite. Raster statt Flex – die Reihenfolge im Markup bleibt, nur die Anordnung ändert sich. */
+    .st-inhalt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
       align-items: start; column-gap: 1.2rem; }
     .st-inhalt > * { grid-column: 1 / -1; min-width: 0; }
-    .st-inhalt > .st-neu { grid-column: 1; grid-row: 4; }
-    .st-inhalt > .st-zuletzt { grid-column: 2; grid-row: 4; }
+    .st-inhalt > .st-neu { grid-column: 1; grid-row: 3; }
+    .st-inhalt > .st-zuletzt { grid-column: 2; grid-row: 3; }
     .st-inhalt > .st-neu[hidden] + .st-zuletzt, .st-inhalt > .st-neu:has(+ .st-zuletzt[hidden]) { grid-column: 1 / -1; }
-    #startseite .st-fuss { grid-row: 5; align-self: end; margin-top: 0; }
-    /* Schnellzugriff (11 Module) ohne Lücke: zwei Reihen 6 + 5, beide bis zum rechten Rand – Raster mit 30 Spuren, die
-       ersten sechs Module über je 5, die übrigen fünf über je 6 Spuren. Ab 1464 px Fensterbreite (Abschnitt 83rem =
-       11 × 7rem + 10 Lücken à .6rem; Abschnitt = Fenster − Hauptnavigation 88 px − 2 × 24 px) alle 11 in einer Reihe. Bewusst Fensterbreite statt Container-Abfrage: WebKit malte das Raster bei @container teils noch mit
-       der alten Spaltenzahl. Der Handschuh-Modus vergrößert die Schrift auf dem Hauptmenü nicht (oberflaeche.js). */
-    .st-module { grid-template-columns: repeat(30, minmax(0, 1fr)); }
-    .st-module > .st-modul { grid-column: span 5; }
-    .st-module > .st-modul:nth-child(n+7) { grid-column: span 6; }
-    @media screen and (min-width: 1464px) {
-      .st-module { grid-template-columns: repeat(11, minmax(0, 1fr)); }
-      .st-module > .st-modul, .st-module > .st-modul:nth-child(n+7) { grid-column: auto; }
-    }
+    #startseite .st-fuss { grid-row: 4; align-self: end; margin-top: 0; }
 
     /* ---------------------------------------------------------- Einsatz-Seite (Aufgabe 4)
        Raster aus Säulen von mindestens 26rem. Unter 1360 px passen nur zwei: links Suche, Einsatz und Lage, rechts
@@ -440,15 +423,15 @@
        Innenabstand um 1rem kleiner, die Kopfleiste gleicht das mit ihrem Außenabstand aus (wie beim Gerät) */
     :root #dokuansicht { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 48rem)) minmax(0, 1fr); column-gap: 1rem;
       align-items: start; align-content: start; padding-left: calc(var(--rand-l) - 1rem); padding-right: calc(var(--rand-r) - 1rem); }
-    :root #dokuansicht > .ez-kopf { grid-column: 1 / -1; margin-left: calc(1rem - var(--rand-l)); margin-right: calc(1rem - var(--rand-r)); }
-    #dokuansicht > :not(.ez-kopf) { grid-column: 2 / 4; min-width: 0; }
+    :root #dokuansicht > :is(.ez-kopf, .ez-leiste) { grid-column: 1 / -1; margin-left: calc(1rem - var(--rand-l)); margin-right: calc(1rem - var(--rand-r)); }
+    #dokuansicht > :not(.ez-kopf, .ez-leiste) { grid-column: 2 / 4; min-width: 0; }
     /* ohne laufenden Einsatz: Einsatz beginnen | Frühere Berichte */
     #dokuansicht > section:has(#eb-stichwort):not(#eb-daten) { grid-column: 2; }
     #dokuansicht > section:has(#eb-alte) { grid-column: 3; }
     /* laufender Einsatz: links die Eingabe mit Einsatzdaten, rechts der Verlauf (T1) */
-    :root #dokuansicht:has(#eb-tb) { grid-template-rows: auto auto auto auto auto auto 1fr; }
+    :root #dokuansicht:has(#eb-tb) { grid-template-rows: auto auto auto auto auto auto auto 1fr; }
     #dokuansicht:has(#eb-tb) > :is(#eb-eingabe, #eb-daten, #eb-mess-karte, #eb-stoff-karte, #eb-ende-karte) { grid-column: 2; }
-    #dokuansicht:has(#eb-tb) > #eb-verlauf { grid-column: 3; grid-row: 2 / 8; }
+    #dokuansicht:has(#eb-tb) > #eb-verlauf { grid-column: 3; grid-row: 3 / 9; }
     /* Einsatzbericht: das Papier in A4-Breite (210 mm), mittig (margin: auto aus einsatz.js), die Knöpfe gleich breit darüber */
     #berichtansicht > :is(.eb-papier, div:has(> #eb-drucken)) { width: min(100%, 210mm); }
 

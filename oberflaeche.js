@@ -1,4 +1,4 @@
-// Hauptmenü („Einsatz“ und „Übungen“), Übungen-Menü und Übungsanwesenheit – gemeinsam für das Programm
+// Hauptmenü und Übungsanwesenheit – gemeinsam für das Programm
 // „Gefahrstoffzug TE Miehlen“ (Mac/Windows, früher CSA-Monitor) und die Web-App (Handy). Die Einsatz-Ansichten kommen aus
 // einsatz.js und melden sich mit GSZ.ansicht(…) an. Wird hinter monitor.html geladen. Die Plattform (start.js bzw.
 // web-start.js) ruft auf:
@@ -9,9 +9,9 @@
 //       verbinden?()                                         neu mit Dropbox verbinden (Web-App, Schreibrecht)
 //   }
 //   GSZ.daten(daten)         neue Daten: { leute, anwesenheit: { eingerichtet, personen, uebungen }, ausstehend, quelle }
-//   GSZ.zeige('start' | 'uebungen' | 'monitor' | 'anwesenheit' | 'einsatz' | …)
+//   GSZ.zeige('start' | 'monitor' | 'anwesenheit' | 'einsatz' | …)
 //   adapter.personalAnfordern?()  wird aufgerufen, sobald eine Übungen-Ansicht die Personaltabelle braucht (Kennwort erst dann)
-// Ansichten über die Adresse (#start, #uebungen, #monitor, #anwesenheit, #einsatz, #stoff/…), damit „Zurück“ (auch Wischen
+// Ansichten über die Adresse (#start, #monitor, #anwesenheit, #einsatz, #stoff/…), damit „Zurück“ (auch Wischen
 // am iPhone) funktioniert.
 // Erfasste Anwesenheiten gehen in einen Postausgang (im Gerätespeicher) und werden von dort übertragen – ohne Netz
 // bleiben sie erhalten und werden später gesendet. Excel übernimmt die Meldungen beim Öffnen der Personaltabelle.
@@ -25,33 +25,12 @@
   body > main.gsz-ansicht:not(.aktiv) { display: none !important; }
   body[data-ansicht]:not([data-ansicht="monitor"]) { padding: 0; gap: 0; display: block; min-height: 100vh; min-height: 100svh; }
   .gsz-ansicht { --rund: .8rem; font-size: 16px; color: var(--ink); }
-  .logo-hell { object-fit: contain !important; border-radius: 0 !important; }
   :root:not(.hell) .logo-hell, :root.hell .logo-dunkel:not(.allein) { display: none !important; }
 
-  /* Übungen-Menü (zentriert) und Bausteine des Hauptmenüs */
-  #uebungen { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: calc(1.5rem + var(--frei-oben)) calc(1.2rem + var(--sicher-rechts)) calc(1.2rem + var(--sicher-unten)) calc(1.2rem + var(--sicher-links));
-    gap: 1.8rem; }
-  .st-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; width: min(46rem, 100%); }
-  .st-kachel { display: flex; flex-direction: column; gap: .45rem; padding: 1.3rem 1.3rem 1.15rem; border-radius: var(--rund);
-    background: var(--surface); box-shadow: var(--schatten); color: var(--ink); text-decoration: none; position: relative;
-    --c: var(--ink2); transition: background-color .12s ease; -webkit-tap-highlight-color: transparent; }
-  .st-kachel:hover { background: color-mix(in srgb, var(--c) 5%, var(--surface)); }
-  .st-kachel:active { background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
-  .st-kachel:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
-  .st-kachel svg { width: 2.6rem; height: 2.6rem; color: var(--c); }
-  .st-kachel > b { font-size: var(--schrift-xl); }
-  .st-kachel > span { color: var(--ink2); font-size: var(--schrift-s); line-height: 1.35; }
-  .st-kachel em b { font-size: 1.05em; }
-  .st-kachel em { font-style: normal; font-size: var(--schrift-s); color: var(--ink); background: var(--surface2); border: 1px solid var(--line);
-    border-radius: var(--radius-m); padding: .4rem .55rem; margin-top: .25rem; line-height: 1.35; min-height: 2.3em; }
-  .st-kachel em .warn { color: var(--ser); font-weight: 600; } .st-kachel em .krit { color: var(--crit); font-weight: 600; }
-  .st-kachel em .gut { color: var(--good); font-weight: 600; }
-  .st-kachel .pfeil { position: absolute; right: 1.1rem; top: 1.1rem; display: flex; color: var(--muted); } .st-kachel .pfeil svg, #startseite .st-kachel .pfeil svg { width: 1.3rem; height: 1.3rem; color: inherit; }
   .st-knoepfe { display: flex; flex: none; } :root #startseite .st-knoepfe .knopf { min-width: 48px; min-height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 0; color: #fff; box-shadow: none; }
   @media (max-width: 340px) { :root .aw-titel h1 { font-size: var(--schrift-s) !important; } }
   :root .gsz-ansicht .aw-kopf :is(.gross-knopf, .menue, #aw-zurueck) svg { width: 1.5rem; height: 1.5rem; }
-  .st-knoepfe svg, .ue-kopf .knopf svg, .aw-kopf .gross-knopf svg, .aw-kopf .menue svg { width: 1.5rem; height: 1.5rem; } .st-knoepfe [aria-pressed="true"], .ue-kopf [aria-pressed="true"] { background: rgba(255, 255, 255, .22) !important; border-radius: var(--radius-m); }
+  .st-knoepfe svg, .aw-kopf .gross-knopf svg, .aw-kopf .menue svg { width: 1.5rem; height: 1.5rem; } .st-knoepfe [aria-pressed="true"] { background: rgba(255, 255, 255, .22) !important; border-radius: var(--radius-m); }
   .st-nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .kopfleiste .gross-knopf svg { width: 1.3em; height: 1.3em; vertical-align: -.25em; } html.gross .kopfleiste .knopf { min-width: 62px; min-height: 62px; }
 
@@ -64,8 +43,8 @@
   .st-held-innen { width: min(60rem, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
   .st-kopfzeile { display: flex; align-items: center; gap: 1rem; }
   .st-marke { display: flex; align-items: center; gap: .85rem; min-width: 0; flex: 1; }
-  .st-logo { height: 3.6rem; flex: none; display: flex; align-items: center; }
-  .st-logo img { height: 100%; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: var(--radius-m); display: block; }
+  .st-logo { height: 88px; flex: none; display: flex; align-items: center; }
+  .st-logo img { height: 100%; width: auto; display: block; }
   .st-name { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
   .st-ueber { font-size: var(--schrift-xs); letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
   #startseite h1 { margin: 0; font-size: var(--schrift-2xl); line-height: 1.05; font-weight: 800; color: var(--ink); }
@@ -93,11 +72,6 @@
   .st-lage svg { width: 1rem; height: 1rem; flex: none; color: var(--akzent); }
   .st-inhalt { width: min(60rem, 100%); margin: 0 auto; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; gap: 1.2rem;
     padding: 1.2rem calc(1.25rem + var(--sicher-rechts)) calc(1.1rem + var(--sicher-unten)) calc(1.25rem + var(--sicher-links)); }
-  #startseite .st-kacheln { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
-  #startseite .st-kachel { padding: 1.2rem 1.2rem 1.1rem; min-height: 10rem; border-radius: var(--rund); }
-  #startseite .st-kachel svg { width: 2.8rem; height: 2.8rem; }
-  #startseite .st-kachel > b { font-size: var(--schrift-xl); }
-  #st-einsatz-info:empty, #st-uebungen-info:empty { display: none; }
   /* Was ist neu */
   .st-neu { position: relative; background: var(--surface); box-shadow: var(--schatten); border-radius: var(--radius-l); padding: .85rem 3.4rem .85rem 1rem; }
   .st-neu h2 { margin: 0 0 .4rem; font-size: var(--schrift-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--akzent); }
@@ -116,24 +90,17 @@
   .st-chip span { font-size: var(--schrift-s); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .st-chip .ez-mini-tafel { flex: none; }
   #startseite .st-fuss { margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--line); width: 100%; max-width: none; justify-content: space-between; }
-  .st-fuss select { font: inherit; font-size: 16px; padding: .25rem .4rem; border-radius: var(--radius-m); border: 1px solid var(--rand);
-    background: var(--surface2); color: var(--ink); }
-  .ue-kopf { width: min(46rem, 100%); display: flex; align-items: center; gap: .8rem; }
-  .ue-kopf h1 { margin: 0; font-size: var(--schrift-2xl); flex: 1; }
-  .ue-kopf .knopf { text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
   .st-fuss { display: flex; gap: .8rem 1.2rem; align-items: center; justify-content: center; flex-wrap: wrap; color: var(--muted);
     font-size: var(--schrift-xs); text-align: center; max-width: 46rem; }
-  .st-fuss label { display: inline-flex; gap: .4rem; align-items: center; cursor: pointer; }
   .st-fuss .knopf { font-size: var(--schrift-m); }
 
   /* Übungsanwesenheit */
   #anwesenheit { max-width: 56rem; margin: 0 auto; display: flex; flex-direction: column; gap: .8rem;
     padding: calc(.7rem + var(--frei-oben)) calc(.8rem + var(--sicher-rechts)) calc(7.5rem + var(--sicher-unten)) calc(.8rem + var(--sicher-links)); }
   /* Logo über die volle Höhe der Leiste: mindestens so hoch wie Titel und Unterzeile (dann bestimmt das Logo die Höhe),
-     Breite im Umriss der hellen Fassung (1184 × 1555) – das quadratische Original wird seitlich auf denselben Umriss
-     beschnitten (dort nur dunkelblauer Rand), damit Hell und Dunkel gleich breit sind und der Titel gleich umbricht */
+     beide Fassungen sind freigestellt und gleich breit, der Titel bricht in Hell und Dunkel gleich um */
   .aw-kopf { display: flex; align-items: center; gap: .8rem; padding: .3rem .8rem .3rem .45rem; }
-  .aw-kopf img { height: 3.4rem; width: auto; aspect-ratio: 19 / 25; object-fit: cover; border-radius: var(--radius-m); flex: none; }
+  .aw-kopf img { height: 4rem; width: auto; flex: none; }
   .aw-te { white-space: nowrap; }
   .aw-titel { flex: 1; min-width: 0; }
   /* „Übungs­anwesenheit“ trennt nur, wenn die Zeile zu schmal ist (weiches Trennzeichen im Titel) */
@@ -212,18 +179,12 @@
     font-weight: 700; padding: .6rem 1.2rem !important; font-size: var(--schrift-m) !important; }
   .aw-speichern:disabled { opacity: .45; cursor: default; }
   @media (max-width: 640px) {
-    .st-kacheln, #startseite .st-kacheln { grid-template-columns: 1fr; gap: .8rem; }
-    #startseite .st-kachel { min-height: 0; padding: 1.15rem 1.1rem 1.05rem; }
-    #startseite .st-kachel svg { width: 3rem; height: 3rem; }
-    #startseite .st-kachel > b { font-size: var(--schrift-xl); }
-    .ue-kopf h1 { font-size: var(--schrift-xl); }
-    #uebungen { justify-content: flex-start; gap: 1.3rem; }
     .st-held { padding: calc(.85rem + var(--frei-oben)) calc(1rem + var(--sicher-rechts)) 1rem calc(1rem + var(--sicher-links)); }
     .st-held-innen { gap: .85rem; }
     .st-kopfzeile { flex-wrap: wrap; gap: 0 .55rem; } .st-kopfzeile > .st-marke { flex: 1 0 100%; order: 1; }
     .st-uhr { flex-direction: row; align-items: baseline; flex: 1; gap: .45rem; } .st-knoepfe { margin-right: -.6rem; }
     .st-uhr b { font-size: var(--schrift-m); } .st-uhr span { margin-top: 0; }
-    .st-logo { height: 3.5rem; }
+    .st-logo { height: 80px; }
     .st-marke { gap: .75rem; }
     #startseite h1 { font-size: var(--schrift-2xl); }
     .st-te { font-size: var(--schrift-m); }
@@ -231,10 +192,9 @@
     .st-inhalt { padding: 1.1rem calc(.9rem + var(--sicher-rechts)) calc(1rem + var(--sicher-unten)) calc(.9rem + var(--sicher-links)); gap: 1.1rem; }
     .st-suche button { padding: .72rem .85rem; }
     #startseite .st-fuss { justify-content: center; }
-    .st-kachel { padding: 1rem 1rem .95rem; }
     .aw-felder { grid-template-columns: 1fr; }
     .aw-kopf { gap: .5rem; padding: .3rem .55rem .3rem .4rem; }
-    .aw-kopf img { height: 3.6rem; }                        /* Titel 1.15rem × 1.15 + Unterzeile 2 × .8rem × 1.3 = 3.4rem */
+    .aw-kopf img { height: 4rem; }                          /* Titel 1.15rem × 1.15 + Unterzeile 2 × .8rem × 1.3 = 3.4rem */
     .aw-titel h1 { font-size: var(--schrift-l); }
     .aw-trenn { display: none; }                            /* Unterzeile zweizeilig: Gefahrstoffzug / Teileinheit Miehlen */
     .aw-te { display: block; }
@@ -248,7 +208,7 @@
     .aw-leiste { gap: .1rem .7rem; padding-left: calc(.75rem + var(--sicher-links)); padding-right: calc(.75rem + var(--sicher-rechts)); }
   }
   @media (max-width: 380px) {
-    .st-logo { height: 3.2rem; }
+    .st-logo { height: 72px; }
     #startseite h1 { font-size: var(--schrift-xl); }
     .st-suche { padding-left: .7rem; } .st-suche svg { display: none; }
     .st-suche button { padding: .7rem .75rem; font-size: var(--schrift-s); }
@@ -266,7 +226,6 @@
   }
   @media (max-width: 360px) {
     .aw-speichern { padding: .55rem .85rem !important; }
-    .st-kachel em { font-size: var(--schrift-s); }
   }`;
   const stil = document.createElement('style');
   stil.textContent = css;
@@ -336,8 +295,17 @@
     messen: MSVG('<path d="M9 3h6M10 3v15a2 2 0 0 0 4 0V3"/><path d="M10 11h4M10 15h4"/>'),
     probe: MSVG('<path d="M9 3h6M10 3v4l-4 8a4 4 0 0 0 3.6 6h4.8A4 4 0 0 0 18 15l-4-8V3"/><path d="M8 14h8"/>'),
     anfahrt: MSVG('<path d="M3 11 21 3l-8 18-2-8z"/>'),
+    fahrzeug: MSVG('<path d="M2.500 16.500V7.500h11v9M13.500 10h4l4 3.500v3h-2M2.500 16.500h2M9 16.500h6"/><circle cx="6.800" cy="17" r="2"/><circle cx="17.200" cy="17" r="2"/>'),
+    abschnitte: MSVG('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2.500" y="16" width="6" height="5" rx="1"/><rect x="15.500" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5.500 16v-4h13v4"/>'),
+    trupp: MSVG('<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.800M9.500 3h5M12 3v3"/>'),
+    regler: MSVG('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
     ordner: MSVG('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   };
+
+  // Hauptmenü: Gruppen mit Überschrift, je Zeile Symbol, Name und ein Satz dazu
+  const zeile = (ziel, symbol, name, satz, klasse = '', info = '') => { const inhalt = `<span class="sym">${symbol}</span><span><b>${name}</b><small>${satz}</small>${info ? `<em id="${info}"></em>` : ''}</span><span class="pfeil">${ICON_PFEIL}</span>`;
+    return ziel[0] === '#' ? `<a class="st-zeile${klasse}" href="${ziel}">${inhalt}</a>` : `<button type="button" class="st-zeile" data-st-ziel="${ziel}">${inhalt}</button>`; };
+  const gruppe = (titel, zeilen, klasse = '') => `<section class="kachel ez-karte st-gruppe${klasse}"><h2>${titel}</h2><div class="st-zeilen">${zeilen.join('')}</div></section>`;
 
   // ---------------------------------------------------------------- Aufbau
   const start = document.createElement('main');
@@ -365,53 +333,40 @@
       </div>
     </header>
     <div class="st-inhalt">
-      <nav class="st-kacheln gross" aria-label="Hauptmenü">
-        <a class="st-kachel st-haupt" href="#einsatz" id="st-einsatz">${ICON_EINSATZ}<span class="pfeil">${ICON_PFEIL}</span>
-          <b>Einsatz</b><span>Stoffsuche (GESTIS), Beständigkeitslisten und Unterlagen für A-, B- und C-Lagen</span><em id="st-einsatz-info"></em></a>
-        <a class="st-kachel" href="#uebungen" id="st-uebungen">${ICON_UEBUNGEN}<span class="pfeil">${ICON_PFEIL}</span>
-          <b>Übungen</b><span>CSA-Monitor (Belastungsübung) und Übungsanwesenheit</span><em id="st-uebungen-info"></em></a>
+      <nav class="st-menue" aria-label="Hauptmenü">
+        ${gruppe('Einsatz führen', [
+          zeile('#anfahrt', MODUL.anfahrt, 'Anfahrt', 'Unfallort, Route und Windrichtung', ' st-anfahrt'),
+          zeile('#mittel', MODUL.fahrzeug, 'Einsatzmittel', 'Fahrzeuge, Personal und Ausrückestärke'),
+          zeile('#abschnitte', MODUL.abschnitte, 'Abschnitte', 'Abschnittsleiter und Unterabschnitte'),
+          zeile('#doku', MODUL.doku, 'Tagebuch', 'Einträge mit Uhrzeit, am Ende der Bericht'),
+          zeile('#trupps', MODUL.trupp, 'Trupps', 'Zeiten unter CSA'),
+          zeile('#lagekarte', MODUL.karte, 'Lagekarte', 'Gefahren- und Absperrbereich, Wind')])}
+        ${gruppe('Stoff und Messen', [
+          zeile('suche', ICON_LUPE, 'Stoff suchen', 'Name, UN- oder CAS-Nummer'),
+          zeile('tafel', MODUL.tafel, 'Warntafel', 'Stoff über die orange Tafel finden'),
+          zeile('#messen', MODUL.messen, 'Messen', 'Messstrategie, Messwerte, Röhrchen'),
+          zeile('#probe', MODUL.probe, 'Probenahme', 'Schritt für Schritt, mit Material'),
+          zeile('#ordner/' + encodeURIComponent('Beständigkeitslisten'), MODUL.schild, 'Beständigkeit', 'CSA und Handschuhe je Stoff'),
+          zeile('unterlagen', MODUL.ordner, 'Unterlagen', 'Ordner und Datenblätter', '', 'st-einsatz-info')])}
+        ${gruppe('Übung und Verwaltung', [
+          zeile('#monitor', ICON_MONITOR, 'CSA-Monitor', 'Belastungsübung der CSA-Träger', '', 'st-monitor-info'),
+          zeile('#anwesenheit', ICON_LISTE, 'Übungs&shy;anwesenheit', 'Übungen und Teilnahme eintragen', '', 'st-anw-info'),
+          zeile('#fahrzeuge', MODUL.fahrzeug, 'Fahrzeuge anlegen', 'Bild, Funkrufname, Ausrückestärke'),
+          zeile('#einstellungen', MODUL.regler, 'Einstellungen', 'Anzeige, Verbindung, Version')], ' breit')}
       </nav>
-      <section class="st-schnell" aria-label="Schnellzugriff"><h2>Schnellzugriff</h2>
-        <nav class="st-module">
-          <a class="st-modul st-anfahrt" href="#anfahrt">${MODUL.anfahrt}Anfahrt</a>
-          <button type="button" class="st-modul" data-st-ziel="suche">${ICON_LUPE}Stoff suchen</button>
-          <button type="button" class="st-modul" data-st-ziel="tafel">${MODUL.tafel}Warntafel</button>
-          <a class="st-modul" href="#lagekarte">${MODUL.karte}Lagekarte</a>
-          <a class="st-modul" href="#messen">${MODUL.messen}Messen</a>
-          <a class="st-modul" href="#probe">${MODUL.probe}Probe&shy;nahme</a>
-          <a class="st-modul" href="#ordner/${encodeURIComponent('Beständigkeitslisten')}">${MODUL.schild}Beständig&shy;keit</a>
-          <a class="st-modul" href="#doku">${MODUL.doku}Einsatz-Doku</a>
-          <button type="button" class="st-modul" data-st-ziel="unterlagen">${MODUL.ordner}Unterlagen</button>
-          <a class="st-modul grau" href="#monitor">${ICON_MONITOR}CSA-Monitor</a>
-          <a class="st-modul grau" href="#anwesenheit">${ICON_LISTE}Anwesen&shy;heit</a>
-        </nav></section>
       <section class="st-neu" id="st-neu" hidden aria-live="polite"></section>
       <section class="st-zuletzt" id="st-zuletzt" hidden><h2>Zuletzt geöffnet</h2><div class="st-chips" id="st-chips"></div></section>
       <div class="st-fuss">
-        <label>beim Start <select id="st-direkt"><option value="">Hauptmenü</option><option value="einsatz">Einsatz</option>
-          <option value="monitor">CSA-Monitor</option></select> zeigen</label>
+        <span id="st-quelle"></span>
         <span><a href="#" class="st-alle-neu" id="st-alle-neu">Was ist neu</a> · <span id="st-version"></span></span>
       </div>
     </div>`;
-  const ue = document.createElement('main');
-  ue.id = 'uebungen';
-  ue.className = 'gsz-ansicht';
-  ue.innerHTML = `
-    <div class="ue-kopf"><a class="knopf zur" href="#start" title="Hauptmenü" aria-label="Zurück zum Hauptmenü">${ICON_ZURUECK}</a><h1>Übungen</h1>
-      ${KOPFKNOEPFE()}<div class="lt-band" data-lt-band hidden></div></div>
-    <nav class="st-kacheln" aria-label="Übungen">
-      <a class="st-kachel" href="#monitor" id="st-monitor">${ICON_MONITOR}<span class="pfeil">${ICON_PFEIL}</span>
-        <b>CSA-Monitor</b><span>Belastungsübung der CSA-Träger: Ampel, Planung, Zeitstrahl</span><em id="st-monitor-info">wird geladen …</em></a>
-      <a class="st-kachel" href="#anwesenheit" id="st-anw">${ICON_LISTE}<span class="pfeil">${ICON_PFEIL}</span>
-        <b>Übungsanwesenheit</b><span>Anwesenheit erfassen und Belastungsübungen eintragen</span><em id="st-anw-info">wird geladen …</em></a>
-    </nav>
-    <div class="st-fuss"><span id="st-quelle"></span></div>`;
   const anw = document.createElement('main');
   anw.id = 'anwesenheit';
   anw.className = 'gsz-ansicht';
   anw.innerHTML = `
     <header class="kachel aw-kopf">
-      <a class="knopf zur" href="#uebungen" id="aw-zurueck" title="Übungen" aria-label="Zurück zu Übungen">${ICON_ZURUECK}</a>
+      <a class="knopf zur" href="#start" id="aw-zurueck" title="Hauptmenü" aria-label="Zurück zum Hauptmenü">${ICON_ZURUECK}</a>
       ${logos()}
       <div class="aw-titel"><h1>Übungs&shy;anwesenheit</h1><div>Gefahrstoffzug<span class="aw-trenn"> · </span><span class="aw-te">Teileinheit Miehlen</span></div></div>
       ${KOPFKNOEPFE()}<div class="lt-band" data-lt-band hidden></div>
@@ -443,14 +398,13 @@
       <button class="knopf aw-speichern" id="aw-speichern">Speichern</button>
     </div>`;
   document.body.appendChild(start);
-  document.body.appendChild(ue);
   document.body.appendChild(anw);
 
   // Startseite im Kopf des Monitors: schmales Haus-Symbol (der Monitor wählt die Schrift nach der Breite des Kopfes)
   const rechts = document.querySelector('.kopfleiste .rechts');
   if (rechts) {
     const k = document.createElement('a');
-    k.className = 'knopf'; k.href = '#uebungen'; k.id = 'mon-start'; k.title = 'Übungen'; k.setAttribute('aria-label', 'Übungen');
+    k.className = 'knopf'; k.href = '#start'; k.id = 'mon-start'; k.title = 'Hauptmenü'; k.setAttribute('aria-label', 'Hauptmenü');
     k.style.cssText = 'text-decoration:none;display:inline-flex;align-items:center;';
     k.innerHTML = ICON_HAUS;
     rechts.insertBefore(k, rechts.firstChild);
@@ -470,9 +424,9 @@
 
   // ---------------------------------------------------------------- Ansichten
   // Adresse: #name oder #name/parameter (z. B. #stoff/001100/psa); andere Teile (einsatz.js) melden Ansichten mit GSZ.ansicht an
-  const TITEL = { start: 'Gefahrstoffzug TE Miehlen', uebungen: 'Übungen', monitor: 'CSA-Monitor', anwesenheit: 'Übungsanwesenheit' };
-  const ELEMENT = { start, uebungen: ue, anwesenheit: anw };
-  const PERSONAL = new Set(['uebungen', 'monitor', 'anwesenheit']);   // brauchen die Personaltabelle
+  const TITEL = { start: 'Gefahrstoffzug TE Miehlen', monitor: 'CSA-Monitor', anwesenheit: 'Übungsanwesenheit' };
+  const ELEMENT = { start, anwesenheit: anw };
+  const PERSONAL = new Set(['monitor', 'anwesenheit']);   // brauchen die Personaltabelle
   const fremde = {};          // name -> { element, titel(param), anzeigen(param, info), verlassen(), einrichten(adapter) }
   const scrollStand = new Map();
   const teile = h => { const t = String(h || '').replace(/^#/, ''); const i = t.indexOf('/'); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
@@ -517,7 +471,6 @@
     if (PERSONAL.has(a) && adapter.personalAnfordern) adapter.personalAnfordern(a);
     if (a === 'monitor') { try { zeichnen(); } catch { /* noch keine Daten */ } }   // eslint-disable-line no-undef
     if (a === 'start') hauptmenueZeichnen();
-    if (a === 'uebungen') startZeichnen();
     if (a === 'anwesenheit') { if (!sitzung) uebungWaehlen(heuteIso(), null); anwZeichnen(); }
     if (fremde[a]) { try { fremde[a].anzeigen(param, { vorher, vorherParam, zurueck }); } catch (e) { console.error(e); } }
     if (vorher !== a || vorherParam !== param) {
@@ -590,7 +543,7 @@
   $('st-alle-neu').addEventListener('click', ev => { ev.preventDefault(); alleNeuigkeiten(); });
   // CSA-Monitor: Handschuh-Schalter neben Hell/Dunkel (die Vorlage monitor.html läuft auch ohne dieses Menü)
   if ($('modus')) $('modus').insertAdjacentHTML('beforebegin', `<button class="knopf gross-knopf" type="button" aria-pressed="false">${ICON_HAND}</button>`);
-  setTimeout(() => { for (const k of document.querySelectorAll('.st-knoepfe .gross-knopf, .ue-kopf .gross-knopf, .aw-kopf .gross-knopf, .kopfleiste .gross-knopf')) grossKnopf(k); }, 0);
+  setTimeout(() => { for (const k of document.querySelectorAll('.st-knoepfe .gross-knopf, .aw-kopf .gross-knopf, .kopfleiste .gross-knopf')) grossKnopf(k); }, 0);
 
   // Lagezeile: laufender Einsatz (Einsatz-Dokumentation), Wind (zuletzt abgerufen, ≤ 1 h) bzw. vor Ort bestimmt (≤ 6 h)
   function lageZeichnen() {
@@ -619,17 +572,8 @@
     lageZeichnen();
     zuletztZeichnen();
     neuZeichnen();
-    const w = SP.get('gsz-start') || '';
-    $('st-direkt').value = ['einsatz', 'monitor'].includes(w) ? w : '';
     if (kachelInfos.einsatz) $('st-einsatz-info').innerHTML = kachelInfos.einsatz;
-    const L = (D && D.leute) || [];
-    if (L.length) {
-      const h = heuteIso(), bereit = L.filter(p => p.faellig && p.faellig >= h).length, ueber = L.length - bereit;
-      const offen = (D.ausstehend || 0) + ausgang.length;
-      $('st-uebungen-info').innerHTML = `<b>${bereit} / ${L.length}</b> CSA-Träger einsatzbereit` +
-        (ueber ? ` · <span class="krit">${ueber}&nbsp;überfällig</span>` : '') +
-        (offen ? `<br><span class="warn">${offen} Erfassung${offen > 1 ? 'en' : ''} noch nicht in Excel übernommen</span>` : '');
-    }
+    startZeichnen();
   }
   function kachelInfo(name, html) { kachelInfos[name] = html; if (ansicht === 'start') hauptmenueZeichnen(); }
   // Uhrzeit und Datum im Kopf des Hauptmenüs
@@ -696,7 +640,6 @@
     $('st-anw-info').innerHTML = teile.length ? teile.join('<br>') : 'noch keine Übung erfasst';
     $('st-quelle').textContent = D.quelle ? `Daten: ${D.quelle}` : '';
   }
-  $('st-direkt').addEventListener('change', e => SP.set('gsz-start', e.target.value || null));
 
   // ---------------------------------------------------------------- Übungsanwesenheit: Daten
   const uebungen = () => (D && D.anwesenheit && D.anwesenheit.uebungen) || [];
@@ -796,7 +739,7 @@
     } finally {
       sendet = false;
       statusZeigen();
-      if (ansicht === 'uebungen') startZeichnen();
+      if (ansicht === 'start') startZeichnen();
       if (ansicht === 'start') hauptmenueZeichnen();
     }
   }
@@ -976,8 +919,8 @@
   // ---------------------------------------------------------------- Schnittstelle zur Plattform
   function daten(neu, ohneSenden = false) {
     D = neu;
+    document.dispatchEvent(new Event('gsz-personal'));        // Einsatzmittel: Mitglieder und Tauglichkeit
     if (ansicht === 'start') hauptmenueZeichnen();
-    if (ansicht === 'uebungen') startZeichnen();
     if (ansicht === 'anwesenheit') anwZeichnen();
     if (!ohneSenden && ausgang.length) senden();
   }
@@ -999,5 +942,5 @@
   }
   window.GSZ = { einrichten, daten, zeige, zurueck, ansicht: ansichtAnmelden, kachelInfo, modusKnopf, einstellungenKnopf, logos, logoOriginal, grossKnopf, grossWechseln, alleNeuigkeiten,
                  get aktuell() { return { ansicht, param: ansichtParam }; }, get adapter() { return adapter; },
-                 get ausgang() { return ausgang.slice(); } };
+                 get ausgang() { return ausgang.slice(); }, get personal() { return D && D.anwesenheit; } };
 })();

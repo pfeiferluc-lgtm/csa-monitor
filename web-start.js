@@ -212,7 +212,7 @@
   #anmeldung .box { width: min(30rem, 100%); background: var(--surface); box-shadow: var(--schatten); border-radius: .8rem;
     padding: 1.4rem 1.4rem 1.2rem; display: flex; flex-direction: column; gap: .75rem; font-size: 16px; }
   #anmeldung .kopf { display: flex; align-items: center; gap: .9rem; }
-  #anmeldung .kopf img { width: 3.2rem; height: 3.2rem; object-fit: contain; border-radius: .4rem; }
+  #anmeldung .kopf img { height: 5rem; }
   :root:not(.hell) #anmeldung .logo-hell, :root.hell #anmeldung .logo-dunkel:not(.allein) { display: none; }
   #anmeldung h2 { margin: 0; font-size: 1.3rem; color: var(--ink); }
   #anmeldung .unter { color: var(--muted); font-size: .85rem; }
@@ -230,9 +230,10 @@
   #anmeldung [hidden] { display: none !important; }
   #einst-knopf { font-size: 1.05rem; }
   #einst { position: fixed; z-index: 55; right: .8rem; top: 4.5rem; background: var(--surface2); box-shadow: var(--schatten);
-    border-radius: .55rem; padding: .4rem; display: flex; flex-direction: column; min-width: 15rem; font-size: 15px; }
+    border-radius: .55rem; padding: .4rem; display: flex; flex-direction: column; min-width: 15rem; font-size: 15px;
+    box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100vh - var(--sicher-oben, 0px) - var(--sicher-unten, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; }
   #einst[hidden] { display: none; }
-  #einst button { text-align: left; background: none; border: 0; color: var(--ink); padding: .6rem .7rem; border-radius: .35rem; font: inherit; }
+  #einst button { flex: none; min-height: 44px; text-align: left; background: none; border: 0; color: var(--ink); padding: .6rem .7rem; border-radius: .35rem; font: inherit; }
   #einst button:hover { background: var(--surface); }
   #einst .klein { color: var(--muted); font-size: .75rem; padding: .4rem .7rem; }
   #web-meldung { position: fixed; left: 50%; bottom: calc(1.5rem + var(--sicher-unten)); transform: translateX(-50%); z-index: 60; background: var(--surface2);
@@ -302,10 +303,9 @@
     const r = knopf.getBoundingClientRect();
     menue.style.top = Math.round(r.bottom + 6) + 'px';
     menue.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
-    menue.style.bottom = 'auto';
     menue.hidden = false;
     const m = menue.getBoundingClientRect();
-    if (m.bottom > innerHeight - 8) { menue.style.top = 'auto'; menue.style.bottom = Math.round(innerHeight - r.top + 6) + 'px'; }
+    if (m.bottom > innerHeight - 8) { menue.style.top = `max(${Math.round(r.top - 6 - m.height)}px, calc(var(--sicher-oben, 0px) + 8px))`; }
   }
   zahnrad.addEventListener('click', e => { e.stopPropagation(); menueOeffnen(zahnrad); });
   document.addEventListener('click', () => { menue.hidden = true; });
@@ -369,7 +369,7 @@
     if (!beschaeftigt) laden(true);
   }
   // Ansicht gewechselt (oberflaeche.js): Anmeldefenster der Übungen schließen, wenn man den Übungen-Teil verlässt
-  const UEBUNGEN = ['uebungen', 'monitor', 'anwesenheit'];
+  const UEBUNGEN = ['monitor', 'anwesenheit'];
   function ansichtGewechselt(a) {
     if (UEBUNGEN.includes(a)) return;
     if (zweck === 'uebungen') { interaktiv = false; if (!box.hidden && schritt) { wartet = { was: schritt, text: $a('a-text').textContent, fehler: '' }; box.hidden = true; schritt = ''; } }

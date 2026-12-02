@@ -269,12 +269,12 @@
 
   // Qualifikationen aus „Personal aktiv“: Namensschlüssel -> ['ABC-B', 'GF', …]. Spalten über die Überschrift in Zeile 6,
   // Leerzeichen und Bindestriche egal („ABC 1“ = „ABC1“). Fehlen Reiter oder Spalten, ist die Karte leer bzw. kürzer.
-  function qualiAusMappe(XLSX, wb) {
+  function qualiAusMappe(XLSX, wb, felder = QUALI) {
     const karte = new Map();
     const b = blattZugriff(XLSX, wb, BLATT_PERSONAL);
     if (!b) return karte;
     const k = s => kopfNorm(s).replace(/[\s-]/g, '');
-    const spalten = QUALI.map(([feld, kopf]) => {
+    const spalten = felder.map(([feld, kopf]) => {
       for (let c = 1; c <= b.spalten; c++) if (k(b.text(KOPFZEILE, c)) === k(kopf)) return [feld, c];
       return null;
     }).filter(Boolean);
@@ -329,9 +329,10 @@
   function anwesenheitAusMappe(XLSX, wb, leute) {
     const d1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
     const csa = new Map(leute.map(p => [schluessel(p.name, p.vorname), p]));
+    const quali = qualiAusMappe(XLSX, wb, [['AGT', 'AGT'], ...QUALI]);       // für die Einsatzmittel (Atemschutz, Führungslehrgänge)
     const person = (name, vorname, extra = {}) => {
       const k = schluessel(name, vorname), c = csa.get(k);
-      return { name, vorname, schluessel: k, csa: !!c, csaLetzte: c ? c.letzte : null, csaFaellig: c ? c.faellig : null,
+      return { name, vorname, schluessel: k, csa: !!c, csaLetzte: c ? c.letzte : null, csaFaellig: c ? c.faellig : null, quali: quali.get(k) || [],
                seit: null, bis: null, ...extra };
     };
     const blaetter = anwesenheitsBlaetter(wb);
@@ -489,7 +490,10 @@
       const k = schluessel(p.name, p.vorname);
       let neu = null;
       for (const u of anw.uebungen) if (u.ausstehend && u.marken[k] === 'B' && (!neu || u.datum > neu)) neu = u.datum;
-      return neu && (!p.letzte || neu > p.letzte) ? { ...p, letzte: neu, faellig: monateDazu(neu, 12), vorlaeufig: true } : { ...p };
+      if (!neu || (p.letzte && neu <= p.letzte)) return { ...p };
+      const faellig = monateDazu(neu, 12), person = anw.personen.find(x => x.schluessel === k);
+      if (person) { person.csaLetzte = neu; person.csaFaellig = faellig; }
+      return { ...p, letzte: neu, faellig, vorlaeufig: true };
     });
     return { ...daten, leute, anwesenheit: anw, ausstehend: (meldungen || []).length };
   }

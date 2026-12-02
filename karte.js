@@ -22,8 +22,9 @@
   // Schraffur der Ausbreitung: ein Muster für alle Leaflet-Karten (fill="url(#gk-schraffur)")
   document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute;display:block!important" aria-hidden="true"><pattern id="gk-schraffur" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
     <rect width="9" height="9" fill="${FARBE.olive}" fill-opacity=".1"/><path d="M0 0V9" stroke="${FARBE.olive}" stroke-width="3.2" stroke-opacity=".7"/></pattern></svg>`);
+  // .leaflet-pane auch ohne leaflet.css aus dem Fluss: sonst wächst die Kartenfläche mit jeder Größenmessung endlos, und die App hängt
   // Nachtkarte: nur die Kacheln abdunkeln, Linien und Schilder bleiben
-  document.head.insertAdjacentHTML('beforeend', '<style>:root:not(.hell):not(.karte-tag) .gk-karte .leaflet-tile { filter: brightness(.6) saturate(.85); }</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>.gk-karte .leaflet-pane { position: absolute; } :root:not(.hell):not(.karte-tag) .gk-karte .leaflet-tile { filter: brightness(.6) saturate(.85); }</style>');
   const nachtSetzen = an => { if (an !== undefined) LS.set('gsz-karte-nacht', an ? null : false); const x = LS.get('gsz-karte-nacht') !== false; document.documentElement.classList.toggle('karte-tag', !x); return x; };
   nachtSetzen();
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

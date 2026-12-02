@@ -3,7 +3,7 @@
 // ruhige Flächen mit Kopfstreifen und Bezeichnung–Wert-Zeilen, Listen mit farbiger Kante, große Schaltflächen, Leiste unten
 // mit roter Markierung, Symbolraster als Schnellzugriff; Dunkel als Grundform für den Einsatz bei Nacht, Hell für Tageslicht.
 // Wird als letztes Skript geladen und überschreibt die Grundstile der Ansichten (Regeln mit :root davor, damit sie gewinnen).
-// Logos: auf der roten Leiste das Original (dunkler Grund); auf hellem Grund die Fassung mit schwarzer Schrift.
+// Logos: freigestellt, auf der roten Leiste mit weißer Schrift, auf hellem Grund mit schwarzer.
 'use strict';
 (() => {
   const css = `
@@ -12,7 +12,7 @@
      Kontraste nach WCAG 2.2 AA gerechnet: Text ≥ 4,5:1 auf allen Flächen, Füllungen unter weißer Schrift ≥ 5:1, Feldränder ≥ 3:1. */
   :root { color-scheme: dark;
     --bar: #b3261e; --bar2: #9b2019; --bar-hover: #9e211a; --bar-ink: #ffffff; --bar-ink2: rgba(255, 255, 255, .82); --rot: var(--bar);
-    --page: #0d1014; --surface: #161a1f; --surface2: #1e232a; --surface3: #272d36; --kopf: #1a1f25; --leiste-bg: #161a1f;
+    --page: #0d1014; --surface: #161a1f; --surface2: #1e232a; --surface3: #272d36; --kopf: #1a1f25; --leiste-bg: #161a1f; --reiter: #2c333d;
     --line: #2b313a; --rand: #3c444f; --rand-stark: #6c7785;
     --ink: #e9edf1; --ink2: #b7c0ca; --muted: #8f99a5; --ink-aus: #5d6672;
     --akzent: #5c9df5; --akzent-voll: #2563c9; --akzent-voll-hover: #1f55ad; --akzent-voll-aktiv: #1a4893; --akzent-t: rgba(92, 157, 245, .16);
@@ -26,7 +26,7 @@
     --radius-s: .25rem; --radius-m: .375rem; --radius-l: .5rem; --rund: var(--radius-l);
     --schatten: 0 0 0 1px var(--line); --schatten-ebene: 0 0 0 1px var(--rand), 0 8px 24px rgba(0, 0, 0, .5); }
   :root.hell { color-scheme: light;
-    --page: #eef0f3; --surface: #ffffff; --surface2: #f5f7f9; --surface3: #e8ebef; --kopf: #f5f7f9; --leiste-bg: #ffffff;
+    --page: #eef0f3; --surface: #ffffff; --surface2: #f5f7f9; --surface3: #e8ebef; --kopf: #f5f7f9; --leiste-bg: #ffffff; --reiter: #d3dae2;
     --line: #dfe3e8; --rand: #c5ccd5; --rand-stark: #7b8591;
     --ink: #111418; --ink2: #38414b; --muted: #59636f; --ink-aus: #9aa3ad;
     --akzent: #1f5fbf; --akzent-voll: #1f5fbf; --akzent-voll-hover: #1a4f9f; --akzent-voll-aktiv: #153f80; --akzent-t: rgba(31, 95, 191, .12);
@@ -35,7 +35,7 @@
     --eingabe: #ffffff;
     --schatten: 0 0 0 1px var(--line), 0 1px 2px rgba(16, 24, 40, .05); --schatten-ebene: 0 0 0 1px var(--line), 0 8px 24px rgba(16, 24, 40, .14); }
   /* Lichtstufe „Sonne“ (reines Weiß, schwarze Linien, kräftigere Schrift) – nicht im CSA-Monitor, dessen Farben bleiben */
-  :root.sonne:not(:has(body[data-ansicht="monitor"])) { --page: #fff; --surface: #fff; --surface2: #fff; --surface3: #fff; --kopf: #fff; --leiste-bg: #fff;
+  :root.sonne:not(:has(body[data-ansicht="monitor"])) { --page: #fff; --surface: #fff; --surface2: #fff; --surface3: #fff; --kopf: #fff; --leiste-bg: #fff; --reiter: #d6d6d6;
     --line: #000; --rand: #000; --rand-stark: #000; --eingabe-rand: #000; --ink: #000; --ink2: #000; --muted: #000; --ink-aus: #444;
     --akzent: #003c9e; --akzent-voll: #003c9e; --akzent-voll-hover: #002f7d; --akzent-voll-aktiv: #00235e; --crit: #a30000; --crit-voll: #a30000; --ser: #7a2600; --ser-voll: #7a2600;
     --warn: #6b4400; --good: #00551f; --good-voll: #00551f; --bar: #a30000; --bar2: #7d0000; }
@@ -90,28 +90,30 @@
   :root .ez-filter button, :root .ez-anordnung button, :root .lg-seg button, :root .lg-kompass button { min-height: 44px; min-width: 44px; border-radius: var(--radius-m); }
   :root .st-suche input, :root .ez-suchfeld input, :root .st-suche button { min-height: 44px; }
   :root .ez-anordnung button { min-width: 44px; }
-  :root .ez-db-suche, :root .eb-feld input, :root .eb-feld select, :root .aw-werkzeuge input, :root .st-fuss select { min-height: 44px; }
+  :root .ez-db-suche, :root .eb-feld input, :root .eb-feld select, :root .aw-werkzeuge input { min-height: 44px; }
   :root .st-neu .zu { width: 44px; height: 44px; }
   :root .ez details > summary, :root .gsz-ansicht details > summary { min-height: 44px; display: flex; align-items: center; gap: .35rem; }
 
   /* ------------------------------------------------------------ Titelleiste (alle Ansichten) */
-  :root .ez > .ez-kopf { background: var(--bar); color: var(--bar-ink); border-bottom: 0; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); gap: .45rem;
+  /* Roter Balken über die ganze Breite: der Schatten links deckt den Kopf der Seitenleiste; in sehr niedrigen Fenstern nicht, dort begännen die Reiter darunter */
+  :root { --bar-linie: color-mix(in srgb, var(--bar) 70%, #000); --balken: calc(-1 * var(--nav-b, 0px)) 0 0 var(--bar), 0 1px 0 var(--bar-linie), calc(-1 * var(--nav-b, 0px)) 1px 0 var(--bar-linie); } @media (max-height: 639.98px) { :root { --balken: 0 1px 0 var(--bar-linie); } }
+  :root .ez > .ez-kopf { background: var(--bar); color: var(--bar-ink); border-bottom: 0; box-shadow: var(--balken); gap: .45rem;
     padding-top: calc(.45rem + var(--frei-oben)); padding-bottom: .45rem; min-height: calc(3.6rem + var(--frei-oben)); }
   :root .ez > .ez-kopf .ez-titel h1 { color: #fff; font-size: var(--schrift-xl); font-weight: 700; letter-spacing: 0; }
   :root .ez > .ez-kopf .ez-titel div { color: rgba(255, 255, 255, .8); font-size: var(--schrift-xs); }
-  :root .ez > .ez-kopf .knopf, :root .ue-kopf .knopf { background: transparent !important; border: 0 !important; color: #fff !important;
+  :root .ez > .ez-kopf .knopf { background: transparent !important; border: 0 !important; color: #fff !important;
     box-shadow: none !important; min-width: 44px; min-height: 44px; border-radius: var(--radius-m); padding: .4rem .55rem; }
   /* Anwesenheit: Knöpfe so groß wie bisher (der Titel braucht die Breite), nur hell auf Rot */
   :root .aw-kopf .knopf { background: transparent !important; border: 0 !important; color: #fff !important; box-shadow: none !important; }
-  :root .ez > .ez-kopf .knopf:hover, :root .aw-kopf .knopf:hover, :root .ue-kopf .knopf:hover { background: rgba(255, 255, 255, .14) !important; }
+  :root .ez > .ez-kopf .knopf:hover, :root .aw-kopf .knopf:hover { background: rgba(255, 255, 255, .14) !important; }
   :root .ez > .ez-kopf .knopf[aria-pressed="true"] { background: rgba(255, 255, 255, .24) !important; }
   :root .ez > .ez-kopf .knopf svg { width: 1.3rem; height: 1.3rem; }
   :root .ez > .ez-kopf .eb-chip { background: #fff; color: var(--bar); box-shadow: none; } :root .ez > .ez-kopf .eb-chip i { background: var(--bar); }
-  /* Logo auf Rot: das Original (dunkler Grund) – in Hell und Dunkel */
+  /* Logo auf Rot: freigestellt mit weißer Schrift – in Hell und Dunkel */
   /* (stärker als die Hell/Dunkel-Regel der Logos in oberflaeche.js) */
   :root .ez-kopf img.logo-hell:not(.x):not(.y), :root .st-logo img.logo-hell:not(.x):not(.y), :root .aw-kopf img.logo-hell:not(.x):not(.y) { display: none !important; }
   :root .ez-kopf img.logo-dunkel:not(.x):not(.y), :root .st-logo img.logo-dunkel:not(.x):not(.y), :root .aw-kopf img.logo-dunkel:not(.x):not(.y) { display: block !important; }
-  :root .ez > .ez-kopf img { height: 2.7rem; border-radius: var(--radius-m); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+  :root .ez > .ez-kopf img { height: 3.2rem; margin-block: -.2rem; }
 
   /* ------------------------------------------------------------ Flächen, Überschriften, Knöpfe */
   :root .kachel { border-radius: var(--rund); box-shadow: var(--schatten); }
@@ -190,44 +192,37 @@
     :root #stoffansicht > .ez-stoff-inhalt.uebersicht > *, :root #stoffansicht > .ez-stoff-inhalt.uebersicht > :is(.ez-ue-hinweise, .ez-ue-weitere) > *, :root #stoffansicht > .ez-stoff-inhalt.uebersicht > .ez-ue-weitere > :is(.ez-ue-a, .ez-ue-b) > * { break-inside: avoid; margin: 0 0 .8rem; }
   }
 
-  /* ------------------------------------------------------------ Startseite: rote Leiste mit Uhr und Suche, Bereiche, Schnellzugriff */
-  :root .st-held { background: var(--bar); color: #fff; border-bottom: 0; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+  /* ------------------------------------------------------------ Startseite: rote Leiste mit Uhr und Suche, Hauptmenü in Gruppen */
+  :root .st-held { position: relative; z-index: 26; background: var(--bar); color: #fff; border-bottom: 0; box-shadow: var(--balken); }
+  /* mit Seitenleiste steht das Logo groß in der Ecke über ihr; so bleibt der Kopf niedrig und verdeckt nie einen Reiter */
+  @media screen and (min-width: 1100px) and (min-height: 640px) { :root.mit-nav .st-logo { position: absolute; left: -75px; top: calc(50% + var(--frei-oben, 0px) / 2); height: 112px; transform: translateY(-50%); } }
   :root #startseite h1 { color: #fff; }
   :root .st-ueber { color: rgba(255, 255, 255, .72); } :root .st-te { color: rgba(255, 255, 255, .9); }
   :root .st-uhr b { color: #fff; } :root .st-uhr span { color: rgba(255, 255, 255, .78); }
-  :root .st-logo img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
   :root .st-suche { background: #fff; border: 0; border-radius: var(--radius-m); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
   :root .st-suche input { color: #14171a; } :root .st-suche input::placeholder { color: #6b7380; } :root .st-suche svg { color: #6b7380; }
   :root .st-suche button { background: var(--akzent-voll); border-radius: var(--radius-m); }
   :root .st-lage a, :root .st-lage span { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .25); color: #fff; border-radius: var(--radius-m); }
   :root .st-lage svg { color: #fff; }
   :root .st-lage .laeuft { background: #fff; color: var(--bar); border-color: #fff; }
-  :root #startseite .st-kachel { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); column-gap: .9rem; row-gap: .15rem; align-content: center;
-    border-radius: var(--rund); min-height: 0; padding: 1rem 2.4rem 1rem 1rem; }
-  :root #startseite .st-kachel > svg { grid-column: 1; grid-row: 1 / span 3; width: 3.2rem; height: 3.2rem; align-self: center; }
-  :root #startseite .st-kachel > b { grid-column: 2; font-size: var(--schrift-xl); }
-  :root #startseite .st-kachel > span:not(.pfeil) { grid-column: 2; font-size: var(--schrift-s); }
-  :root #startseite .st-kachel > em { grid-column: 2; border-radius: var(--radius-m); margin-top: .35rem; }
-  :root #startseite .st-kachel .pfeil { top: 50%; transform: translateY(-50%); right: 1rem; }
-  .st-schnell h2 { margin: 0 0 .55rem; }
-  .st-module { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
-  .st-modul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .85rem .35rem .75rem; min-height: 5.8rem;
-    background: var(--surface); box-shadow: var(--schatten); border-radius: var(--rund); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--schrift-s);
-    line-height: 1.15; text-align: center; -webkit-tap-highlight-color: transparent; border: 0; font-family: inherit; cursor: pointer; }
-  .st-modul:hover { background: var(--surface2); }
-  .st-modul svg { width: 2rem; height: 2rem; color: var(--ink2); flex: none; }
-  .st-modul.grau svg { color: var(--ink2); }
-  @media (max-width: 640px) { .st-module { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 340px) { .st-module { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-menue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; } .st-gruppe { margin: 0; min-width: 0; text-align: left; }
+  .st-zeilen { display: grid; grid-template-columns: minmax(0, 1fr); margin: -.35rem 0; } #einstellungenansicht .st-gruppe { max-width: 48rem; }
+  .st-zeile { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .75rem; align-items: center; min-height: 64px; width: 100%; box-sizing: border-box; padding: .45rem 0; border: 0; border-top: 1px solid var(--line); background: none;
+    color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .st-zeile:first-child { border-top: 0; } .st-zeile b { display: block; font-size: var(--schrift-m); font-weight: 600; line-height: 1.3; } .st-zeile small, .st-zeile em { display: block; font-size: var(--schrift-s); font-style: normal; line-height: 1.35; color: var(--ink2); }
+  .st-zeile em:empty { display: none; } .st-zeile em small { display: inline; } .st-zeile em b { display: inline; font-size: inherit; color: var(--ink); } .st-zeile em .krit { color: var(--crit); font-weight: 600; } .st-zeile em .warn { color: var(--warn); font-weight: 600; } .st-zeile em .gut { color: var(--good); font-weight: 600; }
+  .st-zeile .sym { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-m); background: var(--surface2); color: var(--ink2); } .st-zeile .sym svg { width: 1.6rem; height: 1.6rem; } .st-zeile:hover .sym { background: var(--surface3); }
+  .st-zeile .pfeil { display: grid; color: var(--muted); } .st-zeile .pfeil svg { width: 1.3rem; height: 1.3rem; } .st-zeile select { font: inherit; font-size: 16px; min-height: 44px; max-width: 11rem; padding: 0 .5rem; border: 1px solid var(--rand-stark); border-radius: var(--radius-m); background: var(--eingabe); color: var(--ink); }
+  /* Anfahrt: erste Phase des Einsatzes – als einzige Zeile farbig (Blau = Bedienung) */
+  .st-anfahrt .sym, .st-anfahrt:hover .sym { background: var(--akzent-voll); color: #fff; }
+  @media (min-width: 744px) { .st-menue { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-gruppe.breit { grid-column: 1 / -1; } .st-gruppe.breit .st-zeilen { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; } .st-gruppe.breit .st-zeile:nth-child(2) { border-top: 0; } }
+  @media (min-width: 1100px) { .st-menue { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st-gruppe.breit { grid-column: auto; } .st-gruppe.breit .st-zeilen { grid-template-columns: minmax(0, 1fr); } .st-gruppe.breit .st-zeile:nth-child(2) { border-top: 1px solid var(--line); } }
+  @media (max-width: 340px) {
     :root .aw-te { display: none; } :root .eb-schnell button { padding-inline: .4rem; } :root .nv-knoepfe button { font-size: var(--schrift-xs); padding-inline: 0; letter-spacing: -.03em; }
     :root .ez-aegl td { font-size: var(--schrift-xs); padding-inline: 0; } :root .ez-aegl td:first-child b { padding-inline: .15rem; } :root .ez-dateiliste small { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; } }
 
-  /* ------------------------------------------------------------ Übungen und Anwesenheit: dieselbe rote Leiste */
-  :root #uebungen { justify-content: flex-start; padding-top: 0; gap: 1.2rem; }
-  :root .ue-kopf { width: calc(100% + 2.4rem + var(--sicher-links) + var(--sicher-rechts)); margin: 0 calc(-1.2rem - var(--sicher-rechts)) 0 calc(-1.2rem - var(--sicher-links));
-    max-width: none; background: var(--bar); color: #fff; padding: calc(.6rem + var(--frei-oben)) calc(1.2rem + var(--sicher-rechts)) .6rem calc(1.2rem + var(--sicher-links)); }
-  :root .ue-kopf h1 { color: #fff; font-size: var(--schrift-xl); }
-  :root .aw-kopf { background: var(--bar); color: #fff; box-shadow: none; }
+  /* ------------------------------------------------------------ Anwesenheit: dieselbe rote Leiste */
+  :root .aw-kopf { background: var(--bar); color: #fff; box-shadow: var(--balken); }
   :root .aw-titel h1 { color: #fff; } :root .aw-titel div { color: rgba(255, 255, 255, .8); }
   /* Knöpfe der Leiste 44 px (Handschuh): dafür enger gesetzt, damit der Titel wie bisher passt und das Logo die Höhe füllt */
   @media (max-width: 640px) {
@@ -273,14 +268,6 @@
   /* Kategorien bekommen Symbole und Wörter, keine Farben: Unterlagen, Startkarten, Schnellzugriff, Erste Hilfe/Dekon */
   :root #ez-ordner .ez-ok .sym { background: var(--surface2) !important; color: var(--ink2) !important; box-shadow: inset 0 0 0 1px var(--line); }
   :root #ez-ordner .ez-ok .sym svg { color: var(--ink2) !important; }
-  :root #startseite .st-kachel { border-left: 0; box-shadow: var(--schatten); }
-  :root #startseite .st-kachel > svg { color: var(--ink2); }
-  .st-modul svg, .st-modul.grau svg { color: var(--ink2); }
-  .st-modul { font-weight: 600; font-size: var(--schrift-s); }
-  /* Anfahrt: erste Phase des Einsatzes – als einziges Modul farbig (Blau = Bedienung) */
-  .st-modul.st-anfahrt { background: var(--akzent-voll); color: #fff; font-weight: 700; }
-  .st-modul.st-anfahrt:hover { background: var(--akzent-voll-hover); }
-  .st-modul.st-anfahrt svg { color: #fff; }
   :root .ez .knopf.lg-zur-anfahrt, :root .ez-bereich > h2 .knopf.lg-zur-anfahrt { background: var(--akzent-voll); border-color: var(--akzent-voll); color: #fff; }
   :root .ez .knopf.lg-zur-anfahrt:hover { background: var(--akzent-voll-hover); border-color: var(--akzent-voll-hover); }
   :root .ez-eh h3 svg { color: var(--ink2); }
@@ -288,7 +275,7 @@
   :root .ez h2, :root .gsz-ansicht h2 { text-transform: none; letter-spacing: 0; font-weight: 600; }
   :root .ez-karte > h2:first-child { font-size: var(--schrift-m); color: var(--ink); background: var(--surface); line-height: 1.35; min-height: 44px; box-sizing: border-box;
     padding-top: .7rem; padding-bottom: .65rem; }
-  :root .ez-bereich > h2, .st-schnell h2 { font-size: var(--schrift-s); color: var(--ink2); }
+  :root .ez-bereich > h2 { font-size: var(--schrift-s); color: var(--ink2); }
   :root .eb-titel { font-weight: 700; letter-spacing: 0; text-transform: none; }
   :root .eb-status:not(.laeuft) .eb-titel { letter-spacing: 0; font-weight: 600; }
   /* Mindestschrift 13 px */
@@ -307,7 +294,7 @@
   /* Ziffern in Tabellenbreite für Werte, Zeiten und Abstände */
   :root .ez-kw b, :root .lg-abstand b, :root .eb-zeiten b, :root .ez-tabelle td, :root .ms-werte dd { font-variant-numeric: tabular-nums; }
   /* Titelleiste mit „Zurück“ und „Menü“ bleibt beim Scrollen oben – in allen Ansichten */
-  :root .ez > .ez-kopf, :root .ue-kopf, :root .kopfleiste { position: sticky; top: 0; z-index: 30; }
+  :root .ez > .ez-kopf, :root .kopfleiste { position: sticky; top: 0; z-index: 30; }
   :root .aw-kopf { position: sticky; top: var(--frei-oben, 0px); z-index: 30; }
   :root .ez-ordnen-leiste { top: calc(var(--kopf-hoehe, 0px) + .4rem); }
   html { scroll-padding-top: calc(var(--kopf-hoehe, 0px) + .5rem); }
@@ -331,8 +318,8 @@
   :root { --zahl: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; }
   :root :is(.lt-zeit, .lt-werte dd, .mw-kanal .wert, .mw-felder input, .gsz-ziffern button, .fu-trupp .zeit, .lg-abstand b, .st-uhr b, #lt-sperre .dauer, #lt-sperre .abstand, .lt-tafel) { font-family: var(--zahl); font-variant-numeric: tabular-nums; }
   /* Bewegung: Zustandswechsel 180 ms, Druck sofort und ohne Größenänderung; CSA-Monitor bleibt */
-  :root body:not([data-ansicht="monitor"]) :is(.knopf, button, summary, .st-kachel, .st-schnell a, #gsz-nav a, .ms-lage) { transition: background-color .18s ease-out, border-color .18s ease-out, color .18s ease-out; }
-  :root body:not([data-ansicht="monitor"]) :is(.knopf, button, summary, .st-kachel, .st-schnell a, #gsz-nav a, .ms-lage):active:not(:disabled) { filter: brightness(.82); transition-duration: 0s; }
+  :root body:not([data-ansicht="monitor"]) :is(.knopf, button, summary, .st-zeile, #gsz-nav a, .ms-lage) { transition: background-color .18s ease-out, border-color .18s ease-out, color .18s ease-out; }
+  :root body:not([data-ansicht="monitor"]) :is(.knopf, button, summary, .st-zeile, #gsz-nav a, .ms-lage):active:not(:disabled) { filter: brightness(.82); transition-duration: 0s; }
   @media (prefers-reduced-motion: reduce) { :root *, :root *::before, :root *::after { transition-duration: 0s !important; scroll-behavior: auto !important; } }
   `;
   // Safari wertet :active nur mit Touch-Empfänger aus (Druckreaktion)
@@ -346,7 +333,7 @@
       const r = el.getBoundingClientRect();
       if (!r.height) return;
       let oben = 0, unten = innerHeight;
-      for (const l of document.querySelectorAll('#gsz-nav, .gsz-fuss, .ez-leiste, .aw-leiste, .ez-ordnen-leiste, main.aktiv > .ez-kopf, .aw-kopf, .ue-kopf, .kopfleiste')) {
+      for (const l of document.querySelectorAll('#gsz-nav, .gsz-fuss, .ez-leiste, .aw-leiste, .ez-ordnen-leiste, main.aktiv > .ez-kopf, .aw-kopf, .kopfleiste')) {
         if (l.contains(el)) continue;
         const s = getComputedStyle(l), b = l.getBoundingClientRect();
         if (s.display === 'none' || s.visibility === 'hidden' || !b.height || !b.width || !/fixed|sticky/.test(s.position)) continue;
@@ -359,13 +346,13 @@
   });
   // Höhe der haftenden Titelleiste der sichtbaren Ansicht → --kopf-hoehe (Abstand für weitere haftende Leisten und Sprungziele)
   const kopfMessen = () => {
-    const k = [...document.querySelectorAll('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .ue-kopf, .kopfleiste')].find(x => x.offsetParent !== null);
+    const k = [...document.querySelectorAll('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .kopfleiste')].find(x => x.offsetParent !== null);
     const h = k ? Math.round((parseFloat(getComputedStyle(k).top) || 0) + k.offsetHeight) : 0;
     document.documentElement.style.setProperty('--kopf-hoehe', h + 'px');
   };
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(kopfMessen) : null;
   let beobachtet = null;
-  const kopfBeobachten = () => { kopfMessen(); const k = document.querySelector('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .ue-kopf, .kopfleiste');
+  const kopfBeobachten = () => { kopfMessen(); const k = document.querySelector('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .kopfleiste');
     if (ro && k && k !== beobachtet) { if (beobachtet) ro.unobserve(beobachtet); ro.observe(k); beobachtet = k; } };
   addEventListener('hashchange', () => setTimeout(kopfBeobachten, 50));
   addEventListener('resize', kopfMessen);

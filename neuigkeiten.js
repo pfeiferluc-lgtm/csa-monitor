@@ -5,6 +5,13 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.19.0', datum: '2026-12-01', punkte: [
+    'Neue Menüführung: Start ist ein Hauptmenü mit drei Gruppen, unten (am Computer links) stehen Start, Einsatz, Stoff, Karte und Messen. Der gewählte Reiter ist wie im Browser hervorgehoben.',
+    'Einsatzmittel: Fahrzeuge mit Bild, Funkrufname, Bezeichnung und Stärke anlegen (Einstellungen → Fahrzeuge) und im Einsatz zuweisen. Bilder lassen sich zuschneiden, verschieben und zoomen.',
+    'Fahrzeuge der TE Miehlen: Personal aufs Fahrzeug ziehen und Funktion zuteilen; AGT und CSA-Träger zählen mit. Ausrückestärke je Teileinheit und für den Gefahrstoffzug.',
+    'Abschnitte als Organigramm: Abschnittsleiter Gefahrstoffe, frei benannte Unterabschnitte, Fahrzeuge hineinziehen, Stärke je Abschnitt. Auf dem iPad ohne Scrollen.',
+    'Übersichtsplan: das Organigramm auf einem Blatt A4, als PDF oder PNG teilen (AirDrop) und speichern.',
+  ] },
   { version: '2.18.0', datum: '2026-12-01', punkte: [
     'Unten (am Computer links) stehen immer Lage, Stoff, Karte, Messen und Tagebuch; im Einsatz zeigt ein Band oben Dauer, Stoff, Wind und CSA-Trupps.',
     'Stoffseite: Kurzlage mit Warntafel und Symbolen, Reiter in Einsatzreihenfolge, Skala für Messwerte unter „Messen“.',

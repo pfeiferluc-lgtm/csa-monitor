@@ -263,7 +263,7 @@
   const nEl = E.ansichtElement('sdbneu');
   function neuZeichnen() {
     nEl.innerHTML = '';
-    nEl.appendChild(E.kopf({ titel: 'Datenblatt importieren', unter: 'Einsatz', eltern: 'einsatz' }));
+    nEl.appendChild(E.kopf({ titel: 'Datenblatt importieren', unter: 'Stoff', eltern: 'einsatz' }));
     const k = document.createElement('section');
     k.className = 'kachel ez-karte';
     k.innerHTML = `<label class="knopf ez-import sdb-los">${I.blatt}<span>Bild oder PDF wählen</span>

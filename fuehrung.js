@@ -34,14 +34,14 @@
   const trupps = () => (B.einsatz && B.einsatz.trupps) || [];
   const laufende = () => trupps().filter(t => !t.ende);
   const el = E.ansichtElement('truppsansicht');
-  const anfang = (wurzel, titel, unter) => { wurzel.innerHTML = ''; wurzel.appendChild(E.kopf({ titel, unter, eltern: 'start' }));
+  const anfang = (wurzel, titel, unter, reiter) => { wurzel.innerHTML = ''; wurzel.appendChild(E.kopf({ titel, unter, eltern: 'start' })); if (reiter) B.reiter(wurzel, reiter);
     if (B.aktiv()) return true;
-    wurzel.insertAdjacentHTML('beforeend', '<section class="kachel ez-karte eb-leer"><div>Es läuft kein Einsatz.</div><a class="knopf primaer gross" href="#doku">Einsatz beginnen</a></section>'); return false; };
+    wurzel.insertAdjacentHTML('beforeend', B.keinEinsatz()); return false; };
   const truppHtml = t => { const st = truppStand(t); return `<div class="fu-trupp" data-trupp="${t.id}" data-z="${st.zustand}"><span class="name">${esc(t.name)}</span><span class="zeit">${st.zeit}</span>
     <span class="bezug">seit ${uhr(t.start)} Uhr${t.alarm ? ` · Alarm bei ${zeitText(t.alarm * 60)}` : ' · ohne Alarmzeit'}</span>${t.ende ? '' : '<button type="button" class="knopf" data-zurueck-trupp>Trupp zurück</button>'}
     <span class="stand">${st.text}</span>${t.alarm ? `<span class="fu-balken" aria-hidden="true"><i style="width:${st.anteil}%"></i></span>` : ''}</div>`; };
   function truppsZeigen() {
-    if (!anfang(el, 'Trupps', 'Zeiten unter CSA')) return;
+    if (!anfang(el, 'Trupps', 'Zeiten unter CSA', 'trupps')) return;
     const alarm = localStorage.getItem('gsz-trupp-alarm') || '';
     el.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Im Einsatz</h2><div id="fu-liste"></div></section>
       <section class="kachel ez-karte"><h2>Trupp starten</h2><form id="fu-neu" class="fu-form"><label class="eb-feld">Bezeichnung<input name="name" maxlength="40" autocomplete="off" value="Trupp ${trupps().length + 1}"></label>
