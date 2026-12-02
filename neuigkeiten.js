@@ -5,6 +5,15 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.22.0', datum: '2026-12-02', punkte: [
+    'Abschnittsleitung ohne Fahrzeug: Unter „Fahrzeuge im Einsatz“ steht oben die Kachel „Abschnittsleitung“. Wer aus Miehlen hineingezogen wird, ist Abschnittsleiter (EAL) und steht im Organigramm; weitere Personen bekommen ihre Funktion wie auf einem Fahrzeug.',
+    'Der Abschnittsleiter lässt sich weiter als Name eintragen. Im Fenster des Abschnittsleiters steht jetzt auch die Stärke ohne Fahrzeug; sie zählt im Abschnitt Gefahrstoffe und in der Ausrückestärke als eigene Zeile.',
+  ] },
+  { version: '2.21.0', datum: '2026-12-02', punkte: [
+    'Stoffseite: Bei jedem Stoff steht, wie er aufgenommen wird – Einatmen, Haut (hautresorptiv oder nur Hautkontakt), Verschlucken. Quelle sind H-Sätze, GESTIS-Hauptaufnahmewege und der TRGS-900-Vermerk zur Hautresorption.',
+    'Stoffseite: Aus der ERI-Card stehen die Maßnahmen bei Stoffaustritt (Abschnitt 4.2), vorn in der Kurzlage die Wasser-Maßnahme – Sprühstrahl, Schaum oder in Rot „Kontakt mit Wasser vermeiden“.',
+    'GESTIS: Kombinierte H-Sätze wie „H301+H311+H331“ fehlten bisher in der Liste und werden jetzt angezeigt.',
+  ] },
   { version: '2.20.0', datum: '2026-12-02', punkte: [
     'Anfahrt: Führt die schnellste Route durch die Ausbreitung, fragt die App, ob eine Ausweichroute gesucht werden soll. Sie sucht dann die schnellste Route, die außen herum mit dem Wind im Rücken ankommt.',
     'Einsatzbeginn: Der Einsatzort schlägt Adressen und Orte vor; die Wahl setzt die Einsatzstelle für Anfahrt und Lagekarte. Alarmstichworte (G1 bis G4.01) werden aus einer Liste gewählt.',

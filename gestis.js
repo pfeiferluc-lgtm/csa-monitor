@@ -293,8 +293,9 @@
     const i2 = ab(/^Signalwort/);
     if (i2 >= 0) g.signalwort = (bis(i2, ...ENDE)[0] || '').replace(/["„“”]/g, '').trim();
     const codes = (re) => { const i = ab(re); if (i < 0) return []; return bis(i, ...ENDE).flatMap(x => x.split(' | ')).map(x => {
-      const m = /^((?:EUH|H|P)\d{3}[A-Za-z]{0,2}(?:\s*\+\s*(?:EUH|H|P)\d{3}[A-Za-z]{0,2})*)\s*:\s*(.*)$/.exec(x.trim());
-      return m ? { code: m[1].replace(/\s+/g, ''), text: m[2] } : null; }).filter(Boolean); };
+      // GESTIS schreibt kombinierte Sätze mit den Einzelcodes davor: „H301 H311 H331 H301+H311+H331: Giftig …“ → Code „H301+H311+H331“
+      const m = /^((?:(?:EUH|H|P)\d{3}[A-Za-z]{0,2}(?:\s*\+\s*(?:EUH|H|P)\d{3}[A-Za-z]{0,2})*\s*)+):\s*(.*)$/.exec(x.trim());
+      return m ? { code: m[1].replace(/\s*\+\s*/g, '+').trim().split(/\s+/).pop(), text: m[2] } : null; }).filter(Boolean); };
     g.h = codes(/^Gefahrenhinweise\s*-\s*H-Sätze/);
     g.euh = codes(/^Ergänzende Gefahrenhinweise/);
     g.p = codes(/^Sicherheitshinweise\s*-\s*P-Sätze/);

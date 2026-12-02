@@ -728,6 +728,7 @@
     pfeil: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('stroke-width="2"', 'stroke-width="2.6"'),
     haken: SVG('<path d="m4.5 12.5 5 5 10-11"/>'),
     verbot: SVG('<path d="m6 6 12 12M18 6 6 18"/>'),
+    sprueh: SVG('<path d="M3 10h7v4H3zM10 11h3v2h-3"/><path d="M16 8l4-2M16 12h5M16 16l4 2"/>'),
     flamme: SVG('<path d="M12 3c.5 3.6 5.6 5.6 5.6 11a5.6 5.6 0 0 1-11.2 0c0-2.1.8-3.6 2.1-4.7.2 1.7.8 2.6 1.7 3C9.8 9 10.3 6 12 3z"/>'),
     warn: SVG('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'),
     anzug: SVG('<circle cx="12" cy="5.4" r="2.9"/><path d="M10.6 5.3h2.8"/><path d="M9.3 9.3 5.6 12l1.5 2 2.3-1.6V21h2.2l.4-4.6.4 4.6h2.2v-8.6l2.3 1.6 1.5-2-3.7-2.7"/>'),
@@ -1508,9 +1509,24 @@
   function hSaetzeHtml(g) {
     const l = [...g.h, ...g.euh];
     if (!l.length) return '';
-    return `<section class="kachel ez-karte"><h2>Gefahrenhinweise (H-Sätze)</h2><ul class="ez-codes ez-hs">${l.map(h => `<li><b>${esc(h.code)}</b><span>${esc(h.text)}</span></li>`).join('')}</ul>
+    return `<section class="kachel ez-karte"><h2>Gefahrenhinweise (H-Sätze)</h2><ul class="ez-codes ez-hs">${l.map(h => `<li><b>${esc(h.code).replace(/\+/g, '+<wbr>')}</b><span>${esc(h.text)}</span></li>`).join('')}</ul>
       ${g.einstufung.length ? `<details style="margin-top:.5rem"><summary class="ez-klein">Einstufung nach CLP</summary><ul class="ez-zeilen" style="margin-top:.4rem">${g.einstufung.map(x => `<li data-z="•">${esc(x)}</li>`).join('')}</ul></details>` : ''}</section>`;
   }
+  // Aufnahmewege und Maßnahmen bei Stoffaustritt (ERI-Card 4.2) für die Kurzlage
+  function aufnahmeZeile(stoff) {
+    const a = S.aufnahmewege(stoff);
+    const wege = [a.einatmen && 'Einatmen', a.haut && (a.resorptiv ? 'Haut (hautresorptiv)' : 'Hautkontakt'), a.verschlucken && 'Verschlucken'].filter(Boolean);
+    return klZeile(a.resorptiv ? I.haut : I.lunge, esc(wege.length ? 'Aufnahme: ' + wege.join(' · ') : 'Aufnahmewege nicht angegeben'),
+      esc(a.haupt || (wege.length ? 'aus H-Sätzen und Datenblatt abgeleitet' : 'H-Sätze und Datenblatt nennen keinen Aufnahmeweg')), { klasse: 'lang' });
+  }
+  function eriFrei(stoff) {
+    const { t } = transportListe(stoff), f = t && t.un && window.GSZGefahrgut ? GSZGefahrgut.eriFreisetzung(t.un, t.kemler) : null;
+    return f && f.punkte.length ? f : null;
+  }
+  const freisetzungZeile = (f, basis) => f ? klZeile(f.ohneWasser ? I.verbot : I.sprueh, esc((f.kern.length ? f.kern : f.punkte.slice(0, 1)).join(' ')),
+    esc(`Bei Stoffaustritt · ERI-Card ${f.nr}${f.passt ? '' : ' · Warntafel prüfen'}`), { href: basis + '/eri', klasse: f.ohneWasser ? 'verbot lang' : 'lang' }) : '';
+  const freisetzungKarte = f => f ? `<section class="kachel ez-karte"><h2>Bei Stoffaustritt · ERI-Card ${esc(f.nr)}</h2>${liste_(f.punkte)}
+      <div class="ez-klein">ERICards (Cefic), Abschnitt 4.2, Wortlaut unverändert${f.passt ? '' : ' – mehrere Karten zur UN-Nummer, Warntafel prüfen'}.</div></section>` : '';
   // Der eigentliche Einsatzbildschirm
   // Kurzlage zuerst (links Gefahr: Kennzeichnung und Abstand, rechts Schutz: Ausbreitung, PSA, Löschmittel), dann Kennwerte; alles Weitere
   // in .ez-ue-a (Löschen, AEGL) und .ez-ue-b (H-Sätze, Gefahrgut, Bestandteile, Quelle) – Spalten daraus machen einsatz.js und breit.js.
@@ -1521,12 +1537,14 @@
     const lage = document.createElement('template');
     lage.innerHTML = window.GSZLage && GSZLage.kurzHtml ? GSZLage.kurzHtml(stoff, basis) : '';
     const [abstand = '', ...weitere] = [...lage.content.children].map(x => x.outerHTML);
+    const frei = eriFrei(stoff);
     return `
       ${hinweise ? `<div class="ez-ue-hinweise">${hinweise}</div>` : ''}
       <section class="kachel ez-karte kl" aria-label="Kurzlage"><div><div class="kl-kennz">${kennzeichnungHtml(stoff)}</div>${abstand}</div>
-        <div>${weitere.join('')}${schutzZeile(stoff, basis)}${loeschZeilen(stoff.loeschmittel)}</div></section>
+        <div>${weitere.join('')}${schutzZeile(stoff, basis)}${aufnahmeZeile(stoff)}${freisetzungZeile(frei, basis)}${loeschZeilen(stoff.loeschmittel)}</div></section>
       <section class="kachel ez-karte ez-kw-karte"><h2>Kennwerte</h2>${kennwerteHtml(stoff)}</section>
       <div class="ez-ue-weitere"><div class="ez-ue-a">
+      ${freisetzungKarte(frei)}
       ${loeschMehrHtml(stoff.loeschmittel)}
       ${aeglKarteHtml(stoff)}</div><div class="ez-ue-b">
       ${hSaetzeHtml(stoff.ghs)}

@@ -69,6 +69,16 @@
     return l.map(x => ({ hin: x[0], nr: x[1], titel: E.karten[x[1]][0], passt: gilt.length === 1 && gilt[0] === x,
       teile: E.karten[x[1]][1].map(([ebene, kopf, punkte]) => ({ ebene, kopf: E.saetze[kopf], punkte: punkte.map(i => E.saetze[i]) })) }));
   }
+  // Maßnahmen bei Stoffaustritt (4.2) der passenden Karte, ohne passende die erste; kern: was mit Wasser zu tun ist bzw. nicht
+  // (Sprühstrahl, Schaum, trocken aufnehmen, „Kontakt mit Wasser vermeiden“ aus 4.1)
+  function eriFreisetzung(un, kemler) {
+    const l = eriCards(un, kemler), k = l.find(x => x.passt) || l[0];
+    if (!k) return null;
+    const teil = re => (k.teile.find(t => re.test(t.kopf)) || { punkte: [] }).punkte;
+    const punkte = teil(/^4\.2/);
+    const kern = [...teil(/^4\.1/).filter(x => /Kontakt mit Wasser vermeiden/i.test(x)), ...punkte.filter(x => /sprüh|schaum|trocken|verdünn|feucht/i.test(x))];
+    return { nr: k.nr, passt: k.passt, mehrere: l.length > 1, punkte, kern, ohneWasser: kern.some(x => /Kontakt mit Wasser vermeiden|trocken/i.test(x)) };
+  }
 
   // ------------------------------------------------------------------ ERG 2024: Leitfäden und Abstände
   // Werte mit „+“ (z. B. „11.0+“ km) stehen als { km: 11, plus: true }
@@ -325,7 +335,7 @@
     return { ankunftGrad, abweichung, bewertung, imWindM: Math.round(imWindM), kritisch, durchGefahr, rest_m: Math.round(rest_m) };
   }
 
-  return { gefahrnummer, tafelPasst, eriCards, unEintraege, unSuchen, erg, absperrung, windklasse, istNacht, fwdv500, rlp, regeln, GRUNDLAGEN, warntafelText,
+  return { gefahrnummer, tafelPasst, eriCards, eriFreisetzung, unEintraege, unSuchen, erg, absperrung, windklasse, istNacht, fwdv500, rlp, regeln, GRUNDLAGEN, warntafelText,
     koordinatenLesen, abstandM, peilung, winkelDiff, anfahrtAbstaende, routePruefen,
     himmelsrichtung, ausbreitungsrichtung, beaufort, RICHTUNG_LANG, AUSBREITUNG, ausbreitung, olivenForm, windDreht,
     quellen: D.quellen || {}, hatDaten: () => !!(D.un || D.ergUn) };

@@ -169,7 +169,7 @@
   // Bild und Ausschnitt kommen aus der Vorlage, solange es sie gibt: Wer sie ändert, sieht das auch im laufenden Einsatz
   function bildHtml(m) {
     const { bild, schnitt } = stamm.fahrzeuge.find(f => f.id === m.id) || m, stil = schnittStil(schnitt);
-    return `<span class="em-bild"${bild && !urls.has(bild) ? ` data-em-bild="${esc(bild)}" data-stil="${stil}"` : ''}>${urls.has(bild) ? imgHtml(urls.get(bild), stil) : Z.fahrzeug}</span>`;
+    return `<span class="em-bild"${bild && !urls.has(bild) ? ` data-em-bild="${esc(bild)}" data-stil="${stil}"` : ''}>${urls.has(bild) ? imgHtml(urls.get(bild), stil) : m.id === K.LEITUNG ? I.person : Z.fahrzeug}</span>`;
   }
   async function bilderSetzen(wurzel) {
     for (const el of wurzel.querySelectorAll('[data-em-bild]')) { const u = await bildUrl(el.dataset.emBild); if (u && el.isConnected) { el.removeAttribute('data-em-bild'); el.innerHTML = imgHtml(u, el.dataset.stil); } }
@@ -200,7 +200,9 @@
   const heute = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const mittel = () => (B.einsatz && B.einsatz.mittel) || [];
   const gl = () => B.einsatz.abschnitte;
-  const nach = id => mittel().find(m => m.id === id);
+  // Die Abschnittsleitung ohne Fahrzeug gibt es immer: steht sie (noch) nicht in der Liste, kommt eine leere Vorlage zurück
+  const nach = id => mittel().find(m => m.id === id) || (id === K.LEITUNG ? K.leitungNeu(Date.now()) : undefined);
+  const fahrzeuge = () => mittel().filter(m => m.id !== K.LEITUNG);
   const name = m => m.rufname || m.bezeichnung;
   const staerke = s => `<span class="em-st" role="img" aria-label="Stärke: ${s.f} Zugführer, ${s.u} Gruppenführer, ${s.m} Mannschaft, gesamt ${s.g}, davon ${s.agt} AGT und ${s.csa} CSA-Träger"><span>${s.f}/${s.u}/${s.m} // <b>${s.g}</b></span> <span class="t">(<i data-q="AGT">${s.agt}</i>/<i data-q="CSA">${s.csa}</i>)</span></span>`;
   const namenHtml = m => `<span class="em-namen"><span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) : ''}</span></span>`;
@@ -211,6 +213,19 @@
   const abschnitte = () => [['leitung', 'Abschnittsleitung'], ...gl().uea.map(a => [a.id, a.name])];
   const abschnittName = id => (abschnitte().find(a => a[0] === id) || [, 'Nicht zugeordnet'])[1];
   const abschnittNr = id => { const i = gl().uea.findIndex(a => a.id === id); return i < 0 ? '' : String(i + 1); };
+  // In der Liste steht die Abschnittsleitung nur, solange sie Stärke, Besatzung oder Auftrag hat
+  function leitungFestlegen(m) {
+    const drin = mittel().includes(m), leer = !K.staerkeVon(m).g && !m.auftrag;
+    if (leer && drin) B.einsatz.mittel = mittel().filter(x => x !== m); else if (!leer && !drin) mittel().push(m); else return;
+    B.sichern();
+  }
+  // Wer in der Abschnittsleitung die Funktion Abschnittsleiter hat, steht als Abschnittsleiter Gefahrstoffe im Organigramm (bis jemand einen Namen tippt)
+  function leiterAbgleichen(p) {
+    const l = gl().leiter, al = nach(K.LEITUNG).personal.some(x => x.schluessel === p.schluessel && x.funktion === 'al');
+    if (al === (l.schluessel === p.schluessel)) return;
+    Object.assign(l, al ? { name: `${p.vorname} ${p.name}`, schluessel: p.schluessel } : { name: '', schluessel: '' });
+    B.eintragen(`Abschnittsleiter Gefahrstoffe: ${l.name || '–'}`, 'system');
+  }
   const ansage = document.createElement('div');
   ansage.className = 'gsz-ebene'; ansage.setAttribute('aria-live', 'polite'); ansage.style.cssText = 'position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
   document.body.appendChild(ansage);
@@ -331,26 +346,34 @@
     if (!p || (alt ? alt.id : '') === mittelId) return;
     const ziel = mittelId && nach(mittelId);
     if (ziel && ziel.max && ziel.personal.length >= ziel.max) { meldung(`${name(ziel)} ist voll: Maximalbesatzung ${ziel.max}.`, 4000); ansage.textContent = `${name(ziel)} ist voll.`; return; }
-    K.zuteilen(mittel(), p, mittelId || null);
+    if (ziel && !mittel().includes(ziel)) mittel().push(ziel);
+    // In der Abschnittsleitung wird der Erste Abschnittsleiter, solange keiner eingetragen ist
+    K.zuteilen(mittel(), p, mittelId || null, mittelId === K.LEITUNG && !gl().leiter.name ? 'al' : '');
+    leitungFestlegen(nach(K.LEITUNG)); leiterAbgleichen(p);
     B.sichern();
-    ansage.textContent = mittelId ? `${personName(p)} sitzt auf ${name(nach(mittelId))}.` : `${personName(p)} ist wieder frei.`;
+    ansage.textContent = !mittelId ? `${personName(p)} ist wieder frei.` : mittelId === K.LEITUNG ? `${personName(p)} ist in der Abschnittsleitung.` : `${personName(p)} sitzt auf ${name(nach(mittelId))}.`;
   }
-  // Fenster eines Einsatzmittels: Stärke anpassen, Abschnitt, Auftrag
+  function staerkeSetzen(m, w) {
+    const vorher = K.staerkeText(K.staerkeVon(m));
+    m.staerke = { f: w.f, u: w.u, m: w.m }; m.agt = w.agt; m.csa = w.csa;
+    const neu = K.staerkeText(K.staerkeVon(m)); if (neu !== vorher) B.eintragen(`${name(m)}: Stärke ${neu} (vorher ${vorher})`, 'system');
+  }
+  // Fenster eines Einsatzmittels: Stärke anpassen, Abschnitt, Auftrag; die Abschnittsleitung ohne Fahrzeug bleibt in ihrem Abschnitt
   function mittelFenster(m, fokus) {
-    const s = K.staerkeVon(m), w = { f: s.f, u: s.u, m: s.m, agt: s.agt, csa: s.csa }, vorher = K.staerkeText(s), n = m.personal.length;
+    const s = K.staerkeVon(m), w = { f: s.f, u: s.u, m: s.m, agt: s.agt, csa: s.csa }, n = m.personal.length, ohne = m.id === K.LEITUNG;
     const d = fenster(`<h2>${esc(name(m))}</h2>${m.rufname && m.bezeichnung ? `<div>${esc(m.bezeichnung)}</div>` : ''}${m.bild ? bildHtml(m) : ''}
-      <h3 class="eb-zwischen">Stärke</h3><p class="ez-klein" data-grenze aria-live="polite">${m.max ? `Maximalbesatzung ${m.max}.` : 'Keine Maximalbesatzung hinterlegt.'}${n ? ` ${n} namentlich eingeteilt, sie füllen die Zahl auf.` : ''}</p>${zaehlerHtml(w, m)}
-      <div class="em-felder"><label class="eb-feld breit">Abschnitt<select name="abschnitt"><option value="">Nicht zugeordnet</option>${abschnitte().map(([id, n]) => `<option value="${esc(id)}"${m.abschnitt === id ? ' selected' : ''}>${abschnittNr(id) ? abschnittNr(id) + ' ' : ''}${esc(n)}</option>`).join('')}</select></label>
+      <h3 class="eb-zwischen">Stärke</h3><p class="ez-klein" data-grenze aria-live="polite">${ohne ? 'Ohne Fahrzeug, zum Beispiel Abschnittsleiter und Führungsassistent.' : m.max ? `Maximalbesatzung ${m.max}.` : 'Keine Maximalbesatzung hinterlegt.'}${n ? ` ${n} namentlich eingeteilt, sie füllen die Zahl auf.` : ''}</p>${zaehlerHtml(w, m)}
+      <div class="em-felder">${ohne ? '' : `<label class="eb-feld breit">Abschnitt<select name="abschnitt"><option value="">Nicht zugeordnet</option>${abschnitte().map(([id, n]) => `<option value="${esc(id)}"${m.abschnitt === id ? ' selected' : ''}>${abschnittNr(id) ? abschnittNr(id) + ' ' : ''}${esc(n)}</option>`).join('')}</select></label>`}
         <label class="eb-feld breit">Auftrag<input name="auftrag" maxlength="160" autocomplete="off" value="${esc(m.auftrag)}"></label></div>
-      <div class="knoepfe"><button type="button" class="knopf primaer" data-zu>Fertig</button><button type="button" class="knopf" data-raus>Aus dem Einsatz nehmen</button></div>`, fokus);
+      <div class="knoepfe"><button type="button" class="knopf primaer" data-zu>Fertig</button>${ohne ? '' : '<button type="button" class="knopf" data-raus>Aus dem Einsatz nehmen</button>'}</div>`, fokus);
     zaehlerBeleben(d, w, m);
     d.addEventListener('click', e => { if (e.target.closest('[data-raus]') && herausnehmen(m)) d.close('raus'); });
     d.addEventListener('close', () => {
       if (d.returnValue === 'raus' || !B.aktiv() || !nach(m.id)) return;
-      m.staerke = { f: w.f, u: w.u, m: w.m }; m.agt = w.agt; m.csa = w.csa; const neu = K.staerkeText(K.staerkeVon(m)); if (neu !== vorher) B.eintragen(`${name(m)}: Stärke ${neu} (vorher ${vorher})`, 'system');
+      staerkeSetzen(m, w);
       const auftrag = d.querySelector('[name="auftrag"]').value.trim();
       if (auftrag !== m.auftrag) { m.auftrag = auftrag; B.eintragen(`${name(m)}: ${auftrag ? 'Auftrag „' + auftrag + '“' : 'Auftrag aufgehoben'}`, 'system'); }
-      verschieben(m.id, d.querySelector('[name="abschnitt"]').value);
+      if (ohne) leitungFestlegen(m); else verschieben(m.id, d.querySelector('[name="abschnitt"]').value);
     });
   }
 
@@ -400,12 +423,12 @@
   const marken = p => [p.agt ? 'AGT' : '', p.csa ? 'CSA' : '', ...['VF', 'ZF', 'GF'].filter(q => (p.quali || []).includes(q)).slice(0, 1)].filter(Boolean).map(t => `<span class="em-q">${t}</span>`).join('');
   const personHtml = p => `<span><span class="name">${esc(personName(p))}</span>${marken(p) ? `<span class="em-marken">${marken(p)}</span>` : ''}${p.hinweis ? `<span class="em-hinweis">${esc(p.hinweis)}</span>` : ''}</span>`;
   const crewHtml = (m, p) => `<li data-zieh="${esc(p.schluessel)}" data-art="person">${griff(`${personName(p)} verschieben`, 'g:' + p.schluessel)}${personHtml(p)}
-    <label class="em-fkt${p.funktion === 'mann' ? ' offen' : ''}"><span aria-hidden="true">${K.funktion(p.funktion)[2] || 'Funktion'}</span><select data-fkt="${esc(p.schluessel)}" data-fokus="f:${esc(p.schluessel)}" aria-label="Funktion von ${esc(personName(p))}">${[['fwdv3', 'FwDV 3'], ['rlp', 'Gefahrstoffkonzept RLP'], ['', '']].map(([g, titel]) => { const o = K.FUNKTIONEN.filter(f => f[3] === g).map(([id, n, k]) => `<option value="${id}"${id === p.funktion ? ' selected' : ''}>${n}${k ? ` (${k})` : ''}</option>`).join(''); return titel ? `<optgroup label="${titel}">${o}</optgroup>` : o; }).join('')}</select></label>
+    <label class="em-fkt${p.funktion === 'mann' ? ' offen' : ''}"><span aria-hidden="true">${K.funktion(p.funktion)[2] || 'Funktion'}</span><select data-fkt="${esc(p.schluessel)}" data-fokus="f:${esc(p.schluessel)}" aria-label="Funktion von ${esc(personName(p))}">${[...(m.id === K.LEITUNG ? [['fwdv100', 'FwDV 100']] : []), ['fwdv3', 'FwDV 3'], ['rlp', 'Gefahrstoffkonzept RLP'], ['', '']].map(([g, titel]) => { const o = K.FUNKTIONEN.filter(f => f[3] === g).map(([id, n, k]) => `<option value="${id}"${id === p.funktion ? ' selected' : ''}>${n}${k ? ` (${k})` : ''}</option>`).join(''); return titel ? `<optgroup label="${titel}">${o}</optgroup>` : o; }).join('')}</select></label>
     <button type="button" class="em-weg" data-absitzen="${esc(p.schluessel)}" aria-label="${esc(personName(p))} vom Fahrzeug nehmen">${Z.x}</button></li>`;
   const namentlich = (m, s) => { const n = m.personal.length, rest = s.g - n;
-    return !s.g ? 'Noch keine Stärke eingetragen: Fahrzeug antippen.' : `${n} von ${s.g} namentlich${rest > 0 ? ` · ${rest} ${rest === 1 ? 'fehlt' : 'fehlen'} noch` : ' · vollständig'}`; };
+    return !s.g ? (m.id === K.LEITUNG ? 'Ohne Fahrzeug: Person hierher ziehen oder antippen und Stärke eintragen.' : 'Noch keine Stärke eingetragen: Fahrzeug antippen.') : `${n} von ${s.g} namentlich${rest > 0 ? ` · ${rest} ${rest === 1 ? 'fehlt' : 'fehlen'} noch` : ' · vollständig'}`; };
   function kachelHtml(m) {
-    const s = K.staerkeVon(m), heimat = m.einheit === K.HEIMAT;
+    const s = K.staerkeVon(m), heimat = m.einheit === K.HEIMAT || m.id === K.LEITUNG;
     return `<article class="em-kachel"${heimat ? ` data-ziel="${esc(m.id)}" data-ziel-art="person"` : ''}><button type="button" class="em-auf" data-mittel="${esc(m.id)}" data-fokus="m:${esc(m.id)}" title="${voll(m)}">
         ${namenHtml(m)}${bildHtml(m)}${staerke(s)}${ortHtml(m)}<span class="auf">${esc(m.auftrag)}</span></button>
       ${heimat ? (m.personal.length ? `<ul class="em-crew">${m.personal.map(p => crewHtml(m, p)).join('')}</ul>` : '') + `<div class="em-leer">${namentlich(m, s)}</div><button type="button" class="knopf" data-dazu="${esc(m.id)}" data-fokus="d:${esc(m.id)}">${I.plus}Person zuteilen</button>` : s.g ? '' : `<div class="em-leer">${namentlich(m, s)}</div>`}</article>`;
@@ -414,23 +437,23 @@
   function personalHtml() {
     const alle = leute(), frei = alle.filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel)));
     if (!GSZ.personal) return `<p class="ez-klein" style="margin-top:0">Die Mitglieder kommen aus der Personaltabelle (Übungsanwesenheit).</p><button type="button" class="knopf primaer em-dazu" data-personal>Personal laden</button>`;
-    return `<p class="ez-klein" style="margin-top:0">${alle.length - frei.length} von ${alle.length} eingeteilt. Auf ein Fahrzeug ziehen oder antippen.</p>
+    return `<p class="ez-klein" style="margin-top:0">${alle.length - frei.length} von ${alle.length} eingeteilt. Auf ein Fahrzeug oder die Abschnittsleitung ziehen oder antippen.</p>
       <label class="eb-feld">Suchen<input type="search" data-suche="person" data-fokus="suche-person" autocomplete="off" value="${esc(suchePerson)}"></label>
       <ul class="em-liste" style="margin-top:.5rem">${frei.map(p => `<li class="em-person" data-zieh="${esc(p.schluessel)}" data-art="person" data-text="${esc(personName(p))}"${passt(personName(p), suchePerson) ? '' : ' hidden'}>${griff(`${personName(p)} auf ein Fahrzeug ziehen`, 'g:' + p.schluessel)}
         <button type="button" class="em-auf" data-person="${esc(p.schluessel)}" data-fokus="p:${esc(p.schluessel)}">${personHtml(p)}<span class="hinzu">${I.plus}</span></button></li>`).join('')}</ul>${frei.length ? '' : '<div class="ez-leer">Alle eingeteilt.</div>'}`;
   }
   const unterleiste = hier => `<nav class="em-unterleiste" aria-label="Einsatzmittel">${[['pool', 'Fahrzeugpool GSZ'], ['mittel', 'Fahrzeuge im Einsatz']].map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
-  const imEinsatz = () => `${mittel().length} ${mittel().length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} im Einsatz`;
+  const imEinsatz = () => `${fahrzeuge().length} ${fahrzeuge().length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} im Einsatz`;
   const mEl = ansicht('mittel', { titel: 'Einsatzmittel', reiter: true, unterleiste: unterleiste('mittel'), unter: () => B.aktiv() ? imEinsatz() : 'Fahrzeuge, Personal und Stärken',
     inhalt(s) {
-      const ges = K.summe(mittel()), je = K.jeEinheit(mittel(), stamm), heimat = mittel().some(m => m.einheit === K.HEIMAT);
-      s.className = 'em-seite' + (heimat ? ' mit-rand' : '');
-      if (!mittel().length) { s.innerHTML = `<section class="kachel ez-karte eb-leer"><div>Noch kein Fahrzeug im Einsatz.</div><a class="knopf primaer" href="#pool" data-ersetzen="1">${I.plus}Fahrzeuge aus dem Pool zuweisen</a></section>`; return; }
-      s.innerHTML = `<div class="em-haupt">
-        <section class="kachel ez-karte"><h2>Ausrückestärke</h2><dl class="em-werte"><div class="gesamt"><dt>Gefahrstoffzug gesamt</dt><dd>${staerke(ges)}</dd></div>
-          ${je.map(e => `<div><dt>${esc(e.name)}</dt><dd>${staerke(e.staerke)}</dd></div>`).join('')}</dl><div class="ez-klein" style="margin-top:.5rem">Zugführer / Gruppenführer / Mannschaft // Gesamt</div><a class="knopf em-dazu" href="#besatzung">${I.teilen}Besatzungsliste (PDF, PNG)</a></section>
-        ${je.map(e => `<section class="kachel ez-karte em-einheit"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(e.staerke)}</h2><div class="em-raster${e.id === K.HEIMAT ? ' heimat' : ''}">${e.mittel.map(kachelHtml).join('')}</div></section>`).join('')}</div>
-        ${heimat ? `<aside class="kachel ez-karte em-rand" data-ziel="" data-ziel-art="person" aria-label="Personal Miehlen"><h2>Personal ${esc(stamm.einheiten[0].name)}</h2>${personalHtml()}</aside>` : ''}`;
+      // Die Abschnittsleitung steht immer da, auch ohne Fahrzeug im Einsatz: Personal lässt sich ihr jederzeit zuteilen
+      const ges = K.summe(mittel()), lm = nach(K.LEITUNG), je = K.jeEinheit(mittel().includes(lm) ? mittel() : [lm, ...mittel()], stamm);
+      s.className = 'em-seite mit-rand';
+      s.innerHTML = `<div class="em-haupt">${fahrzeuge().length ? '' : `<section class="kachel ez-karte eb-leer"><div>Noch kein Fahrzeug im Einsatz.</div><a class="knopf primaer" href="#pool" data-ersetzen="1">${I.plus}Fahrzeuge aus dem Pool zuweisen</a></section>`}
+        ${mittel().length ? `<section class="kachel ez-karte"><h2>Ausrückestärke</h2><dl class="em-werte"><div class="gesamt"><dt>Gefahrstoffzug gesamt</dt><dd>${staerke(ges)}</dd></div>
+          ${K.jeEinheit(mittel(), stamm).map(e => `<div><dt>${esc(e.name)}</dt><dd>${staerke(e.staerke)}</dd></div>`).join('')}</dl><div class="ez-klein" style="margin-top:.5rem">Zugführer / Gruppenführer / Mannschaft // Gesamt</div><a class="knopf em-dazu" href="#besatzung">${I.teilen}Besatzungsliste (PDF, PNG)</a></section>` : ''}
+        ${je.map(e => `<section class="kachel ez-karte em-einheit"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(e.staerke)}</h2><div class="em-raster${e.id === K.HEIMAT || e.id === K.LEITUNG ? ' heimat' : ''}">${e.mittel.map(kachelHtml).join('')}</div></section>`).join('')}</div>
+        <aside class="kachel ez-karte em-rand" data-ziel="" data-ziel-art="person" aria-label="Personal Miehlen"><h2>Personal ${esc(stamm.einheiten[0].name)}</h2>${personalHtml()}</aside>`;
     } });
   const pEl = ansicht('pool', { titel: 'Einsatzmittel', reiter: 'mittel', unterleiste: unterleiste('pool'), unter: () => B.aktiv() ? `Fahrzeugpool GSZ · ${imEinsatz()}` : 'Fahrzeugpool GSZ',
     inhalt(s) {
@@ -451,7 +474,7 @@
     else if (k.dataset.absitzen) besetzen(k.dataset.absitzen, '');
     else if (k.matches('[data-personal]')) GSZ.adapter.personalAnfordern('mittel');
     else if (k.dataset.person) {
-      const p = leute().find(x => x.schluessel === k.dataset.person), l = mittel().filter(m => m.einheit === K.HEIMAT);
+      const p = leute().find(x => x.schluessel === k.dataset.person), l = [...fahrzeuge().filter(m => m.einheit === K.HEIMAT), nach(K.LEITUNG)];
       const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}${m.max ? `, Maximalbesatzung ${m.max}` : ''}</span>`]), '', k.dataset.fokus);
       if (wahl) besetzen(p.schluessel, wahl);
     } else if (k.dataset.dazu) {
@@ -463,7 +486,7 @@
   mEl.addEventListener('change', e => { const f = e.target.closest('[data-fkt]'); if (!f) return;
     const m = mittel().find(x => x.personal.some(p => p.schluessel === f.dataset.fkt)), p = m && m.personal.find(x => x.schluessel === f.dataset.fkt);
     if (!p) return;
-    p.funktion = f.value; B.sichern(); ansage.textContent = `${personName(p)}: ${K.funktion(f.value)[1]}.`; });
+    p.funktion = f.value; leiterAbgleichen(p); B.sichern(); ansage.textContent = `${personName(p)}: ${K.funktion(f.value)[1]}.`; });
   const suchen = e => { const f = e.target.closest('[data-suche]'); if (!f) return;
     if (f.dataset.suche === 'person') suchePerson = f.value; else sucheMittel = f.value;
     for (const li of f.closest(f.dataset.suche === 'person' ? 'aside' : '.em-seite').querySelectorAll('[data-text]')) li.hidden = !passt(li.dataset.text, f.value); };
@@ -479,7 +502,7 @@
     const m = zuweisen(v); mittelFenster(m, 'm:' + m.id); });
 
   // ---------------------------------------------------------------- Ansicht #abschnitte: Organigramm, ab 744 px genau bildschirmfüllend
-  const miniHtml = m => `<div class="em-mini" data-zieh="${esc(m.id)}" data-art="mittel"><button type="button" class="em-auf" data-mittel="${esc(m.id)}" data-fokus="m:${esc(m.id)}" title="${voll(m)}">${bildHtml(m)}
+  const miniHtml = m => `<div class="em-mini"${m.id === K.LEITUNG ? '' : ` data-zieh="${esc(m.id)}" data-art="mittel"`}><button type="button" class="em-auf" data-mittel="${esc(m.id)}" data-fokus="m:${esc(m.id)}" title="${voll(m)}">${bildHtml(m)}
     <span class="em-text"><span class="ruf">${esc(name(m))}</span><span class="wert">${staerke(K.staerkeVon(m))}</span></span></button></div>`;
   const autosHtml = (liste, leer) => `<div class="em-autos">${liste.map(miniHtml).join('') || `<div class="em-leer">${leer}</div>`}</div>`;
   // Kasten: Kopf antippen = bearbeiten, Plus = Fahrzeug zuordnen, ganzer Kasten = Ziel beim Ziehen
@@ -505,7 +528,7 @@
           <div class="em-werk"><button type="button" class="knopf" data-neu data-fokus="neu">${I.plus}Unterabschnitt</button><a class="knopf" href="#uebersichtsplan">${Z.plan}Übersichtsplan</a></div></div>
         <div class="em-uea">${u.map((a, i) => knotenHtml(a.id, String(i + 1), a, [i % sp ? '' : 'erste', i % sp === sp - 1 || i === u.length - 1 ? 'letzte' : '', i % sp || u.length <= sp ? '' : 'rand', i && !(i % sp) ? 'stamm' : ''].join(' '))).join('') || '<div class="ez-leer">Noch kein Unterabschnitt. Die Bezeichnung ist frei wählbar.</div>'}</div>
         <aside class="kachel em-knoten em-pool" data-ziel="" data-ziel-art="mittel" aria-label="Nicht zugeordnete Fahrzeuge"><h2 class="em-kopf"><span class="name">Nicht zugeordnet</span>${staerke(K.summe(pool))}</h2>
-          ${mittel().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#pool" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>`;
+          ${fahrzeuge().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#pool" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>`;
       requestAnimationFrame(dichtPruefen);
     } });
   ziehbar(aEl, verschieben);
@@ -514,29 +537,34 @@
     const k = e.target.closest('button'); if (!k) return;
     if (k.dataset.mittel) mittelFenster(nach(k.dataset.mittel), k.dataset.fokus);
     else if (k.dataset.dazu) {
-      const l = mittel().filter(m => m.abschnitt !== k.dataset.dazu);
-      const wahl = await auswahl(`${abschnittName(k.dataset.dazu)}: Fahrzeug zuordnen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${esc(abschnittName(m.abschnitt))}</span>`]), mittel().length ? 'Alle Fahrzeuge sind schon in diesem Abschnitt.' : 'Dem Einsatz sind noch keine Fahrzeuge zugewiesen. Das geht im Reiter „Einsatzmittel“.', k.dataset.fokus);
+      const l = fahrzeuge().filter(m => m.abschnitt !== k.dataset.dazu);
+      const wahl = await auswahl(`${abschnittName(k.dataset.dazu)}: Fahrzeug zuordnen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${esc(abschnittName(m.abschnitt))}</span>`]), fahrzeuge().length ? 'Alle Fahrzeuge sind schon in diesem Abschnitt.' : 'Dem Einsatz sind noch keine Fahrzeuge zugewiesen. Das geht im Reiter „Einsatzmittel“.', k.dataset.fokus);
       if (wahl) verschieben(wahl, k.dataset.dazu);
     } else if (k.matches('[data-neu]')) abschnittFenster(null, 'neu');
     else if (k.dataset.aendern === 'leitung') abschnittFenster(gl().leiter, k.dataset.fokus, true);
     else if (k.dataset.aendern) abschnittFenster(gl().uea.find(a => a.id === k.dataset.aendern), k.dataset.fokus);
   });
-  // Abschnitt anlegen oder bearbeiten; im Tagebuch steht, was sich geändert hat
+  // Abschnitt anlegen oder bearbeiten; im Tagebuch steht, was sich geändert hat. Beim Abschnittsleiter auch die Stärke ohne Fahrzeug
   function abschnittFenster(a, fokus, leitung = false) {
+    const lm = leitung ? nach(K.LEITUNG) : null, st = lm && K.staerkeVon(lm), w = lm && { f: st.f, u: st.u, m: st.m, agt: st.agt, csa: st.csa };
     const FELDER = leitung ? [['name', 'Name', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40]] : [['name', 'Bezeichnung', 60], ['leiter', 'Unterabschnittsleiter', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40], ['auftrag', 'Auftrag', 160]];
     const d = fenster(`<h2>${leitung ? 'Abschnittsleiter Gefahrstoffe' : a ? 'Unterabschnitt bearbeiten' : 'Unterabschnitt hinzufügen'}</h2>
       <form><div class="em-felder">${FELDER.map(([f, t, max]) => `<label class="eb-feld${/kanal|rufname/.test(f) ? '' : ' breit'}">${t}<input name="${f}" maxlength="${max}" autocomplete="off"${f === 'name' && !leitung ? ' required' : ''}${f === 'leiter' || (f === 'name' && leitung) ? ' list="em-namen"' : ''} value="${esc(a ? a[f] : '')}"></label>`).join('')}</div>
+      ${lm ? `<h3 class="eb-zwischen">Stärke ohne Fahrzeug</h3><p class="ez-klein">Wer ohne Fahrzeug zur Abschnittsleitung kommt, zum Beispiel der Abschnittsleiter mit Führungsassistent.${lm.personal.length ? ` ${lm.personal.length} namentlich eingeteilt, sie füllen die Zahl auf.` : ''}</p>${zaehlerHtml(w, lm)}` : ''}
       <div class="knoepfe"><button class="knopf primaer" type="submit">${a ? 'Speichern' : 'Hinzufügen'}</button>${a && !leitung ? '<button type="button" class="knopf" data-entfernen>Unterabschnitt entfernen</button>' : ''}<button type="button" class="knopf" data-zu>Abbrechen</button></div></form>`, fokus);
+    if (lm) zaehlerBeleben(d, w, lm);
     d.addEventListener('submit', e => {
       e.preventDefault();
       const neu = Object.fromEntries(FELDER.map(([f]) => [f, d.querySelector(`[name="${f}"]`).value.trim()]));
       if (!neu.name && !leitung) return;
       const ziel = a || K.leererAbschnitt(neueId(), neu.name), alt = ziel.name;
+      if (leitung && neu.name !== ziel.name) ziel.schluessel = '';
       const text = FELDER.filter(([f]) => neu[f] !== ziel[f] && (f !== 'name' || leitung)).map(([f, t]) => `${t} ${neu[f] || '–'}`).join(', ');
       Object.assign(ziel, neu);
       if (!a) { gl().uea.push(ziel); B.eintragen(`Unterabschnitt gebildet: ${neu.name}`, 'system'); }
       else if (!leitung && neu.name !== alt) B.eintragen(`Unterabschnitt „${alt}“ heißt jetzt „${neu.name}“`, 'system');
       if (text) B.eintragen(`${leitung ? 'Abschnittsleiter Gefahrstoffe' : 'Unterabschnitt ' + neu.name}: ${text}`, 'system');
+      if (lm) { staerkeSetzen(lm, w); leitungFestlegen(lm); }
       d.close();
     });
     d.addEventListener('click', e => {

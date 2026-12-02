@@ -179,6 +179,27 @@
     return { wert: m[1].trim(), zusatz: z };
   }
 
+  // ------------------------------------------------------------------ Aufnahmewege (Einatmen, Haut, Verschlucken)
+  // aus H-Sätzen, Aggregatzustand und Datenblatt: GESTIS „Hauptaufnahmewege“ und TRGS 900 „Gefahr der Hautresorption“.
+  // hautresorptiv nur bei Aufnahme durch die Haut (H310–H312, TRGS 900, GESTIS-Hauptweg), nicht bei bloßem Hautkontakt (z. B. Säuren).
+  function aufnahmewege(s) {
+    const h = [...((s.ghs && s.ghs.h) || []), ...((s.ghs && s.ghs.euh) || [])];
+    const codes = h.flatMap(x => String(x.code).split('+')), texte = h.map(x => x.text).join(' ');
+    const kap = (s.kapitel || []).map(k => k.text).join('\n');
+    const hm = /Hauptaufnahmewege?:\s*\n?([^\n]+)/i.exec(kap);
+    const haupt = hm ? hm[1].replace(/\s*\[[\d,\s]+\]/g, '').trim() : '';
+    const trgs = /Gefahr der Hautresorption|hautresorptiv/i.test(kap) && !/(?:nicht|keine?)\s+(?:Gefahr der Hautresorption|hautresorptiv)/i.test(kap);
+    const resorptiv = trgs || codes.some(c => /^H31[0-2]$/.test(c)) || /Hautkontakt/i.test(texte) ||
+      (/Haut/.test(haupt) && /aufnahme|aufgenommen|resorp/i.test(haupt));
+    return {
+      einatmen: codes.some(c => /^(H33[0-6]|EUH071)$/.test(c)) || /Einatmen/i.test(texte) || /gasförmig/i.test(s.aggregatzustand || '') ||
+        /Atem|Lunge|inhalat/i.test(haupt),
+      haut: resorptiv || /Haut/.test(haupt), resorptiv,
+      verschlucken: codes.some(c => /^H30[0-24]$/.test(c)) || /Verschlucken/i.test(texte),
+      haupt,
+    };
+  }
+
   // ------------------------------------------------------------------ Claude: Anweisung und Antwortformat (Sicherheitsdatenblatt)
   const T = { type: 'string' };
   const L = items => ({ type: 'array', items });
@@ -313,5 +334,5 @@
   }
 
   return { FORMAT, leer, normalisieren, istCas, zahlAus, ghsCode, SCHEMA, SDB_ANWEISUNG, anfrageText, beispielAntwort,
-           antwortLesen, zusammenfuehren, MAX_TEXT, wertSchoen, wertTeilen, leerWert };
+           antwortLesen, zusammenfuehren, MAX_TEXT, wertSchoen, wertTeilen, leerWert, aufnahmewege };
 });

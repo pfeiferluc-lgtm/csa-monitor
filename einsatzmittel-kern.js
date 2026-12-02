@@ -7,14 +7,15 @@
   const FORMAT = 'gsz-einsatzmittel-1', HEIMAT = 'miehlen';
   // Funktionen nach FwDV 3 (Zugtrupp, Gruppe, Staffel, selbstständiger Trupp), dazu die Trupps aus dem Gefahrstoffkonzept RLP.
   // Stärkemeldung wie FwDV 3 (Zug 1/3/18/22): Zugführer vorn, Unterführer in der Mitte, alle anderen Mannschaft.
-  const FUNKTIONEN = [['zf', 'Zugführer', 'ZF', 'fwdv3'], ['gf', 'Gruppenführer', 'GF', 'fwdv3'], ['staf', 'Staffelführer', 'StFü', 'fwdv3'],
+  // Den Abschnittsleiter (FwDV 100) gibt es nur in der Abschnittsleitung ohne Fahrzeug; er zählt wie der Zugführer vorn.
+  const FUNKTIONEN = [['al', 'Abschnittsleiter', 'EAL', 'fwdv100'], ['zf', 'Zugführer', 'ZF', 'fwdv3'], ['gf', 'Gruppenführer', 'GF', 'fwdv3'], ['staf', 'Staffelführer', 'StFü', 'fwdv3'],
     ['tf', 'Truppführer (selbstständiger Trupp)', 'TF', 'fwdv3'], ['fuass', 'Führungsassistent', 'FüAss', 'fwdv3'], ['me', 'Melder', 'Me', 'fwdv3'],
     ['ma', 'Maschinist', 'Ma', 'fwdv3'], ['fa', 'Fahrer', 'Fa', 'fwdv3'], ['atf', 'Angriffstruppführer', 'ATF', 'fwdv3'], ['atm', 'Angriffstruppmann', 'ATM', 'fwdv3'],
     ['wtf', 'Wassertruppführer', 'WTF', 'fwdv3'], ['wtm', 'Wassertruppmann', 'WTM', 'fwdv3'], ['sctf', 'Schlauchtruppführer', 'STF', 'fwdv3'], ['sctm', 'Schlauchtruppmann', 'STM', 'fwdv3'],
     ['tm', 'Truppmann (selbstständiger Trupp)', 'TM', 'fwdv3'],
     ['fuetr', 'Führungstrupp', 'Fü-Tr', 'rlp'], ['gtr', 'Gerätetrupp', 'G-Tr', 'rlp'], ['metr', 'Messtrupp', 'Me-Tr', 'rlp'], ['atr', 'Angriffstrupp', 'A-Tr', 'rlp'],
     ['sitr', 'Sicherheitstrupp', 'Si-Tr', 'rlp'], ['str', 'Schwarztrupp', 'S-Tr', 'rlp'], ['wtr', 'Weißtrupp', 'W-Tr', 'rlp'], ['mann', 'Mannschaft', '', '']];
-  const UNTERFUEHRER = ['gf', 'staf', 'tf', 'fuass'];
+  const FUEHRER = ['al', 'zf'], UNTERFUEHRER = ['gf', 'staf', 'tf', 'fuass'];
   const funktion = id => FUNKTIONEN.find(f => f[0] === id) || FUNKTIONEN[FUNKTIONEN.length - 1];
   const rang = id => FUNKTIONEN.indexOf(funktion(id));
 
@@ -26,7 +27,7 @@
   // Stärke eines Einsatzmittels: es zählt die eingetragene Zahl. Namentlich Eingeteilte füllen sie auf und zählen erst darüber hinaus;
   // eine Führungskraft ohne eingetragenen Führungsposten nimmt einen Platz der Mannschaft ein.
   function staerkeVon(m) {
-    const p = m.personal || [], s = m.staerke || {}, wie = l => p.filter(x => l.includes(x.funktion)).length, nf = wie(['zf']), nu = wie(UNTERFUEHRER);
+    const p = m.personal || [], s = m.staerke || {}, wie = l => p.filter(x => l.includes(x.funktion)).length, nf = wie(FUEHRER), nu = wie(UNTERFUEHRER);
     const f = Math.max(zahl(s.f), nf), u = Math.max(zahl(s.u), nu), mann = Math.max(zahl(s.f) + zahl(s.u) + zahl(s.m) - f - u, p.length - nf - nu);
     return { f, u, m: mann, g: f + u + mann, agt: Math.max(zahl(m.agt), p.filter(x => x.agt).length), csa: Math.max(zahl(m.csa), p.filter(x => x.csa).length) };
   }
@@ -49,7 +50,7 @@
   // Vorschlag für die Funktion beim Zuteilen: freie Führungsposten zuerst, nur mit passendem Lehrgang
   function funktionVorschlag(m, p) {
     const q = p.quali || [], s = m.staerke || {}, hat = f => (m.personal || []).filter(x => f.includes(x.funktion)).length;
-    if ((q.includes('ZF') || q.includes('VF')) && zahl(s.f) > hat(['zf'])) return 'zf';
+    if ((q.includes('ZF') || q.includes('VF')) && zahl(s.f) > hat(FUEHRER)) return 'zf';
     if ((q.includes('GF') || q.includes('ZF') || q.includes('VF')) && zahl(s.u) > hat(UNTERFUEHRER)) return 'gf';
     return 'mann';
   }
@@ -103,9 +104,13 @@
   // Die Stärke der Vorlage ist die Maximalbesatzung (0 = keine Obergrenze); im Einsatz startet die Stärke bei null und wird eingetragen.
   const fuerEinsatz = (f, stamm, jetzt) => ({ id: f.id, einheit: f.einheit, einheitName: ((stamm.einheiten.find(e => e.id === f.einheit)) || {}).name || '', rufname: f.rufname, bezeichnung: f.bezeichnung, bild: f.bild, schnitt: f.schnitt,
     staerke: { f: 0, u: 0, m: 0 }, agt: 0, csa: 0, max: ['f', 'u', 'm'].reduce((a, x) => a + zahl((f.staerke || {})[x]), 0), personal: [], auftrag: '', abschnitt: '', seit: jetzt });
-  // Stärke je Teileinheit, in der Reihenfolge der Stammdaten; nur Einheiten mit Fahrzeugen im Einsatz
+  // Abschnittsleitung ohne Fahrzeug (Abschnittsleiter, Führungsassistent …): zählt wie ein Einsatzmittel und steht fest in der Abschnittsleitung
+  const LEITUNG = 'abschnittsleitung';
+  const leitungNeu = jetzt => ({ id: LEITUNG, einheit: LEITUNG, einheitName: 'Abschnittsleitung', rufname: 'Abschnittsleitung', bezeichnung: 'ohne Fahrzeug', bild: '',
+    staerke: { f: 0, u: 0, m: 0 }, agt: 0, csa: 0, max: 0, personal: [], auftrag: '', abschnitt: 'leitung', seit: jetzt });
+  // Stärke je Teileinheit, in der Reihenfolge der Stammdaten, die Abschnittsleitung zuerst; nur Einheiten mit Fahrzeugen im Einsatz
   const jeEinheit = (mittel, stamm) => {
-    const ids = [...stamm.einheiten.map(e => e.id), ...mittel.map(m => m.einheit)].filter((id, i, a) => a.indexOf(id) === i);
+    const ids = [LEITUNG, ...stamm.einheiten.map(e => e.id), ...mittel.map(m => m.einheit)].filter((id, i, a) => a.indexOf(id) === i);
     return ids.map(id => { const liste = mittel.filter(m => m.einheit === id); return { id, name: (liste[0] && liste[0].einheitName) || (stamm.einheiten.find(e => e.id === id) || {}).name || id, mittel: liste, staerke: summe(liste) }; }).filter(e => e.mittel.length);
   };
 
@@ -217,6 +222,6 @@ ${text(32, LISTE_H - 24, 'Stärke: Zugführer/Gruppenführer/Mannschaft // Gesam
     return aus;
   }
 
-  return { FORMAT, HEIMAT, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, reihe, summe, staerkeText, personen, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
-    leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, besatzung, pdf };
+  return { FORMAT, HEIMAT, LEITUNG, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, reihe, summe, staerkeText, personen, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
+    leitungNeu, leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, besatzung, pdf };
 });
