@@ -1,5 +1,6 @@
 // Einsatzmittel und Abschnitte (ab 2.19.0), läuft nach einsatzbericht.js und fuehrung.js:
 //   #fahrzeuge   Fahrzeuge voranlegen (Einstellungen): Bild, Funkrufname, Bezeichnung, Maximalbesatzung mit AGT und CSA, je Teileinheit
+//   #personal    Personalverwaltung (Einstellungen): Lehrgänge je Person als Matrix, vorbelegt aus dem Ausbildungsstand der Personaltabelle
 //   #pool        Fahrzeugpool GSZ im laufenden Einsatz: alle hinterlegten Fahrzeuge, antippen weist zu (eigene Seite, damit beim Zuweisen nichts verrutscht)
 //   #mittel      Fahrzeuge im Einsatz: Stärke eintragen (startet bei null, höchstens die Maximalbesatzung), bei der TE Miehlen Personal auf die Fahrzeuge ziehen
 //   #abschnitte  Abschnittsbildung als Organigramm: Abschnittsleiter Gefahrstoffe, frei benannte Unterabschnitte, Fahrzeuge hineinziehen
@@ -114,6 +115,19 @@
   .em-fenster h2 { overflow-wrap: anywhere; } .em-fenster .em-felder { margin-top: .75rem; }
   .em-zaehler { margin-top: .75rem; } .em-zaehler > div { display: grid; grid-template-columns: minmax(0, 1fr) 56px 3rem 56px; gap: .4rem; align-items: center; min-height: 60px; border-top: 1px solid var(--line); } .em-zaehler output { text-align: center; font-size: var(--schrift-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
   .em-fenster .em-zaehler .knopf { min-height: 52px; padding: 0; } .em-summe { display: flex; flex-wrap: wrap; gap: .2rem .9rem; align-items: baseline; padding: .6rem .8rem; margin-top: .4rem; border-radius: var(--radius-m); background: var(--surface2); font-weight: 600; }
+  /* Personalverwaltung: Matrix Person × Lehrgang; Kopfzeile und Namensspalte bleiben beim Rollen stehen */
+  .pv-rahmen { width: fit-content; max-width: 100%; box-sizing: border-box; overflow: auto; max-height: calc(100vh - var(--kopf-hoehe, 0px) - var(--nav-h, 0px) - 13rem); max-height: calc(100dvh - var(--kopf-hoehe, 0px) - var(--nav-h, 0px) - 13rem); min-height: 18rem; margin-top: .75rem; border-radius: var(--radius-m); box-shadow: inset 0 0 0 1px var(--line); overscroll-behavior: contain; }
+  .pv-matrix { border-collapse: separate; border-spacing: 0; } .pv-matrix th, .pv-matrix td { padding: 0; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .pv-matrix thead th { position: sticky; top: 0; z-index: 2; vertical-align: bottom; padding: .6rem 0 .5rem; font-size: var(--schrift-s); font-weight: 600; } .pv-matrix thead th > span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .pv-matrix .pv-name { position: sticky; left: 0; z-index: 1; min-width: 9.5rem; max-width: 15rem; padding: .35rem .6rem; border-right: 1px solid var(--line); text-align: left; font-size: var(--schrift-m); } .pv-matrix thead .pv-name { z-index: 3; }
+  .pv-name .name { display: block; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } .pv-name small { display: block; font-size: var(--schrift-s); font-weight: 400; line-height: 1.3; color: var(--ink2); } .pv-name small.ausn { color: var(--warn); }
+  /* Kästchen selbst gezeichnet, damit die ganze Zelle (44 px) die Tippfläche ist */
+  .pv-zelle { display: block; width: 44px; height: 44px; } .pv-zelle input { -webkit-appearance: none; appearance: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; border: 0; background: none; cursor: pointer; }
+  .pv-zelle input::before { content: ""; width: 20px; height: 20px; box-sizing: border-box; border-radius: 5px; border: 2px solid var(--rand-stark); }
+  .pv-zelle input:checked::before { border-color: var(--akzent); background: var(--akzent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 15px no-repeat; }
+  .pv-zelle input:focus-visible { outline: 3px solid var(--akzent); outline-offset: -3px; border-radius: var(--radius-s); }
+  .pv-matrix td.abw .pv-zelle, .pv-muster { box-shadow: inset 0 0 0 2px var(--akzent); border-radius: var(--radius-s); } .pv-muster { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; }
+  .pv-matrix tbody tr:hover > * { background: var(--surface2); }
   .em-fenster .em-liste { margin-top: .5rem; } .em-fenster .em-liste .em-auf { padding: .5rem .2rem; min-height: 56px; align-content: center; } .em-fenster .knopf { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; } .em-fenster .knopf[hidden] { display: none; } .em-fenster .knopf svg { display: block; flex: none; width: 1.3rem; height: 1.3rem; } .em-fenster .reihe { display: flex; flex-wrap: wrap; gap: .5rem; } .em-fenster .reihe .knopf { flex: 1 1 9rem; }
   `;
   document.head.appendChild(stil);
@@ -140,7 +154,7 @@
   }
   async function stammAblegen(leise = false) {
     clearTimeout(timer);
-    if (!verbunden()) { if (!leise) meldung('Nicht mit der Dropbox verbunden. Die Fahrzeuge gelten vorerst nur auf diesem Gerät.', 6000); return; }
+    if (!verbunden()) { if (!leise) meldung('Nicht mit der Dropbox verbunden. Fahrzeuge und Lehrgänge gelten vorerst nur auf diesem Gerät.', 6000); return; }
     try {
       const j = await fern().catch(() => null);
       // auf einem anderen Gerät geändert, seit dieses zuletzt abgeglichen hat: zusammenführen statt überschreiben
@@ -151,7 +165,7 @@
       await E.ad().ablegen('_App', 'Einsatzmittel', [...dateien, { name: DATEI, blob: new Blob([JSON.stringify(s, null, 1) + '\n'], { type: 'application/json' }) }]);
       for (const d of dateien) abgelegt.add(d.name);
       stammMerken(stamm !== s, s.geaendert);
-    } catch (e) { if (!leise) meldung('Fahrzeuge nicht in der Dropbox gespeichert (wird beim nächsten Öffnen nachgeholt): ' + e.message, 7000); }
+    } catch (e) { if (!leise) meldung('Fahrzeuge und Lehrgänge nicht in der Dropbox gespeichert (wird beim nächsten Öffnen nachgeholt): ' + e.message, 7000); }
   }
 
   // ---------------------------------------------------------------- Bilder
@@ -209,7 +223,11 @@
   const voll = m => esc([m.rufname, m.bezeichnung].filter(Boolean).join(' · '));
   const staerkeSatz = s => `Stärke ${K.staerkeText(s)}`;
   const personName = p => `${p.name}, ${p.vorname}`;
-  const leute = () => K.personen(GSZ.personal, heute());
+  const leute = () => K.personen(GSZ.personal, heute(), stamm.lehrgaenge);
+  const wer = s => leute().find(x => x.schluessel === s);
+  // Eignung für den Posten als Abschnittsleiter (nur Personal aus der Personaltabelle; getippte Namen bleiben frei)
+  const AUSNAHME = 'Abschnittsleiter nur als Ausnahme: Zug- oder Verbandsführer ohne ABC2';
+  const alHinweis = p => ({ ja: 'Als Abschnittsleiter geeignet (ABC2, Zug- oder Verbandsführer)', ausnahme: AUSNAHME, '': 'Als Abschnittsleiter nicht vorgesehen (ohne Zug- oder Verbandsführer)' })[K.eignungAL(p)];
   const abschnitte = () => [['leitung', 'Abschnittsleitung'], ...gl().uea.map(a => [a.id, a.name])];
   const abschnittName = id => (abschnitte().find(a => a[0] === id) || [, 'Nicht zugeordnet'])[1];
   const abschnittNr = id => { const i = gl().uea.findIndex(a => a.id === id); return i < 0 ? '' : String(i + 1); };
@@ -348,7 +366,7 @@
     if (ziel && ziel.max && ziel.personal.length >= ziel.max) { meldung(`${name(ziel)} ist voll: Maximalbesatzung ${ziel.max}.`, 4000); ansage.textContent = `${name(ziel)} ist voll.`; return; }
     if (ziel && !mittel().includes(ziel)) mittel().push(ziel);
     // In der Abschnittsleitung wird der Erste Abschnittsleiter, solange keiner eingetragen ist
-    K.zuteilen(mittel(), p, mittelId || null, mittelId === K.LEITUNG && !gl().leiter.name ? 'al' : '');
+    K.zuteilen(mittel(), p, mittelId || null, mittelId === K.LEITUNG && !gl().leiter.name && K.erlaubt('al', wer(p.schluessel)) ? 'al' : '');
     leitungFestlegen(nach(K.LEITUNG)); leiterAbgleichen(p);
     B.sichern();
     ansage.textContent = !mittelId ? `${personName(p)} ist wieder frei.` : mittelId === K.LEITUNG ? `${personName(p)} ist in der Abschnittsleitung.` : `${personName(p)} sitzt auf ${name(nach(mittelId))}.`;
@@ -389,9 +407,9 @@
     if (!immer && neu === stand) return;
     stand = neu;
     const fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fokus : '';
-    const y = scrollY, roll = [...a.el.querySelectorAll('.em-rand, .em-autos')].map(x => x.scrollTop);
+    const y = scrollY, roll = [...a.el.querySelectorAll('.em-rand, .em-autos, .pv-rahmen')].map(x => [x.scrollTop, x.scrollLeft]);
     a.inhalt();
-    a.el.querySelectorAll('.em-rand, .em-autos').forEach((x, i) => { if (roll[i]) x.scrollTop = roll[i]; });
+    a.el.querySelectorAll('.em-rand, .em-autos, .pv-rahmen').forEach((x, i) => { if (roll[i]) [x.scrollTop, x.scrollLeft] = roll[i]; });
     if (!immer && scrollY !== y) scrollTo(scrollX, y);
     bilderSetzen(a.el);
     // Eine Auswahlliste bekommt den Fokus nicht zurück, iPhone und iPad klappten sie sonst sofort wieder auf; er bleibt in ihrer Zeile (Griff)
@@ -422,11 +440,14 @@
   let suchePerson = '', sucheMittel = '', schnellOffen = false;
   const passt = (text, suche) => suche.toLowerCase().split(/\s+/).every(w => text.toLowerCase().includes(w));
   const ortHtml = m => { const n = abschnittNr(m.abschnitt), t = abschnittName(m.abschnitt); return `<span class="ort">${n ? `<span class="em-nr" aria-hidden="true">${n}</span>` : ''}${esc(t)}</span>`; };
-  const marken = p => [p.agt ? 'AGT' : '', p.csa ? 'CSA' : '', ...['VF', 'ZF', 'GF'].filter(q => (p.quali || []).includes(q)).slice(0, 1)].filter(Boolean).map(t => `<span class="em-q">${t}</span>`).join('');
-  const personHtml = p => `<span><span class="name">${esc(personName(p))}</span>${marken(p) ? `<span class="em-marken">${marken(p)}</span>` : ''}${p.hinweis ? `<span class="em-hinweis">${esc(p.hinweis)}</span>` : ''}</span>`;
-  const crewHtml = (m, p) => `<li data-zieh="${esc(p.schluessel)}" data-art="person">${griff(`${personName(p)} verschieben`, 'g:' + p.schluessel)}${personHtml(p)}
-    <label class="em-fkt${p.funktion === 'mann' ? ' offen' : ''}"><span aria-hidden="true">${K.funktion(p.funktion)[2] || 'Funktion'}</span><select data-fkt="${esc(p.schluessel)}" data-fokus="f:${esc(p.schluessel)}" aria-label="Funktion von ${esc(personName(p))}">${[...(m.id === K.LEITUNG ? [['fwdv100', 'FwDV 100']] : []), ['fwdv3', 'FwDV 3'], ['rlp', 'Gefahrstoffkonzept RLP'], ['', '']].map(([g, titel]) => { const o = K.FUNKTIONEN.filter(f => f[3] === g).map(([id, n, k]) => `<option value="${id}"${id === p.funktion ? ' selected' : ''}>${n}${k ? ` (${k})` : ''}</option>`).join(''); return titel ? `<optgroup label="${titel}">${o}</optgroup>` : o; }).join('')}</select></label>
-    <button type="button" class="em-weg" data-absitzen="${esc(p.schluessel)}" aria-label="${esc(personName(p))} vom Fahrzeug nehmen">${Z.x}</button></li>`;
+  const marken = p => [p.agt ? 'AGT' : '', p.csa ? 'CSA' : '', ...['VF', 'ZF', 'GF'].filter(q => (p.quali || []).includes(q)).slice(0, 1), (p.quali || []).includes('ABC2') ? 'ABC2' : ''].filter(Boolean).map(t => `<span class="em-q">${t}</span>`).join('');
+  const personHtml = (p, mehr = []) => `<span><span class="name">${esc(personName(p))}</span>${marken(p) ? `<span class="em-marken">${marken(p)}</span>` : ''}${[p.hinweis, ...mehr].filter(Boolean).map(h => `<span class="em-hinweis">${esc(h)}</span>`).join('')}</span>`;
+  // Gruppenführer nur mit GF, ZF oder VF; Abschnittsleiter mit ZF oder VF, ohne ABC2 als Ausnahme. Ohne geladenes Personal keine Sperre.
+  const sperrText = (id, q) => id === 'gf' ? ' – nur mit GF, ZF oder VF' : id === 'al' ? (!q ? '' : K.eignungAL(q) === 'ausnahme' ? ' – Ausnahme: ohne ABC2' : K.eignungAL(q) ? '' : ' – nur mit ZF oder VF') : '';
+  const fktHinweis = (p, q) => q && p.funktion === 'al' && K.eignungAL(q) !== 'ja' ? alHinweis(q) : q && p.funktion === 'gf' && !K.eignungGF(q) ? 'Als Gruppenführer nicht vorgesehen (ohne GF, ZF oder VF)' : '';
+  const crewHtml = (m, p) => { const q = wer(p.schluessel); return `<li data-zieh="${esc(p.schluessel)}" data-art="person">${griff(`${personName(p)} verschieben`, 'g:' + p.schluessel)}${personHtml(q ? { ...p, quali: q.quali } : p, [fktHinweis(p, q)])}
+    <label class="em-fkt${p.funktion === 'mann' ? ' offen' : ''}"><span aria-hidden="true">${K.funktion(p.funktion)[2] || 'Funktion'}</span><select data-fkt="${esc(p.schluessel)}" data-fokus="f:${esc(p.schluessel)}" aria-label="Funktion von ${esc(personName(p))}">${[...(m.id === K.LEITUNG ? [['fwdv100', 'FwDV 100']] : []), ['fwdv3', 'FwDV 3'], ['rlp', 'Gefahrstoffkonzept RLP'], ['', '']].map(([g, titel]) => { const o = K.FUNKTIONEN.filter(f => f[3] === g).map(([id, n, k]) => `<option value="${id}"${id === p.funktion ? ' selected' : ''}${K.erlaubt(id, q) ? '' : ' disabled'}>${n}${k ? ` (${k})` : ''}${q && (id === 'al' || !K.erlaubt(id, q)) ? sperrText(id, q) : ''}</option>`).join(''); return titel ? `<optgroup label="${titel}">${o}</optgroup>` : o; }).join('')}</select></label>
+    <button type="button" class="em-weg" data-absitzen="${esc(p.schluessel)}" aria-label="${esc(personName(p))} vom Fahrzeug nehmen">${Z.x}</button></li>`; };
   const namentlich = (m, s) => { const n = m.personal.length, rest = s.g - n;
     return !s.g ? (m.id === K.LEITUNG ? 'Ohne Fahrzeug: Person hierher ziehen oder antippen und Stärke eintragen.' : 'Noch keine Stärke eingetragen: Fahrzeug antippen.') : `${n} von ${s.g} namentlich${rest > 0 ? ` · ${rest} ${rest === 1 ? 'fehlt' : 'fehlen'} noch` : ' · vollständig'}`; };
   function kachelHtml(m) {
@@ -477,11 +498,12 @@
     else if (k.matches('[data-personal]')) GSZ.adapter.personalAnfordern('mittel');
     else if (k.dataset.person) {
       const p = leute().find(x => x.schluessel === k.dataset.person), l = [...fahrzeuge().filter(m => m.einheit === K.HEIMAT), nach(K.LEITUNG)];
-      const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}${m.max ? `, Maximalbesatzung ${m.max}` : ''}</span>`]), '', k.dataset.fokus);
+      const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}${m.max ? `, Maximalbesatzung ${m.max}` : ''}</span>${m.id === K.LEITUNG && K.eignungAL(p) !== 'ja' ? `<span class="em-hinweis">${esc(alHinweis(p))}</span>` : ''}`]), '', k.dataset.fokus);
       if (wahl) besetzen(p.schluessel, wahl);
     } else if (k.dataset.dazu) {
-      const l = leute().filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel)));
-      const wahl = await auswahl('Person zuteilen', l.map(p => [p.schluessel, personHtml(p)]), GSZ.personal ? 'Alle Mitglieder sind eingeteilt.' : 'Das Personal ist noch nicht geladen. Im Feld „Personal“ auf „Personal laden“ tippen.', k.dataset.fokus);
+      const leitung = k.dataset.dazu === K.LEITUNG, rang = p => ({ ja: 0, ausnahme: 1, '': 2 })[K.eignungAL(p)];
+      const l = leute().filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel))).sort((a, b) => leitung ? rang(a) - rang(b) : 0);
+      const wahl = await auswahl(leitung ? 'Abschnittsleitung: Person zuteilen' : 'Person zuteilen', l.map(p => [p.schluessel, personHtml(p, leitung && K.eignungAL(p) !== '' ? [K.eignungAL(p) === 'ja' ? '' : AUSNAHME] : [])]), GSZ.personal ? 'Alle Mitglieder sind eingeteilt.' : 'Das Personal ist noch nicht geladen. Im Feld „Personal“ auf „Personal laden“ tippen.', k.dataset.fokus);
       if (wahl) besetzen(wahl, k.dataset.dazu);
     }
   });
@@ -524,7 +546,8 @@
       const namen = [...new Set([...mittel().flatMap(m => m.personal).map(p => `${p.vorname} ${p.name}`), ...leute().filter(p => ['VF', 'ZF', 'GF'].some(q => p.quali.includes(q))).map(p => `${p.vorname} ${p.name}`)])];
       s.className = 'em-seite em-plan';
       s.style.setProperty('--sp', sp);
-      s.innerHTML = `<datalist id="em-namen">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      const al = leute().filter(p => K.eignungAL(p)).sort((a, b) => (K.eignungAL(a) === 'ja' ? 0 : 1) - (K.eignungAL(b) === 'ja' ? 0 : 1));
+      s.innerHTML = `<datalist id="em-namen">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist><datalist id="em-al">${al.map(p => `<option value="${esc(`${p.vorname} ${p.name}`)}"${K.eignungAL(p) === 'ja' ? '' : ' label="Ausnahme: ohne ABC2"'}>`).join('')}</datalist>
         <div class="em-oben"><div class="em-gesamt"><span>Gefahrstoffzug gesamt</span>${staerke(K.summe(mittel()))}</div>
           ${knotenHtml('leitung', '', { name: 'Abschnittsleiter Gefahrstoffe', leiter: l.name, rufname: l.rufname, kanal: l.kanal }, 'em-leitung')}
           <div class="em-werk"><button type="button" class="knopf" data-neu data-fokus="neu">${I.plus}Unterabschnitt</button><a class="knopf" href="#uebersichtsplan">${Z.plan}Übersichtsplan</a></div></div>
@@ -551,10 +574,15 @@
     const lm = leitung ? nach(K.LEITUNG) : null, st = lm && K.staerkeVon(lm), w = lm && { f: st.f, u: st.u, m: st.m, agt: st.agt, csa: st.csa };
     const FELDER = leitung ? [['name', 'Name', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40]] : [['name', 'Bezeichnung', 60], ['leiter', 'Unterabschnittsleiter', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40], ['auftrag', 'Auftrag', 160]];
     const d = fenster(`<h2>${leitung ? 'Abschnittsleiter Gefahrstoffe' : a ? 'Unterabschnitt bearbeiten' : 'Unterabschnitt hinzufügen'}</h2>
-      <form><div class="em-felder">${FELDER.map(([f, t, max]) => `<label class="eb-feld${/kanal|rufname/.test(f) ? '' : ' breit'}">${t}<input name="${f}" maxlength="${max}" autocomplete="off"${f === 'name' && !leitung ? ' required' : ''}${f === 'leiter' || (f === 'name' && leitung) ? ' list="em-namen"' : ''} value="${esc(a ? a[f] : '')}"></label>`).join('')}</div>
+      <form><div class="em-felder">${FELDER.map(([f, t, max]) => `<label class="eb-feld${/kanal|rufname/.test(f) ? '' : ' breit'}">${t}<input name="${f}" maxlength="${max}" autocomplete="off"${f === 'name' && !leitung ? ' required' : ''}${f === 'leiter' ? ' list="em-namen"' : f === 'name' && leitung ? ' list="em-al" data-al' : ''} value="${esc(a ? a[f] : '')}"></label>`).join('')}</div>${leitung ? '<p class="ez-klein" data-al-hinweis aria-live="polite"></p>' : ''}
       ${lm ? `<h3 class="eb-zwischen">Stärke ohne Fahrzeug</h3><p class="ez-klein">Wer ohne Fahrzeug zur Abschnittsleitung kommt, zum Beispiel der Abschnittsleiter mit Führungsassistent.${lm.personal.length ? ` ${lm.personal.length} namentlich eingeteilt, sie füllen die Zahl auf.` : ''}</p>${zaehlerHtml(w, lm)}` : ''}
       <div class="knoepfe"><button class="knopf primaer" type="submit">${a ? 'Speichern' : 'Hinzufügen'}</button>${a && !leitung ? '<button type="button" class="knopf" data-entfernen>Unterabschnitt entfernen</button>' : ''}<button type="button" class="knopf" data-zu>Abbrechen</button></div></form>`, fokus);
     if (lm) zaehlerBeleben(d, w, lm);
+    // Getippter Name einer Person aus der Personaltabelle: Eignung als Abschnittsleiter gleich unter dem Feld
+    const alFeld = d.querySelector('[data-al]'), alText = d.querySelector('[data-al-hinweis]');
+    const alPruefen = () => { const t = alFeld.value.trim().toLowerCase(), p = t && leute().find(x => `${x.vorname} ${x.name}`.toLowerCase() === t || `${x.name}, ${x.vorname}`.toLowerCase() === t);
+      alText.textContent = p ? alHinweis(p) : ''; alText.classList.toggle('ez-warn', !!p && K.eignungAL(p) !== 'ja'); alText.hidden = !p; };
+    if (alFeld) { alFeld.addEventListener('input', alPruefen); alPruefen(); }
     d.addEventListener('submit', e => {
       e.preventDefault();
       const neu = Object.fromEntries(FELDER.map(([f]) => [f, d.querySelector(`[name="${f}"]`).value.trim()]));
@@ -718,6 +746,38 @@
       stammSetzen({ ...stamm, einheiten: x ? stamm.einheiten.map(y => y.id === x.id ? { ...y, name: n } : y) : [...stamm.einheiten, { id: neueId(), name: n }] }); d.close(); });
     d.addEventListener('click', e => { if (e.target.closest('[data-entfernen]')) { stammSetzen({ ...stamm, einheiten: stamm.einheiten.filter(y => y.id !== x.id) }); d.close(); } });
   }
+
+  // ---------------------------------------------------------------- Ansicht #personal (Einstellungen): Personalverwaltung, Lehrgänge je Person
+  // Vorbelegt aus dem Ausbildungsstand der Personaltabelle. Ein geänderter Haken ist eine Abweichung, die in den Stammdaten liegt
+  // (Gerät und Dropbox, wie die Fahrzeuge) und in den Einsatzmitteln gilt; die Excel-Datei bleibt unverändert.
+  const kurse = () => (GSZ.personal && GSZ.personal.lehrgaenge) || [];
+  const roh = s => ((GSZ.personal && GSZ.personal.personen) || []).find(x => x.schluessel === s) || {};
+  const ausExcel = (s, k) => (roh(s).lehrgaenge || []).includes(k);
+  const anzahlAbw = () => Object.values(stamm.lehrgaenge).reduce((n, a) => n + Object.keys(a).length, 0);
+  const eignungHtml = p => { const al = K.eignungAL(p);
+    return (al === 'ja' ? '<small>Abschnittsleiter, Gruppenführer</small>' : al ? '<small>Gruppenführer</small><small class="ausn">Abschnittsleiter nur als Ausnahme (ohne ABC2)</small>' : K.eignungGF(p) ? '<small>Gruppenführer</small>' : '')
+      + (roh(p.schluessel).lehrgaenge ? '' : '<small>nicht in der Lehrgangsplanung</small>'); };
+  const lEl = ansicht('personal', { titel: 'Personalverwaltung', eltern: 'einstellungen', unter: () => GSZ.personal ? `${leute().length} Mitglieder, ${kurse().length} Lehrgänge` : 'Lehrgänge je Person',
+    inhalt(s) {
+      const k = kurse(), l = leute(), n = anzahlAbw();
+      if (!GSZ.personal) { s.innerHTML = '<section class="kachel ez-karte"><p style="margin-top:0">Mitglieder und Ausbildungsstand kommen aus der Personaltabelle.</p><button type="button" class="knopf primaer em-dazu" data-personal>Personal laden</button></section>'; return; }
+      if (!k.length) { s.innerHTML = '<section class="kachel ez-karte"><p style="margin:0">In der Personaltabelle fehlt der Ausbildungsstand (Reiter „Lehrgangsplanung“, Block „Ausbildungsstand“). Ohne ihn gibt es keine Lehrgänge zum Zuteilen.</p></section>'; return; }
+      s.innerHTML = `<section class="kachel ez-karte"><h2>Lehrgänge je Person</h2><p class="ez-klein" style="margin-top:0">Vorbelegt aus der Personaltabelle (Lehrgangsplanung, Ausbildungsstand). Die Haken gelten in den Einsatzmitteln: Abschnittsleiter mit ABC2 und Zug- oder Verbandsführer, ohne ABC2 nur als Ausnahme; Gruppenführer mit GF, ZF oder VF.
+          <span class="pv-muster" aria-hidden="true"></span> Umrandet: in der App geändert. Die Excel-Datei bleibt unverändert.</p>
+        <div class="pv-rahmen"><table class="pv-matrix"><thead><tr><th scope="col" class="pv-name">Name</th>${k.map(x => `<th scope="col"><span>${esc(x)}</span></th>`).join('')}</tr></thead>
+          <tbody>${l.map(p => `<tr><th scope="row" class="pv-name"><span class="name">${esc(personName(p))}</span>${eignungHtml(p)}</th>${k.map(x => { const an = p.lehrgaenge.includes(x), abw = an !== ausExcel(p.schluessel, x);
+            return `<td${abw ? ' class="abw"' : ''}><label class="pv-zelle"><input type="checkbox" data-pv="${esc(p.schluessel)}" data-kurs="${esc(x)}" data-fokus="pv:${esc(p.schluessel)}:${esc(x)}"${an ? ' checked' : ''} aria-label="${esc(personName(p))}: ${esc(x)}${abw ? ', in der App geändert' : ''}"></label></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        ${n ? `<button type="button" class="knopf em-dazu" data-pv-excel>Änderungen verwerfen, wieder wie in Excel (${n})</button>` : ''}</section>`;
+    } });
+  lEl.addEventListener('change', e => { const c = e.target.closest('[data-pv]'); if (!c) return;
+    const s = c.dataset.pv, k = c.dataset.kurs, ab = { ...stamm.lehrgaenge, [s]: { ...stamm.lehrgaenge[s] } };
+    if (c.checked === ausExcel(s, k)) delete ab[s][k]; else ab[s][k] = c.checked;
+    if (!Object.keys(ab[s]).length) delete ab[s];
+    stammSetzen({ ...stamm, lehrgaenge: ab }); });
+  lEl.addEventListener('click', e => {
+    if (e.target.closest('[data-personal]')) GSZ.adapter.personalAnfordern('personal');
+    else if (e.target.closest('[data-pv-excel]') && confirm('Alle in der App geänderten Lehrgänge verwerfen? Dann gilt wieder der Ausbildungsstand aus der Excel-Datei.')) stammSetzen({ ...stamm, lehrgaenge: {} });
+  });
 
   window.GSZMittel = { symbol: Z.fahrzeug, get stamm() { return stamm; }, stammSetzen, staerke, gesamt: () => K.summe(mittel()) };
 })();

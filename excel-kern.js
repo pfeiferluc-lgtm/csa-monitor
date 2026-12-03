@@ -2,6 +2,7 @@
 //   Personaltabelle (.xlsm, auch mit Kennwort zum Öffnen) lesen:
 //     - CSA-Träger (Name, Vorname, letzte Übung, fällig bis) aus „CSA-Träger aktiv“, dazu je Person die Qualifikationen
 //       ABC-Basis, ABC1, Gruppen-, Zug- und Verbandsführer aus „Personal aktiv“ (seit 2.16.0, nur Anzeige im CSA-Monitor)
+//     - Lehrgänge je Person aus dem Block „Ausbildungsstand“ der „Lehrgangsplanung“ (seit 2.23.0, Personalverwaltung der App)
 //     - Übungsanwesenheit (Personen, Übungen, wer war da) aus „Übungsanwesenheit 2026“, „… 2027“ usw. (ein Reiter je
 //       Jahr seit 14.11.2026, zusammengeführt) bzw. aus „Übungsanwesenheit“ (ältere Mappen)
 //     - Übertragungsschlüssel (Name GSZ_Uebertragung), mit dem die App ihre Meldungen verschlüsselt
@@ -23,6 +24,7 @@
   const BLATT = 'CSA-Träger aktiv';
   const BLATT_ANW = 'Übungsanwesenheit';
   const BLATT_PERSONAL = 'Personal aktiv';
+  const BLATT_PLANUNG = 'Lehrgangsplanung', BLOCK_AUSBILDUNG = 'Ausbildungsstand', BLOCKZEILE = 5;
   const NAME_SCHLUESSEL = 'GSZ_Uebertragung';    // Übertragungsschlüssel (verborgener Name in der Mappe)
   const ORDNER_MELDUNGEN = 'Anwesenheit';         // Unterordner im App-Ordner der Dropbox
   const MELDUNG_KENNUNG = 'GSZ-Anwesenheit';
@@ -287,6 +289,26 @@
     return karte;
   }
 
+  // Ausbildungsstand der „Lehrgangsplanung“: Block „Ausbildungsstand“ in Zeile 5 (verbundene Zelle), Lehrgänge in Zeile 6,
+  // X je Person (in Excel per Formel aus „Personal aktiv“). Ergebnis: { lehrgaenge: ['ABC-Basis', …], karte: Namensschlüssel -> ['ABC2', …] }
+  function ausbildungAusMappe(XLSX, wb) {
+    const b = blattZugriff(XLSX, wb, BLATT_PLANUNG), lehrgaenge = [], spalten = [], karte = new Map();
+    if (!b) return { lehrgaenge, karte };
+    let block = '';
+    for (let c = 1; c <= b.spalten; c++) {
+      if (b.text(BLOCKZEILE, c)) block = b.text(BLOCKZEILE, c);
+      const kopf = b.text(KOPFZEILE, c);
+      if (block === BLOCK_AUSBILDUNG && kopf && !lehrgaenge.includes(kopf)) { lehrgaenge.push(kopf); spalten.push([kopf, c]); }
+    }
+    for (let r = ERSTE_ZEILE; r <= b.zeilen; r++) {
+      const n = b.text(r, SPALTE_NAME);
+      if (n === '') break;
+      const sl = schluessel(n, b.text(r, SPALTE_VORNAME));
+      if (!karte.has(sl)) karte.set(sl, spalten.filter(([, c]) => b.text(r, c).toUpperCase() === 'X').map(([k]) => k));
+    }
+    return { lehrgaenge, karte };
+  }
+
   function csaAusMappe(XLSX, wb) {
     const b = blattZugriff(XLSX, wb, BLATT);
     if (!b) throw new Error(`Das Blatt „${BLATT}“ fehlt in der Excel-Datei.`);
@@ -329,10 +351,12 @@
   function anwesenheitAusMappe(XLSX, wb, leute) {
     const d1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
     const csa = new Map(leute.map(p => [schluessel(p.name, p.vorname), p]));
-    const quali = qualiAusMappe(XLSX, wb, [['AGT', 'AGT'], ...QUALI]);       // für die Einsatzmittel (Atemschutz, Führungslehrgänge)
+    const quali = qualiAusMappe(XLSX, wb, [['AGT', 'AGT'], ...QUALI, ['ABC2', 'ABC2']]);       // für die Einsatzmittel (Atemschutz, Führungslehrgänge)
+    const ausb = ausbildungAusMappe(XLSX, wb);
     const person = (name, vorname, extra = {}) => {
       const k = schluessel(name, vorname), c = csa.get(k);
       return { name, vorname, schluessel: k, csa: !!c, csaLetzte: c ? c.letzte : null, csaFaellig: c ? c.faellig : null, quali: quali.get(k) || [],
+               lehrgaenge: ausb.karte.get(k) || null,      // null: steht nicht in der Lehrgangsplanung
                seit: null, bis: null, ...extra };
     };
     const blaetter = anwesenheitsBlaetter(wb);
@@ -344,7 +368,7 @@
         personen.push(person(n, p.text(r, SPALTE_VORNAME)));
       }
       if (!personen.length) for (const l of leute) personen.push(person(l.name, l.vorname));
-      return { eingerichtet: false, personen, uebungen: [] };
+      return { eingerichtet: false, personen, uebungen: [], lehrgaenge: ausb.lehrgaenge };
     }
     const personen = new Map(), uebungen = [];
     for (const { name: blattName } of blaetter) {
@@ -380,7 +404,7 @@
         uebungen.push({ datum: datum(XLSX, b.zelle(KOPFZEILE, c), d1904), thema: b.text(THEMA_ZEILE, c), marken });
       }
     }
-    return { eingerichtet: true, personen: [...personen.values()],
+    return { eingerichtet: true, personen: [...personen.values()], lehrgaenge: ausb.lehrgaenge,
              uebungen: uebungen.filter(u => u.datum).sort((a, b2) => a.datum.localeCompare(b2.datum)) };
   }
 

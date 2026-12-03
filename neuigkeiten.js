@@ -5,6 +5,11 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.23.0', datum: '2026-12-03', punkte: [
+    'Personalverwaltung (Einstellungen): Lehrgänge je Person als Matrix. Vorbelegt aus der Personaltabelle (Lehrgangsplanung, Ausbildungsstand); Haken lassen sich in der App setzen und entfernen. Geänderte Felder sind umrandet, die Excel-Datei bleibt unverändert.',
+    'Abschnittsleitung: Als Abschnittsleiter sind Zug- oder Verbandsführer mit ABC2 vorgesehen. Zug- oder Verbandsführer ohne ABC2 sind bei der Auswahl als Ausnahme gekennzeichnet, andere lassen sich nicht als Abschnittsleiter wählen.',
+    'Funktion Gruppenführer: nur für Personen mit Gruppen-, Zug- oder Verbandsführer.',
+  ] },
   { version: '2.22.1', datum: '2026-12-02', punkte: [
     'Karte: Die Einsatzstelle lässt sich auch ohne Einsatz setzen, etwa zum Nachschauen – oben auf der Karte nach Adresse, Firma oder Einrichtung suchen oder auf die Karte tippen, dann „Bestätigen“. Sie gilt auch für die Anfahrt; im laufenden Einsatz steht sie im Tagebuch.',
     'Einsatzmittel öffnen immer im Reiter „Fahrzeugpool GSZ“.',

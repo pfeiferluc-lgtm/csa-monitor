@@ -36,11 +36,26 @@
   const summe = liste => liste.map(staerkeVon).reduce((a, b) => { for (const k of Object.keys(a)) a[k] += b[k]; return a; }, { f: 0, u: 0, m: 0, g: 0, agt: 0, csa: 0 });
   const staerkeText = s => `${s.f}/${s.u}/${s.m} // ${s.g} (${s.agt}/${s.csa})`;
 
-  // Wer fährt mit: aktive Mitglieder der Teileinheit (Übungsanwesenheit), nach Namen
-  const personen = (anwesenheit, heute) => ((anwesenheit && anwesenheit.personen) || [])
-    .filter(p => !p.fremd && !(p.bis && p.bis < heute) && !(p.seit && p.seit > heute))
-    .map(p => ({ schluessel: p.schluessel, name: p.name, vorname: p.vorname, quali: p.quali || [], agt: (p.quali || []).includes('AGT'), csa: !!p.csa, hinweis: hinweis(p, heute) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.vorname.localeCompare(b.vorname, 'de'));
+  // Lehrgänge: aus dem Ausbildungsstand der Personaltabelle, dazu die Abweichungen aus der Personalverwaltung der App
+  // (ab = { Namensschlüssel: { Lehrgang: true|false } }). Was dort gesetzt ist, gilt statt der Excel-Datei.
+  const kursNorm = s => String(s || '').normalize('NFC').toLowerCase().replace(/[\s\u00ad-]/g, '');
+  const ROLLEN = [['GF', 'Gruppenführer'], ['ZF', 'Zugführer'], ['VF', 'Verbandsführer'], ['ABC2', 'ABC2']];
+  const lehrgaengeVon = (p, kurse, ab) => { const a = (ab || {})[p.schluessel] || {}; return kurse.filter(k => k in a ? a[k] : (p.lehrgaenge || []).includes(k)); };
+  // Wer fährt mit: aktive Mitglieder der Teileinheit (Übungsanwesenheit), nach Namen. Führungslehrgänge und ABC2 folgen dem Ausbildungsstand samt Abweichungen.
+  const personen = (anwesenheit, heute, ab) => { const kurse = (anwesenheit && anwesenheit.lehrgaenge) || [];
+    return ((anwesenheit && anwesenheit.personen) || [])
+      .filter(p => !p.fremd && !(p.bis && p.bis < heute) && !(p.seit && p.seit > heute))
+      .map(p => { const a = (ab || {})[p.schluessel] || {}, l = lehrgaengeVon(p, kurse, ab), q = new Set(p.quali || []);
+        // wer (noch) nicht in der Lehrgangsplanung steht, behält die Kreuze aus „Personal aktiv“, solange in der App nichts gesetzt ist
+        for (const [kurz, kurs] of ROLLEN) { const k = kurse.find(x => kursNorm(x) === kursNorm(kurs)); if (k && (p.lehrgaenge || k in a)) { if (l.includes(k)) q.add(kurz); else q.delete(kurz); } }
+        return { schluessel: p.schluessel, name: p.name, vorname: p.vorname, quali: [...q], lehrgaenge: l, agt: q.has('AGT'), csa: !!p.csa, hinweis: hinweis(p, heute) }; })
+      .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.vorname.localeCompare(b.vorname, 'de')); };
+  // Abschnittsleiter: ABC2 und Zug- oder Verbandsführer ('ja'); Zug- oder Verbandsführer ohne ABC2 nur als Ausnahme ('ausnahme'); sonst ''.
+  // Gruppenführer: Gruppen-, Zug- oder Verbandsführer. Ohne Personaldaten (p fehlt) gibt es keine Einschränkung.
+  const hatQ = (p, l) => l.some(q => (p.quali || []).includes(q));
+  const eignungAL = p => !hatQ(p, ['ZF', 'VF']) ? '' : hatQ(p, ['ABC2']) ? 'ja' : 'ausnahme';
+  const eignungGF = p => hatQ(p, ['GF', 'ZF', 'VF']);
+  const erlaubt = (id, p) => !p || (id === 'al' ? !!eignungAL(p) : id === 'gf' ? eignungGF(p) : true);
   // Nicht tauglich heißt hier: CSA-Träger ohne gültige Belastungsübung. Zählt mit, bekommt aber diesen Hinweis.
   function hinweis(p, heute) {
     if (!p.csa) return '';
@@ -51,7 +66,7 @@
   function funktionVorschlag(m, p) {
     const q = p.quali || [], s = m.staerke || {}, hat = f => (m.personal || []).filter(x => f.includes(x.funktion)).length;
     if ((q.includes('ZF') || q.includes('VF')) && zahl(s.f) > hat(FUEHRER)) return 'zf';
-    if ((q.includes('GF') || q.includes('ZF') || q.includes('VF')) && zahl(s.u) > hat(UNTERFUEHRER)) return 'gf';
+    if (eignungGF(p) && zahl(s.u) > hat(UNTERFUEHRER)) return 'gf';
     return 'mann';
   }
   // Eine Person sitzt immer nur auf einem Fahrzeug; mittelId = null nimmt sie ganz heraus
@@ -96,10 +111,18 @@
       fahrzeuge.push({ id: f.id, einheit: einheiten.some(e => e.id === f.einheit) ? f.einheit : HEIMAT, rufname: text(f.rufname, 60), bezeichnung: text(f.bezeichnung, 60),
         bild: istBild(f.bild) ? f.bild : '', staerke: { f: zahl(s.f), u: zahl(s.u), m: zahl(s.m) }, agt: zahl(f.agt), csa: zahl(f.csa), ...(istBild(f.bild) && schnitt(f.schnitt) ? { schnitt: schnitt(f.schnitt) } : {}) });
     }
-    return { format: FORMAT, geaendert: /^\d{4}-\d\d-\d\dT/.test(q.geaendert) ? String(q.geaendert).slice(0, 30) : '', einheiten, fahrzeuge };
+    // Personalverwaltung: Abweichungen vom Ausbildungsstand der Excel-Datei, { Namensschlüssel: { Lehrgang: true|false } }
+    const lehrgaenge = {};
+    for (const [k, a] of Object.entries(q.lehrgaenge && typeof q.lehrgaenge === 'object' ? q.lehrgaenge : {}).slice(0, 500)) {
+      if (!/^[^|]{1,80}\|[^|]{0,80}$/.test(k) || !a || typeof a !== 'object') continue;
+      const w = Object.entries(a).filter(([kurs, v]) => typeof v === 'boolean' && text(kurs, 60) === kurs && kurs).slice(0, 60);
+      if (w.length) lehrgaenge[k] = Object.fromEntries(w);
+    }
+    return { format: FORMAT, geaendert: /^\d{4}-\d\d-\d\dT/.test(q.geaendert) ? String(q.geaendert).slice(0, 30) : '', einheiten, fahrzeuge, lehrgaenge };
   }
-  // Zwei Geräte haben unabhängig geändert: nichts verlieren, bei gleichem Fahrzeug gilt der eigene Stand
-  const verbinden = (eigen, fern) => pruefen({ geaendert: eigen.geaendert, einheiten: [...fern.einheiten, ...eigen.einheiten], fahrzeuge: [...eigen.fahrzeuge, ...fern.fahrzeuge] });
+  // Zwei Geräte haben unabhängig geändert: nichts verlieren, bei gleichem Fahrzeug oder gleichem Lehrgang einer Person gilt der eigene Stand
+  const verbinden = (eigen, fern) => { const l = { ...fern.lehrgaenge }; for (const [k, a] of Object.entries(eigen.lehrgaenge || {})) l[k] = { ...l[k], ...a };
+    return pruefen({ geaendert: eigen.geaendert, einheiten: [...fern.einheiten, ...eigen.einheiten], fahrzeuge: [...eigen.fahrzeuge, ...fern.fahrzeuge], lehrgaenge: l }); };
   // Vorlage → Einsatzmittel im laufenden Einsatz (Kopie: spätere Änderungen an der Vorlage ändern den Einsatz nicht).
   // Die Stärke der Vorlage ist die Maximalbesatzung (0 = keine Obergrenze); im Einsatz startet die Stärke bei null und wird eingetragen.
   const fuerEinsatz = (f, stamm, jetzt) => ({ id: f.id, einheit: f.einheit, einheitName: ((stamm.einheiten.find(e => e.id === f.einheit)) || {}).name || '', rufname: f.rufname, bezeichnung: f.bezeichnung, bild: f.bild, schnitt: f.schnitt,
@@ -222,6 +245,6 @@ ${text(32, LISTE_H - 24, 'Stärke: Zugführer/Gruppenführer/Mannschaft // Gesam
     return aus;
   }
 
-  return { FORMAT, HEIMAT, LEITUNG, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, reihe, summe, staerkeText, personen, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
+  return { FORMAT, HEIMAT, LEITUNG, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, reihe, summe, staerkeText, personen, lehrgaengeVon, eignungAL, eignungGF, erlaubt, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
     leitungNeu, leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, besatzung, pdf };
 });

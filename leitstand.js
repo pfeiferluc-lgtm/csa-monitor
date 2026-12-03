@@ -167,7 +167,7 @@
 
   // ---------------------------------------------------------------- Hauptnavigation
   const OHNE = ['anfahrt', 'monitor', 'anwesenheit', 'geraet-neu', 'sdb-neu'];
-  const ZIEL = { lage: ['start', 'einstellungen', 'fahrzeuge'], stoff: ['einsatz', 'stoff', 'sdb', 'ordner', 'geraet', 'datei', 'claude', 'probe'], karte: ['lagekarte'], messen: ['messen', 'messung'], buch: ['doku', 'bericht', 'mittel', 'pool', 'abschnitte', 'uebersichtsplan', 'besatzung', 'trupps', 'gams', 'lagemeldung'] };
+  const ZIEL = { lage: ['start', 'einstellungen', 'fahrzeuge', 'personal'], stoff: ['einsatz', 'stoff', 'sdb', 'ordner', 'geraet', 'datei', 'claude', 'probe'], karte: ['lagekarte'], messen: ['messen', 'messung'], buch: ['doku', 'bericht', 'mittel', 'pool', 'abschnitte', 'uebersichtsplan', 'besatzung', 'trupps', 'gams', 'lagemeldung'] };
   const nav = document.createElement('nav');
   nav.id = 'gsz-nav'; nav.className = 'gsz-ebene'; nav.setAttribute('aria-label', 'Hauptnavigation');
   nav.innerHTML = [['lage', '#start', 'Start'], ['buch', '#doku', 'Einsatz'], ['stoff', '#einsatz', 'Stoff'], ['karte', '#lagekarte', 'Karte'], ['messen', '#messen', 'Messen']].map(([id, z, t]) => `<a href="${z}" data-nav="${id}">${Z[id]}<span>${t}</span></a>`).join('');
@@ -214,7 +214,7 @@
       <label class="zeile"><span>Bildschirm bleibt im Einsatz an</span><input type="checkbox" data-wach ${LS.get('gsz-wach') === false ? '' : 'checked'}></label>
       <label class="zeile"><span>Hinweis, wenn der Wind dreht<br><small>gegen „Wind festgehalten“ im Tagebuch</small></span><select data-schwelle>${[[0, 'aus'], [30, 'ab 30°'], [45, 'ab 45°'], [60, 'ab 60°'], [90, 'ab 90°']].map(([v, t]) => `<option value="${v}"${v === schwelle() ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <div class="zeile" style="cursor:default"><span>${navigator.onLine ? 'online' : 'offline'}<br><small>${w && w.zeit ? `Wind ${uhr(w.zeit)} Uhr (${alter(w.zeit)}, ${esc(w.quelle)})` : 'noch keine Winddaten'}${GSZ.adapter && GSZ.adapter.version ? ' · ' + esc(GSZ.adapter.version) : ''}</small></span>${navigator.onLine ? Z.netz : Z.keinnetz}</div>
-      <a class="zeile" href="#einstellungen" data-zu><span>Einstellungen<br><small>Fahrzeuge, Verbindung, Start</small></span>${Z.zahnrad}</a>`;
+      <a class="zeile" href="#einstellungen" data-zu><span>Einstellungen<br><small>Fahrzeuge, Personal, Verbindung</small></span>${Z.zahnrad}</a>`;
     document.body.appendChild(d);
     d.addEventListener('click', e => {
       const k = e.target.closest('button, a');
@@ -236,8 +236,9 @@
   const eZeile = (kopf, symbol, name, satz) => `<${kopf}><span class="sym">${symbol}</span><span><b>${name}</b><small>${satz}</small></span><span class="pfeil">${Z.weiter}</span></${kopf.split(' ')[0]}>`;
   function einstellungenZeigen() {
     const A = GSZ.adapter || {}, M = window.GSZMittel, n = M.stamm.fahrzeuge.length, start = localStorage.getItem('gsz-start') || '';
-    eEl.innerHTML = ''; eEl.appendChild(E.kopf({ titel: 'Einstellungen', unter: 'Fahrzeuge, Anzeige und Verbindung', eltern: 'start' }));
-    eEl.insertAdjacentHTML('beforeend', `<div class="em-haupt spalten"><section class="kachel ez-karte st-gruppe"><h2>Einsatzmittel</h2><div class="st-zeilen">${eZeile('a class="st-zeile" href="#fahrzeuge"', M.symbol, 'Fahrzeuge und Teileinheiten', n ? `${n} hinterlegt: Bild, Funkrufname, Ausrückestärke` : 'Fahrzeuge mit Bild, Funkrufname und Ausrückestärke voranlegen')}</div></section>
+    eEl.innerHTML = ''; eEl.appendChild(E.kopf({ titel: 'Einstellungen', unter: 'Fahrzeuge, Personal, Anzeige und Verbindung', eltern: 'start' }));
+    eEl.insertAdjacentHTML('beforeend', `<div class="em-haupt spalten"><section class="kachel ez-karte st-gruppe"><h2>Einsatzmittel</h2><div class="st-zeilen">${eZeile('a class="st-zeile" href="#fahrzeuge"', M.symbol, 'Fahrzeuge und Teileinheiten', n ? `${n} hinterlegt: Bild, Funkrufname, Ausrückestärke` : 'Fahrzeuge mit Bild, Funkrufname und Ausrückestärke voranlegen')}
+        ${eZeile('a class="st-zeile" href="#personal"', E.I.person, 'Personalverwaltung', 'Lehrgänge je Person, Eignung als Abschnittsleiter und Gruppenführer')}</div></section>
       <section class="kachel ez-karte st-gruppe"><h2>App</h2><div class="st-zeilen">${eZeile('button type="button" class="st-zeile" data-lt-menue', Z.zahnrad, 'Anzeige und Bedienung', 'Licht, Handschuh-Modus, Bildschirm, Windhinweis')}
         ${A.einstellungen ? eZeile('button type="button" class="st-zeile" data-verbindung', Z.netz, 'Verbindung und Kennwort', 'Dropbox, Personaltabelle, dieses Gerät') : ''}
         <label class="st-zeile"><span class="sym">${Z.lage}</span><span><b>Beim Start zeigen</b><small>gilt für dieses Gerät</small></span><select data-start>${[['', 'Hauptmenü'], ['einsatz', 'Stoff'], ['monitor', 'CSA-Monitor']].map(([v, t]) => `<option value="${v}"${v === start ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
