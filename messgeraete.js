@@ -17,7 +17,7 @@
     polytec: { name: 'Polytec IV', zusatz: 'Gastec Nr. 27 · 7 Schichten', bild: null, ort: 'TE Miehlen',
       kann: 'Qualitativer Schnelltest auf unbekannte Gase: 1 Hub (100 ml), 30 s. Jede der 7 Schichten verfärbt sich bei bestimmten Stoffen.',
       grenzen: ['Nur mit einer Gastec-Pumpe verwenden (Hersteller) – nicht mit der Dräger accuro.', 'Zeigt nur an, ob ein Stoff da ist; die Konzentration ist nur grob (Verfärbung am Einlass bzw. ganze Schicht).', 'Schicht 2 hängt von der Luftfeuchte ab: unter 50 % r. F. verfärbt sie früher, darüber später.', 'Einsatzbereich 0–40 °C, 0–90 % r. F.'] },
-    pid: { name: 'PID Tiger', zusatz: 'Photoionisationsdetektor (Ion Science)', bild: 'pid-tiger.jpg', ort: 'CBRN-Erkundungswagen (TE Hahnstätten) – über die Einsatzleitung anfordern',
+    pid: { name: 'PID Tiger', zusatz: 'Photoionisationsdetektor (Ion Science)', bild: 'pid-tiger.jpg', ort: 'Dekon-P (TE Hahnstätten) – über die Einsatzleitung anfordern',
       kann: 'Dauernd anzeigend für viele organische Dämpfe ab dem ppb-Bereich. Bei bekanntem Stoff: Messwert = Anzeige × Faktor (Stoffliste).',
       grenzen: ['Misst nur Stoffe, deren Ionisierungsenergie unter der Lampenenergie liegt – z. B. nicht Methan, Kohlenstoffmonoxid oder -dioxid.', 'Bei Stoffgemischen nur ein Summensignal, keine Stoffzuordnung.'] },
     sauerstoff: { name: 'Sauerstoffabfall', zusatz: 'O₂-Kanal des X-am 5000', bild: null, ort: 'TE Miehlen',
