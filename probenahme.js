@@ -93,6 +93,7 @@
     background: var(--eingabe, var(--surface2)); color: var(--ink); box-sizing: border-box; width: 100%; }
   .pr-proben { width: 100%; border-collapse: collapse; font-size: var(--schrift-s); } .pr-proben td, .pr-proben th { text-align: left; padding: .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   .pr-proben th { font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
+  .pr-proben .pr-schein { margin: 0; white-space: nowrap; }
   .pr-abb { margin: .7rem 0 .2rem; } .pr-abb img { width: 100%; max-width: 32rem; background: #fff; border-radius: var(--radius-m); display: block; }
   .pr-abb figcaption { font-size: var(--schrift-s); color: var(--ink2); margin-top: .3rem; }
   .pr-schema { width: 100%; max-width: 40rem; background: #fff; border-radius: var(--radius-m); display: block; }
@@ -151,8 +152,9 @@
   }
   function probenTabelle(code) {
     const l = z.proben.filter(p => !code || p.code === code);
-    return l.length ? `<table class="pr-proben"><tr><th>Nr.</th><th>Probe</th><th>Zeit</th><th>Ort / Bemerkung</th></tr>${l.map(p => `<tr><td><b>${esc(p.nr)}</b></td><td>${esc(p.code)} ${esc(p.titel)}</td>
-      <td>${esc(uhr(p.zeit))}</td><td>${esc([p.ort, p.bemerkung].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table>` : '';
+    return l.length ? `<table class="pr-proben"><tr><th>Nr.</th><th>Probe</th><th>Zeit</th><th>Ort / Bemerkung</th><th><span class="st-nur-vorlesen">Formular</span></th></tr>${l.map(p => `<tr><td><b>${esc(p.nr)}</b></td><td>${esc(p.code)} ${esc(p.titel)}</td>
+      <td>${esc(uhr(p.zeit))}</td><td>${esc([p.ort, p.bemerkung].filter(Boolean).join(' · '))}</td>
+      <td><a class="knopf pr-schein" href="#protokoll/probe/${p.zeit}" aria-label="Probenbegleitschein ${esc(p.nr)}">Begleitschein</a></td></tr>`).join('')}</table>` : '';
   }
   // ---------------------------------------------------------------- Anleitung einer Probenart
   function artZeigen(code) {
@@ -183,6 +185,7 @@
         <div class="pr-felder"><label>Probennummer<input data-feld="nr" value="${esc(naechsteNr())}" autocomplete="off"></label>
           <label>Probenahmestelle<input data-feld="ort" placeholder="z. B. Ziffer 2, Lache vor dem Tor" autocomplete="off"></label>
           <label style="grid-column:1/-1">Bemerkung<input data-feld="bemerkung" placeholder="z. B. Gegenprobe, Blindprobe, pH 3, 8 °C" autocomplete="off"></label></div>
+        ${bericht() && window.GSZMesswerte ? '<div data-pinfeld style="margin-top:.75rem"></div>' : ''}
         <div class="ez-aktionen"><button type="button" class="knopf los" data-erfassen>${ICON.probe}Probe erfassen${bericht() ? ' (auch ins Einsatztagebuch)' : ''}</button>
           ${formulare().filter(d => /begleitschein/i.test(d.name)).map(d => `<a class="knopf" href="#datei/${encodeURIComponent(d.pfad)}">${ICON.doku}Probenbegleitschein</a>`).join('')}</div>
         ${probenTabelle(code)}</section>
@@ -191,6 +194,11 @@
         ${Object.entries(gruppe).map(([k2, g]) => `<details class="ez-mehr"><summary>${esc({ schutz: 'Schutz der Einsatzkräfte', dekon: 'Dekontamination', desinfektion: 'Desinfektion', verpackung: 'Verpackung', transport: 'Transport' }[k2] || k2)}</summary>
           <div class="inhalt"><ul class="pr-punkte">${(g.punkte || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>${abbHtml(g)}<div class="pr-quelle">S. ${esc(g.seite)}</div></div></details>`).join('')}</section>` : ''}
       <div class="pr-quelle">BBK-Kurzanleitung für die CBRN-Probenahme, S. ${esc((x.seiten || []).join('–'))}.</div>`);
+    // Probenahmestelle auf der Karte (nur im laufenden Einsatz, wie die Messpunkte); bleibt bis zum Erfassen stehen
+    f.pinAn = !!f.pin;
+    const pf = c.querySelector('[data-pinfeld]');
+    if (pf) GSZMesswerte.pinFeld(pf, f.pin || null, (p, an) => { f.pin = p; f.pinAn = an; sichern(); },
+      { frage: 'Probenahmestelle auf der Karte einzeichnen', tippen: 'Auf die Stelle tippen, an der die Probe genommen wurde.', gesetzt: 'Probenahmestelle gesetzt.' });
     c.addEventListener('change', ev => {
       const m = ev.target.closest('[data-mat]'); if (!m) return;
       const i = Number(m.dataset.mat); f.material = m.checked ? [...new Set([...f.material, i])] : f.material.filter(v => v !== i); sichern();
@@ -205,9 +213,11 @@
       if (ev.target.closest('[data-neu]')) { if (!confirm('Material und Schritte dieser Probe zurücksetzen?')) return; z.fortschritt[code] = { material: [], schritte: [] }; sichern(); artZeigen(code); return; }
       if (ev.target.closest('[data-erfassen]')) {
         const w = n => (c.querySelector(`[data-feld="${n}"]`).value || '').trim();
-        const p = { nr: w('nr') || naechsteNr(), code: x.code, titel: x.titel, ort: w('ort'), bemerkung: w('bemerkung'), zeit: Date.now() };
+        if (pf && f.pinAn && !f.pin) { meldung('Probenahmestelle auf der Karte antippen oder „Nein“ wählen.', 5000); pf.scrollIntoView({ block: 'center' }); return; }
+        const p = { nr: w('nr') || naechsteNr(), code: x.code, titel: x.titel, ort: w('ort'), bemerkung: w('bemerkung'), zeit: Date.now(), ...(pf && f.pin ? { pin: f.pin } : {}) };
+        f.pin = null; f.pinAn = false;
         z.proben.push(p); sichern();
-        const b2 = bericht(); if (b2) b2.eintragen(`Probe ${p.nr} genommen: ${x.code} ${x.titel}${p.ort ? ' · ' + p.ort : ''}${p.bemerkung ? ' · ' + p.bemerkung : ''}`, 'probe');
+        const b2 = bericht(); if (b2) b2.eintragen(`Probe ${p.nr} genommen: ${x.code} ${x.titel}${p.ort ? ' · ' + p.ort : ''}${p.bemerkung ? ' · ' + p.bemerkung : ''}${p.pin ? ` · Probenahmestelle ${p.pin.lat.toFixed(5)}, ${p.pin.lon.toFixed(5)}` : ''}`, 'probe');
         meldung(`Probe ${p.nr} erfasst${b2 ? ' und ins Einsatztagebuch eingetragen' : ''}.`, 4000);
         artZeigen(code);
       }

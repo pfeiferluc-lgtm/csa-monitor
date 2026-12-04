@@ -5,6 +5,13 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.24.0', datum: '2026-12-04', punkte: [
+    'Messprotokoll: Zu jeder Messung (X-am und Prüfröhrchen) gibt es das Probenahmeprotokoll RLP, zu jeder Probe den Probenbegleitschein – auf dem Originalformular, vorbelegt aus der App und direkt auf dem Formular zu ergänzen. Als PDF oder Bild teilen und speichern.',
+    'Karte: Ein Tipp auf einen Messpunkt oder eine Probe öffnet ein kleines Fenster mit Nummer, Art der Messung, Uhrzeit, Bewertung und Werten. „Öffnen“ führt zur Messung bzw. Probe.',
+    'Prüfröhrchen: Auch beim bekannten Gefahrstoff lassen sich Messort und Messpunkt auf der Karte eintragen – wie bei unbekanntem Stoff, Brand und einzelnen Röhrchen.',
+    'Probenahme: Die Probenahmestelle lässt sich im Einsatz auf der Karte einzeichnen. Die Probe steht dort als graues Quadrat mit „P“ und Nummer.',
+    'Abschnittsleitung: Solange kein Abschnittsleiter feststeht, stehen in der Auswahl nur Zug- und Verbandsführer; andere lassen sich auch nicht hineinziehen. Danach kommen weitere Personen dazu, etwa ein Führungsassistent.',
+  ] },
   { version: '2.23.0', datum: '2026-12-03', punkte: [
     'Personalverwaltung (Einstellungen): Lehrgänge je Person als Matrix. Vorbelegt aus der Personaltabelle (Lehrgangsplanung, Ausbildungsstand); Haken lassen sich in der App setzen und entfernen. Geänderte Felder sind umrandet, die Excel-Datei bleibt unverändert.',
     'Abschnittsleitung: Als Abschnittsleiter sind Zug- oder Verbandsführer mit ABC2 vorgesehen. Zug- oder Verbandsführer ohne ABC2 sind bei der Auswahl als Ausnahme gekennzeichnet, andere lassen sich nicht als Abschnittsleiter wählen.',

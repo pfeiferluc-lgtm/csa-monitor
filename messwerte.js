@@ -37,6 +37,13 @@
   .mw-pin-seg button[aria-pressed="true"] { background: var(--akzent-t); border-color: var(--akzent); color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
   .mw-punkt { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; } .mw-punkt svg { width: 34px; height: 34px; overflow: visible; }
   .mw-punkt text { font: 700 13px system-ui, sans-serif; fill: #fff; text-anchor: middle; }
+  .mw-info { display: grid; gap: .2rem; min-width: 11rem; color: #1b1f24; font: 400 14px/1.35 system-ui, -apple-system, sans-serif; }
+  .mw-info-kopf { font-size: 16px; } .mw-info-art { color: #4a5360; font-size: 13px; }
+  .mw-info-wort { display: flex; gap: .35rem; align-items: center; font-size: 13px; font-weight: 600; }
+  .mw-info table { border-collapse: collapse; margin-top: .15rem; font-variant-numeric: tabular-nums; }
+  .mw-info th { padding: .15rem .6rem .15rem 0; text-align: left; vertical-align: top; font-weight: 400; color: #4a5360; } .mw-info td { padding: .15rem 0; font-weight: 600; color: #1b1f24; }
+  .mw-info tr.auff td { color: #c62828; }
+  .mw-info a.mw-info-mehr { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: .35rem; border-radius: 8px; background: #e8eef7; color: #1f4f9f; font-weight: 600; text-decoration: none; }
   .mw-liste { list-style: none; margin: 0; padding: 0; } .mw-liste a { display: grid; grid-template-columns: 3.4rem 1fr auto; gap: .5rem; align-items: center; min-height: 56px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
   .mw-liste .mw-wort { grid-column: auto; margin: 0; } .mw-liste li:first-child a { border-top: 0; } .mw-liste b { font-variant-numeric: tabular-nums; }
   .mw-verlauf { margin-top: .75rem; } .mw-verlauf svg { display: block; width: 100%; height: 72px; } .mw-verlauf figcaption { display: flex; justify-content: space-between; font-size: var(--schrift-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -45,8 +52,8 @@
   `;
   document.head.appendChild(stil);
 
-  const FORM = { ok: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20z', auff: 'M12 2 23 21H1z', grenze: 'M12 0 24 12 12 24 0 12z' };
-  const WORT = { ok: 'in Ordnung', auff: 'auffällig', grenze: 'über Grenzwert' };
+  const FORM = { ok: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20z', auff: 'M12 2 23 21H1z', grenze: 'M12 0 24 12 12 24 0 12z', probe: 'M3 3h18v18H3z' };
+  const WORT = { ok: 'in Ordnung', auff: 'auffällig', grenze: 'über Grenzwert', probe: 'Probe' };
   const form = art => `<svg class="mw-form" viewBox="0 0 24 24" aria-hidden="true"><path d="${FORM[art]}"/></svg>`;
   const auff = (k, v) => v !== null && v !== undefined && k.auff(v);
   const vorhanden = m => B.KANAL.filter(k => m.werte[k.id] !== null && m.werte[k.id] !== undefined);
@@ -77,43 +84,59 @@
     return teile.length ? `<div class="mw-verlauf"><h2>Verlauf an diesem Messpunkt</h2>${teile.join('')}</div>` : '';
   }
 
-  // ---------------------------------------------------------------- Messpunkte für die Karte (nur Messungen, bei denen ein Pin gesetzt wurde)
+  // ---------------------------------------------------------------- Punkte für die Karte (nur Messungen und Proben, bei denen ein Pin gesetzt wurde)
+  // je Punkt: lat, lon, zeit, nr, art (ok/auff/grenze/probe), wort, was (Art der Messung), ort, zeilen [{ t, w, auff }], ziel, text
   function messpunkte() {
     const b = B.einsatz;
     if (!b) return [];
     const aus = b.messungen.map(m => ({ zeit: m.zeit, f: B.gueltig(m) })).filter(x => x.f && x.f.pin)
-      .map(({ zeit, f }) => ({ ...f.pin, zeit, art: B.kritisch(f) ? 'grenze' : 'ok', ziel: '#messung/zeigen/' + zeit, text: [f.ort, ...vorhanden(f).map(k => `${k.name} ${zt(f.werte[k.id])} ${k.einheit}`)].filter(Boolean).join(' · ') }));
+      .map(({ zeit, f }) => ({ ...f.pin, zeit, art: B.kritisch(f) ? 'grenze' : 'ok', ziel: '#messung/zeigen/' + zeit, was: 'Mehrgasmessgerät X-am 5000', ort: f.ort || '',
+        zeilen: [...vorhanden(f).map(k => ({ t: k.name, w: `${zt(f.werte[k.id])} ${k.einheit}`, auff: auff(k, f.werte[k.id]) })), ...(f.extra ? [{ t: 'Weitere Messung', w: f.extra }] : [])],
+        text: [f.ort, ...vorhanden(f).map(k => `${k.name} ${zt(f.werte[k.id])} ${k.einheit}`)].filter(Boolean).join(' · ') }));
     // Röhrchen: Raute ab ETW-4, Dreieck bei Anzeige darunter bzw. ohne Bewertung, Kreis ohne Anzeige
     const ui = window.GSZMessenUI;
     for (const m of ui ? ui.daten().messungen : []) if (m.pin && m.beginn >= b.beginn) {
-      const stufen = ui.stufen ? ui.stufen(m) : [];
-      aus.push({ ...m.pin, zeit: m.beginn, ziel: '#messen/protokoll', text: ['Röhrchen', m.ort].filter(Boolean).join(' · '),
+      const z = ui.zeilen(m), stufen = z.map(x => x[4]).filter(Boolean);
+      aus.push({ ...m.pin, zeit: m.beginn, ziel: '#messen/protokoll', was: 'Prüfröhrchen', ort: ui.ortText(m), text: ['Röhrchen', m.ort].filter(Boolean).join(' · '),
+        zeilen: z.map(([t, w, bew, , st]) => ({ t, w: bew ? `${w} – ${bew}` : w, auff: st === 'etw1' || st === 'etw4' })),
         art: stufen.some(s => s === 'etw1' || s === 'etw4') ? 'grenze' : stufen.some(s => s !== 'neg') ? 'auff' : 'ok' });
     }
-    return aus.sort((p, q) => p.zeit - q.zeit).map((p, i) => ({ ...p, nr: i + 1, wort: WORT[p.art] }));
+    const punkte = aus.sort((p, q) => p.zeit - q.zeit).map((p, i) => ({ ...p, nr: i + 1, wort: WORT[p.art] }));
+    // Proben: Quadrat mit „P“ und der Zahl aus der Probennummer (eigene Zählung wie auf dem Probenbegleitschein)
+    const pr = window.GSZProbenahme;
+    return [...punkte, ...(pr ? pr.proben() : []).filter(p => p.pin && p.zeit >= b.beginn).map(p => ({ ...p.pin, zeit: p.zeit, art: 'probe', wort: WORT.probe, probe: p.nr,
+      nr: 'P' + (String(p.nr).match(/\d+/) || [''])[0].replace(/^0+(?=\d)/, ''), was: 'Probenahme', ort: p.ort || '', ziel: '#probe/' + encodeURIComponent(p.code),
+      zeilen: [{ t: 'Probe', w: `${p.code} ${p.titel}` }, ...(p.bemerkung ? [{ t: 'Bemerkung', w: p.bemerkung }] : [])], text: ['Probe ' + p.nr, p.ort].filter(Boolean).join(' · ') }))];
   }
-  const FARBE = { ok: '#1d7a43', auff: '#9a5b00', grenze: '#c62828' };
+  const FARBE = { ok: '#1d7a43', auff: '#9a5b00', grenze: '#c62828', probe: '#455a64' };
+  const punktTitel = p => p.art === 'probe' ? `Probe ${p.probe}${p.ort ? ': ' + p.ort : ''}` : `Messpunkt ${p.nr}: ${p.text} – ${p.wort}`;
+  // kleines Fenster auf der Karte: Nummer, Art der Messung, Zeit, Bewertung, Ort und Werte (helle Fläche wie Leaflet und Google, daher feste Farben)
+  const infoHtml = p => `<div class="mw-info"><b class="mw-info-kopf">${p.art === 'probe' ? 'Probe ' + esc(p.probe) : 'Messpunkt ' + p.nr}</b>
+    <div class="mw-info-art">${esc(p.was)} · ${uhr(p.zeit)} Uhr</div>
+    ${p.art === 'probe' ? '' : `<div class="mw-info-wort" style="color:${FARBE[p.art]}">${form(p.art)}${esc(p.wort)}</div>`}${p.ort ? `<div class="mw-info-art">${esc(p.ort)}</div>` : ''}
+    ${p.zeilen.length ? `<table>${p.zeilen.map(z => `<tr${z.auff ? ' class="auff"' : ''}><th>${esc(z.t)}</th><td>${esc(z.w)}</td></tr>`).join('')}</table>` : '<div class="mw-info-art">Noch kein Ergebnis eingetragen.</div>'}
+    <a class="mw-info-mehr" href="${esc(p.ziel)}">Öffnen</a></div>`;
   const punktHtml = p => `<span class="mw-punkt"><svg viewBox="0 0 24 24"><path d="${FORM[p.art]}" fill="${FARBE[p.art]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text x="12" y="${p.art === 'auff' ? 18 : 16.5}" style="font-size:11px">${p.nr}</text></svg></span>`;
   // auf eine Leaflet-Karte zeichnen; liefert die Ebenen zum Entfernen
   const punkteZeichnen = (L, karte, { antippen = true } = {}) => messpunkte().map(p => {
-    const m = L.marker([p.lat, p.lon], { title: `Messpunkt ${p.nr}: ${p.text} – ${p.wort}`, interactive: antippen, keyboard: antippen, zIndexOffset: 600,
+    const m = L.marker([p.lat, p.lon], { title: punktTitel(p), interactive: antippen, keyboard: antippen, zIndexOffset: 600,
       icon: L.divIcon({ className: 'mw-punkt-anker', html: punktHtml(p), iconSize: [0, 0] }) }).addTo(karte);
-    if (antippen) m.on('click', () => { location.hash = p.ziel; });
+    if (antippen) m.bindPopup(infoHtml(p), { maxWidth: 280, autoPanPadding: [16, 16], offset: [0, -12] });
     return m;
   });
 
   // ---------------------------------------------------------------- Feld „Auf der Karte einzeichnen“: Nein (Vorgabe) oder Pin von Hand setzen
-  function pinFeld(el, pin, setzen) {
+  function pinFeld(el, pin, setzen, { frage = 'Messpunkt auf der Karte einzeichnen', tippen = 'Auf die Stelle tippen, an der gemessen wurde.', gesetzt = 'Messpunkt gesetzt.' } = {}) {
     if (!el) return;
     let an = !!pin, stand = pin || null, karte = null;
     const zeichnen = async () => {
       if (karte) { karte.remove(); karte = null; }
-      el.innerHTML = `<h2>Messpunkt auf der Karte einzeichnen?</h2><div class="mw-pin-seg" role="group" aria-label="Messpunkt auf der Karte einzeichnen">
+      el.innerHTML = `<h2>${frage}?</h2><div class="mw-pin-seg" role="group" aria-label="${frage}">
         <button type="button" data-pin="nein" aria-pressed="${!an}">Nein</button><button type="button" data-pin="ja" aria-pressed="${an}">Ja, Pin setzen</button></div>
         ${an ? `<div class="mw-karte" data-pin-karte><div class="ez-leer">Karte wird geladen …</div></div><div class="ez-klein" data-pin-text aria-live="polite"></div>` : ''}`;
       if (!an) return;
       const feld = el.querySelector('[data-pin-karte]'), text = el.querySelector('[data-pin-text]');
-      const sagen = () => { text.textContent = stand ? 'Messpunkt gesetzt. Zum Verschieben an eine andere Stelle tippen.' : 'Auf die Stelle tippen, an der gemessen wurde.'; };
+      const sagen = () => { text.textContent = stand ? gesetzt + ' Zum Verschieben an eine andere Stelle tippen.' : tippen; };
       sagen();
       try {
         const L = await GSZKarte.leaflet();
@@ -197,7 +220,7 @@
       ${g ? verlaufHtml(g.ort || '') : ''}</section>
       ${g ? `<section class="kachel ez-karte"><h2>Messpunkt</h2><div>${g.ort ? esc(g.ort) : 'kein Ort eingetragen'}</div><div class="ez-klein">${p ? `auf der Karte: Nummer ${p.nr} (${p.wort}) · ${g.pin.lat.toFixed(5)}, ${g.pin.lon.toFixed(5)}` : 'nicht auf der Karte eingezeichnet'}</div></section>` : ''}
       ${(m.korr && m.korr.length) || m.weg ? `<section class="kachel ez-karte"><h2>Fassungen</h2><ul class="eb-achse">${B.achseHtml({ tagebuch: [], messungen: [m] })}</ul></section>` : ''}
-      ${g && B.aktiv() ? `<div class="gsz-fuss"><a class="knopf" href="#messung/korr/${m.zeit}">Korrigieren</a><button type="button" class="knopf" data-streichen>Streichen</button><a class="knopf primaer" href="#messung/neu">Neue Messung</a></div>` : ''}`);
+      ${g && B.aktiv() ? `<div class="gsz-fuss"><a class="knopf" href="#protokoll/xam/${m.zeit}">Messprotokoll</a><a class="knopf" href="#messung/korr/${m.zeit}">Korrigieren</a><button type="button" class="knopf" data-streichen>Streichen</button><a class="knopf primaer" href="#messung/neu">Neue Messung</a></div>` : ''}`);
     GSZLeitstand.liste(el, 'Messungen', B.einsatz.messungen.map(x => ['#messung/zeigen/' + x.zeit, `<span>${uhr(x.zeit)}<small>${kurzHtml(x)}</small></span>`, x === m]));
     const s = el.querySelector('[data-streichen]');
     if (s) s.addEventListener('click', () => { if (!confirm('Messung streichen? Sie bleibt durchgestrichen im Tagebuch und im Bericht stehen.')) return; B.streichen(m); gross(m); });
@@ -223,5 +246,5 @@
       ${alle.length ? `<ul class="mw-liste" id="mw-liste">${alle.map(m => { const x = B.gueltig(m);
         return `<li><a href="#messung/zeigen/${m.zeit}"><b>${uhr(m.zeit)}</b><span>${kurzHtml(m)}</span><span class="mw-wort${x && B.kritisch(x) ? ' auff' : ''}">${x ? form(B.kritisch(x) ? 'grenze' : 'ok') + (B.kritisch(x) ? 'auffällig' : 'in Ordnung') : 'gestrichen'}</span></a></li>`; }).join('')}</ul>` : ''}</section>`;
   }
-  window.GSZMesswerte = { karteHtml, messpunkte, punkteZeichnen, punktHtml, pinFeld, ziffernHtml, kanalHtml, form };
+  window.GSZMesswerte = { karteHtml, messpunkte, punkteZeichnen, punktHtml, punktTitel, infoHtml, pinFeld, ziffernHtml, kanalHtml, form };
 })();

@@ -48,6 +48,7 @@
   .ms-lage svg { width: 2rem; height: 2rem; color: var(--ink2); grid-row: span 2; }
   .ms-lage b { font-size: var(--schrift-m); } .ms-lage span { color: var(--ink2); font-size: var(--schrift-s); grid-column: 2; } .ms-lage .pf { grid-row: 1 / span 2; grid-column: 3; color: var(--muted); display: flex; align-items: center; } .ms-lage .pf svg { width: 1.3rem; height: 1.3rem; color: inherit; }
   .ms-kopfzeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .55rem; }
+  #ms-punkt > * { max-width: 48rem; }
   .ms-feld { display: flex; flex-direction: column; gap: .25rem; font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
   .ms-feld input, .ms-feld select { font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; padding: 0 .65rem; border-radius: var(--radius-m); border: 1px solid var(--line);
     background: var(--surface2); color: var(--ink); box-sizing: border-box; width: 100%; font-variant-numeric: tabular-nums; }
@@ -281,7 +282,8 @@
     });
     el.addEventListener('change', ev => { if (ev.target.closest('[data-mehrgas]')) neu(); });
     el.addEventListener('click', ev => {
-      const h = ev.target.closest('[data-hoehe]'); if (h) { m.hoehe = m.hoehe === h.dataset.hoehe ? '' : h.dataset.hoehe; sichern(); neu(); return; }
+      const h = ev.target.closest('[data-hoehe]'); if (h) { m.hoehe = m.hoehe === h.dataset.hoehe ? '' : h.dataset.hoehe; sichern();
+        el.querySelectorAll('[data-hoehe]').forEach(x => x.setAttribute('aria-pressed', String(m.hoehe === x.dataset.hoehe))); neu(); return; }
       if (ev.target.closest('[data-mehrgas-doku]')) {
         const b = bericht(); if (!b) return;
         const werte = {}; for (const k of b.KANAL) werte[k.id] = M.zahl((m.mehrgas || {})[k.id]);
@@ -563,10 +565,12 @@
         ${s.roehrchen.map((rr, i) => roehrchenKarte(roehrchenAusStoff(s, rr), (m.stoffErg || {})[i], { schluessel: 'k' + i })).join('')}
         ${s.messung ? `<div class="ms-hinweis" style="margin-top:.6rem"><b>Hinweise zur Messung:</b> ${esc(s.messung)}</div>` : ''}
         ${s.auswertung ? `<div class="ms-hinweis" style="margin-top:.4rem"><b>Hinweise zur Auswertung:</b> ${esc(s.auswertung)}</div>` : ''}</section>
+      <section class="kachel ez-karte" id="ms-punkt"><h2>Messpunkt</h2><label class="ms-feld">Messort<input data-feld="ort" value="${esc(m.ort || '')}" placeholder="z. B. 20 m in Windrichtung" autocomplete="off"></label><div data-pinfeld></div></section>
       <section class="kachel ez-karte"><h2>Anzeige mit weiterer Messtechnik</h2><dl class="ms-werte">${anz.map(([t, w]) => zeile(t, w)).join('')}</dl>
         <div class="ms-hinweis" style="margin-top:.5rem">Ex-Sensoren zeigen erst ab sehr hohen Konzentrationen an, meist weit über dem ETW – zur Abschätzung der toxischen Gefahr immer Röhrchen verwenden. Sensoren können um ±30 % abweichen.</div>
         ${s.cms || s.microtube ? `<details class="ez-mehr" style="margin-top:.5rem"><summary>CMS-Chip und MicroTube</summary><div class="inhalt">${s.cms ? `<div><b>CMS-Chip</b> ${esc(s.cms)}</div>` : ''}${s.microtube ? `<div><b>MicroTube</b> ${esc(s.microtube)}</div>` : ''}</div></details>` : ''}
         <div class="ez-klein" style="margin-top:.5rem">Stoffblatt der Dräger-Messstrategie 1.5, S. ${s.seite}. ETW nach vfdb-RL 10/01 (2023).</div></section>`);
+    kopfBedienen(c, m, () => {});
     kartenBedienen(c, k => { const i = Number(k.replace(/^k(\d+)-.*/, '$1')); const rr = s.roehrchen[i]; if (!rr) return null; const r = roehrchenAusStoff(s, rr);
       return { r, e: (m.stoffErg || {})[i], huebe: (r.stufen.find(x => x.empf) || r.stufen[0] || {}).n, setzen(neu, nurHuebe) { m.stoffErg = m.stoffErg || {}; m.stoffErg[i] = neu; sichern();
         if (!nurHuebe && typeof neu.anzeige === 'boolean') ergebnisInsTagebuch(m, r, neu, ' (' + kurz(s) + ')'); bekanntZeigen(cas); } }; });
@@ -580,7 +584,7 @@
       if (mm.fluessig !== null && mm.fluessig !== undefined) z.push(['Blatt A', mm.fluessig ? 'Flüssigkeit sichtbar' + (mm.ph ? ` – pH ${mm.ph === 'sauer' ? '< 7' : mm.ph === 'basisch' ? '> 7' : '≈ 7'}` : '') : 'gasförmig', '']);
       for (const [nr, e] of Object.entries(mm.erg || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     } else if (mm.lage === 'brand') {
-      for (const s of M.SETS) for (const [i, w] of Object.entries((mm.sets || {})[s.id] || {})) { const kn = s.kanaele[i], b = M.kanalBewerten(kn, w); z.push([`${s.name.replace(/^Simultantest(-Set)? ?/, '')}: ${kn.name}`, w ? w + '. Marke' : 'keine Anzeige', b ? b.text : '', null, w ? (b && b.stufe) || 'ohne' : 'neg']); }
+      for (const s of M.SETS) for (const [i, w] of Object.entries((mm.sets || {})[s.id] || {})) { const kn = s.kanaele[i], b = M.kanalBewerten(kn, w); z.push([`${s.name.replace(/^Simultantest(-Set)? ?/, '')}: ${kn.name}`, w ? w + '. Marke' : 'keine Anzeige', b ? b.text : '', null, w ? (b && b.stufe) || 'ohne' : 'neg', s.id]); }
       for (const [nr, e] of Object.entries(mm.einzel || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name} · ${e.huebe || '?'} H.`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     } else if (mm.lage === 'einzel') {
       for (const [k, e] of Object.entries(mm.querErg || {})) { const r0 = roehrchenVon(k.split('|')[0]); if (!r0 || !e || typeof e.anzeige !== 'boolean') continue;
@@ -602,6 +606,7 @@
       return `<section class="kachel ez-karte"><h2>${esc(mm.lage === 'brand' ? 'Brand' : mm.lage === 'einzel' ? 'Einzelne Röhrchen' : mm.lage === 'bekannt' ? 'Bekannter Stoff' + (stoffVon(mm.stoff) ? ': ' + kurz(stoffVon(mm.stoff)) : '') : 'Unbekannter Stoff')} · ${new Date(mm.beginn).toLocaleDateString('de-DE')} ${uhr(mm.beginn)}${mm.ende ? '–' + uhr(mm.ende) : ' (läuft)'}</h2>
         ${ortText(mm) ? `<div class="ms-hinweis" style="margin-bottom:.4rem">${esc(ortText(mm))}</div>` : ''}
         ${z.length ? `<table class="ms-proto"><tr><th>Messung</th><th>Ergebnis</th><th>Bewertung</th></tr>${z.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td class="w">${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</table>` : '<div class="ez-leer">Keine Ergebnisse.</div>'}
+        <div class="ez-aktionen"><a class="knopf" href="#protokoll/roe/${encodeURIComponent(mm.id)}">${ICON.doku}Messprotokoll (Formular RLP)</a></div>
         ${!mm.ende ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${mm.lage === 'einzel' ? '' : mm.lage || 'unbekannt'}${mm.lage === 'bekannt' && mm.stoff ? '/' + encodeURIComponent(mm.stoff) : ''}">${ICON.pfeil}Fortsetzen</a><button type="button" class="knopf" data-ende="${mm.id}">Messung abschließen</button></div>` : ''}</section>`; }).join('') +
       `<div class="ez-aktionen"><button type="button" class="knopf" id="ms-leeren">Alle abgeschlossenen Messungen von diesem Gerät löschen</button></div>`);
     c.addEventListener('click', ev => {
@@ -619,5 +624,5 @@
       .flatMap(mm => Object.entries(mm.stoffErg || {}).filter(([i, e]) => e && e.anzeige && M.zahl(e.wert) !== null && (roehrchenAusStoff(s, s.roehrchen[i]).einheit || 'ppm') === 'ppm').map(([, e]) => ({ ppm: M.zahl(e.wert), zeit: e.zeit })))
       .sort((p, q) => q.zeit - p.zeit)[0] || null;
   }
-  window.GSZMessenUI = { stoffVon, zeigen, letzterWert, daten: () => daten, stufen: mm => protokollZeilen(mm).map(z => z[4]).filter(Boolean) };
+  window.GSZMessenUI = { stoffVon, zeigen, letzterWert, daten: () => daten, zeilen: protokollZeilen, ortText, stufen: mm => protokollZeilen(mm).map(z => z[4]).filter(Boolean) };
 })();

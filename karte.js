@@ -298,10 +298,13 @@
     const weg = () => { for (const e of ebenen.splice(0)) e.setMap(null); };
     const ll = x => ({ lat: x.lat, lng: x.lon });
     let stand = null, ichM = null;
-    if (opts0.messpunkte && window.GSZMesswerte) for (const x of GSZMesswerte.messpunkte()) {
-      const m = new g.Marker({ map: karte, position: ll(x), title: `Messpunkt ${x.nr}: ${x.text} – ${x.wort}`, label: { text: String(x.nr), color: '#ffffff', fontSize: '11px', fontWeight: '700' },
-        icon: { path: { ok: g.SymbolPath.CIRCLE, auff: 'M 0,-13 13,10 -13,10 z', grenze: 'M 0,-14 14,0 0,14 -14,0 z' }[x.art], scale: x.art === 'ok' ? 11 : 1, fillColor: { ok: '#1d7a43', auff: '#9a5b00', grenze: '#c62828' }[x.art], fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 } });
-      m.addListener('click', () => { location.hash = x.ziel; });
+    // Antippen eines Messpunkts öffnet ein kleines Fenster (Nummer, Art, Werte); es ist immer nur eines offen
+    const info = opts0.messpunkte && window.GSZMesswerte ? new g.InfoWindow({ maxWidth: 280 }) : null;
+    if (info) for (const x of GSZMesswerte.messpunkte()) {
+      const m = new g.Marker({ map: karte, position: ll(x), title: GSZMesswerte.punktTitel(x), label: { text: String(x.nr), color: '#ffffff', fontSize: '11px', fontWeight: '700' },
+        icon: { path: { ok: g.SymbolPath.CIRCLE, auff: 'M 0,-13 13,10 -13,10 z', grenze: 'M 0,-14 14,0 0,14 -14,0 z', probe: 'M -12,-12 12,-12 12,12 -12,12 z' }[x.art], scale: x.art === 'ok' ? 11 : 1,
+          fillColor: { ok: '#1d7a43', auff: '#9a5b00', grenze: '#c62828', probe: '#455a64' }[x.art], fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 } });
+      m.addListener('click', () => { info.setContent(GSZMesswerte.infoHtml(x)); info.open({ map: karte, anchor: m }); });
     }
     const schilder = () => {
       for (const e of schildEbenen.splice(0)) e.setMap(null);

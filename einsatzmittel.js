@@ -228,6 +228,9 @@
   // Eignung für den Posten als Abschnittsleiter (nur Personal aus der Personaltabelle; getippte Namen bleiben frei)
   const AUSNAHME = 'Abschnittsleiter nur als Ausnahme: Zug- oder Verbandsführer ohne ABC2';
   const alHinweis = p => ({ ja: 'Als Abschnittsleiter geeignet (ABC2, Zug- oder Verbandsführer)', ausnahme: AUSNAHME, '': 'Als Abschnittsleiter nicht vorgesehen (ohne Zug- oder Verbandsführer)' })[K.eignungAL(p)];
+  // Bis der Abschnittsleiter feststeht, kommen in die Abschnittsleitung nur als Abschnittsleiter Geeignete (danach auch z. B. ein Führungsassistent)
+  const alSuche = () => !gl().leiter.name;
+  const leitungGesperrt = p => alSuche() && !K.erlaubt('al', p);
   const abschnitte = () => [['leitung', 'Abschnittsleitung'], ...gl().uea.map(a => [a.id, a.name])];
   const abschnittName = id => (abschnitte().find(a => a[0] === id) || [, 'Nicht zugeordnet'])[1];
   const abschnittNr = id => { const i = gl().uea.findIndex(a => a.id === id); return i < 0 ? '' : String(i + 1); };
@@ -362,6 +365,10 @@
   function besetzen(schluessel, mittelId) {
     const p = leute().find(x => x.schluessel === schluessel) || mittel().flatMap(m => m.personal).find(x => x.schluessel === schluessel), alt = mittel().find(m => m.personal.some(x => x.schluessel === schluessel));
     if (!p || (alt ? alt.id : '') === mittelId) return;
+    if (mittelId === K.LEITUNG && leitungGesperrt(wer(schluessel))) {
+      const t = `${personName(p)} ist nicht als Abschnittsleiter vorgesehen (ohne Zug- oder Verbandsführer). Weitere Personen kommen erst dazu, wenn der Abschnittsleiter feststeht.`;
+      meldung(t, 6000); ansage.textContent = t; return;
+    }
     const ziel = mittelId && nach(mittelId);
     if (ziel && ziel.max && ziel.personal.length >= ziel.max) { meldung(`${name(ziel)} ist voll: Maximalbesatzung ${ziel.max}.`, 4000); ansage.textContent = `${name(ziel)} ist voll.`; return; }
     if (ziel && !mittel().includes(ziel)) mittel().push(ziel);
@@ -497,13 +504,14 @@
     else if (k.dataset.absitzen) besetzen(k.dataset.absitzen, '');
     else if (k.matches('[data-personal]')) GSZ.adapter.personalAnfordern('mittel');
     else if (k.dataset.person) {
-      const p = leute().find(x => x.schluessel === k.dataset.person), l = [...fahrzeuge().filter(m => m.einheit === K.HEIMAT), nach(K.LEITUNG)];
-      const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}${m.max ? `, Maximalbesatzung ${m.max}` : ''}</span>${m.id === K.LEITUNG && K.eignungAL(p) !== 'ja' ? `<span class="em-hinweis">${esc(alHinweis(p))}</span>` : ''}`]), '', k.dataset.fokus);
+      const p = leute().find(x => x.schluessel === k.dataset.person), l = [...fahrzeuge().filter(m => m.einheit === K.HEIMAT), ...(leitungGesperrt(p) ? [] : [nach(K.LEITUNG)])];
+      const wahl = await auswahl(`${personName(p)} zuteilen`, l.map(m => [m.id, `<span class="ruf">${esc(name(m))}</span><span class="bez">${m.rufname && m.bezeichnung ? esc(m.bezeichnung) + ', ' : ''}${m.personal.length ? `${m.personal.length} eingeteilt` : 'noch niemand eingeteilt'}${m.max ? `, Maximalbesatzung ${m.max}` : ''}</span>${m.id === K.LEITUNG && alSuche() && K.eignungAL(p) === 'ausnahme' ? `<span class="em-hinweis">${esc(AUSNAHME)}</span>` : ''}`]), '', k.dataset.fokus);
       if (wahl) besetzen(p.schluessel, wahl);
     } else if (k.dataset.dazu) {
-      const leitung = k.dataset.dazu === K.LEITUNG, rang = p => ({ ja: 0, ausnahme: 1, '': 2 })[K.eignungAL(p)];
-      const l = leute().filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel))).sort((a, b) => leitung ? rang(a) - rang(b) : 0);
-      const wahl = await auswahl(leitung ? 'Abschnittsleitung: Person zuteilen' : 'Person zuteilen', l.map(p => [p.schluessel, personHtml(p, leitung && K.eignungAL(p) !== '' ? [K.eignungAL(p) === 'ja' ? '' : AUSNAHME] : [])]), GSZ.personal ? 'Alle Mitglieder sind eingeteilt.' : 'Das Personal ist noch nicht geladen. Im Feld „Personal“ auf „Personal laden“ tippen.', k.dataset.fokus);
+      const al = k.dataset.dazu === K.LEITUNG && alSuche(), rang = p => ({ ja: 0, ausnahme: 1, '': 2 })[K.eignungAL(p)];
+      const frei = leute().filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel))), l = frei.filter(p => !al || K.erlaubt('al', p)).sort((a, b) => al ? rang(a) - rang(b) : 0);
+      const leer = !GSZ.personal ? 'Das Personal ist noch nicht geladen. Im Feld „Personal“ auf „Personal laden“ tippen.' : frei.length ? 'Niemand von den Freien ist als Abschnittsleiter vorgesehen (Zug- oder Verbandsführer). Lehrgänge prüfen: Einstellungen › Personalverwaltung.' : 'Alle Mitglieder sind eingeteilt.';
+      const wahl = await auswahl(k.dataset.dazu === K.LEITUNG ? 'Abschnittsleitung: Person zuteilen' : 'Person zuteilen', l.map(p => [p.schluessel, personHtml(p, al && K.eignungAL(p) === 'ausnahme' ? [AUSNAHME] : [])]), leer, k.dataset.fokus);
       if (wahl) besetzen(wahl, k.dataset.dazu);
     }
   });
@@ -618,49 +626,68 @@
   const alsBild = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   const istIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const kannTeilen = () => !!(window.csa && window.csa.teilen) || !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }));
-  function blatt(id, { titel, eltern, unter, datei, quer, svg, alt }) {
-    // Safari erlaubt das Teilen nur unmittelbar nach dem Tippen: beide Dateien liegen deshalb schon bereit
-    let fuerStand = '', zoom = 1;
+  // Datei aus Blättern A4 mit 300 dpi: PDF mit einer Seite je Blatt, PNG mit allen Blättern untereinander.
+  // seiten(): [{ svg, quer, grund }] – grund: Bild (z. B. Formularvorlage), das unter das SVG kommt.
+  // Safari erlaubt das Teilen nur unmittelbar nach dem Tippen: vorbereiten() legt beide Dateien schon bereit.
+  function teiler(datei, seiten) {
+    let fuerStand = null;
     const fertig = {};
-    // A4 mit 300 dpi
+    const laden = src => new Promise((ok, nein) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => nein(new Error('Bild nicht erzeugt')); b.src = src; });
+    const blob = (c, typ) => new Promise((ok, nein) => c.toBlob(b => b ? ok(b) : nein(new Error('zu wenig Speicher')), typ, .92));
+    const masse = (s, f) => (s.quer ? [3508, 2480] : [2480, 3508]).map(v => Math.round(v * f));
+    async function zeichnen(x, s, y, b, h) {
+      const bild = await laden(alsBild(s.svg));
+      x.fillStyle = '#fff'; x.fillRect(0, y, b, h); if (s.grund) x.drawImage(s.grund, 0, y, b, h); x.drawImage(bild, 0, y, b, h);
+    }
     async function erzeugen(art) {
-      const bild = new Image();
-      await new Promise((ok, nein) => { bild.onload = ok; bild.onerror = () => nein(new Error('Bild nicht erzeugt')); bild.src = alsBild(svg()); });
-      const c = document.createElement('canvas'); [c.width, c.height] = quer ? [3508, 2480] : [2480, 3508];
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height);
-      const blob = await new Promise((ok, nein) => c.toBlob(b => b ? ok(b) : nein(new Error('zu wenig Speicher')), art === 'png' ? 'image/png' : 'image/jpeg', .92));
-      const d = new Date(), name = `${datei} ${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistellig(d.getDate())} ${zweistellig(d.getHours())}-${zweistellig(d.getMinutes())}.${art}`;
-      return new File(art === 'png' ? [blob] : [K.pdf(new Uint8Array(await blob.arrayBuffer()), c.width, c.height)], name, { type: art === 'png' ? 'image/png' : 'application/pdf' });
+      const l = await seiten(), d = new Date(), c = document.createElement('canvas');
+      const name = `${datei} ${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistellig(d.getDate())} ${zweistellig(d.getHours())}-${zweistellig(d.getMinutes())}.${art}`;
+      if (art === 'pdf') {
+        // Blatt für Blatt auf derselben Leinwand: auf iPhone und iPad liegt nur ein großes Bild im Speicher
+        const teile = [];
+        for (const s of l) { [c.width, c.height] = masse(s, 1); await zeichnen(c.getContext('2d'), s, 0, c.width, c.height); teile.push([new Uint8Array(await (await blob(c, 'image/jpeg')).arrayBuffer()), c.width, c.height]); }
+        return new File([K.pdf(teile)], name, { type: 'application/pdf' });
+      }
+      // ab zwei Blättern mit halber Auflösung (Größengrenze der Leinwand auf iPhone und iPad)
+      const m = l.map(s => masse(s, l.length > 1 ? .5 : 1));
+      c.width = Math.max(...m.map(v => v[0])); c.height = m.reduce((h, v) => h + v[1], 0);
+      let y = 0; for (const [i, s] of l.entries()) { await zeichnen(c.getContext('2d'), s, y, ...m[i]); y += m[i][1]; }
+      return new File([await blob(c, 'image/png')], name, { type: 'image/png' });
     }
     // Teilen: auf iPhone und iPad der Teilen-Dialog (AirDrop, Dateien, Fotos), am Mac das Teilen-Menü
     async function ausgeben(art, teilen) {
       try {
-        const f = fertig[art] && fertig.stand === fuerStand ? fertig[art] : await erzeugen(art);
+        const v = fertig[art], f = v && v.f && v.stand === fuerStand ? v.f : await erzeugen(art);
         if (teilen && window.csa && window.csa.teilen) await window.csa.teilen(f.name, new Uint8Array(await f.arrayBuffer()));
         else if (teilen) await navigator.share({ files: [f], title: f.name });
         else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
       } catch (e) { if (e.name !== 'AbortError') meldung(`${teilen ? 'Teilen' : 'Speichern'} nicht möglich: ${e.message}`, 6000); }
     }
-    async function vorbereiten() {
-      const fuer = fuerStand;
-      for (const art of ['pdf', 'png']) { const f = await erzeugen(art).catch(() => null); if (fuer !== fuerStand) return; fertig.stand = fuer; fertig[art] = f; }
+    async function vorbereiten(stand) {
+      fuerStand = stand;
+      for (const art of ['pdf', 'png']) { const f = await erzeugen(art).catch(() => null); if (stand !== fuerStand) return; fertig[art] = { stand, f }; }
     }
+    const leiste = () => { const t = kannTeilen();
+      return `<div class="em-planleiste">${t ? `<button type="button" class="knopf primaer" data-plan="pdf" data-teilen data-fokus="pdf-t">${I.teilen}PDF teilen</button><button type="button" class="knopf" data-plan="png" data-teilen data-fokus="png-t">${I.teilen}PNG teilen</button>` : ''}
+            ${t && istIos() ? '' : `<button type="button" class="knopf" data-plan="pdf" data-fokus="pdf">PDF speichern</button><button type="button" class="knopf" data-plan="png" data-fokus="png">PNG speichern</button>`}
+            <span class="ez-zoomgruppe"><button type="button" class="knopf" data-zoom="-.5" data-fokus="z-" aria-label="Kleiner">${Z.minus}</button><button type="button" class="knopf" data-zoom="0" data-fokus="z0" aria-label="Einpassen">${Z.ganz}</button><button type="button" class="knopf" data-zoom=".5" data-fokus="z+" aria-label="Größer">${I.plus}</button></span></div>
+          ${t ? '<p class="ez-klein">Teilen: AirDrop, Nachrichten, Mail oder in Dateien und Fotos sichern.</p>' : ''}`; };
+    return { ausgeben, vorbereiten, leiste };
+  }
+  function blatt(id, { titel, eltern, unter, datei, quer, svg, alt }) {
+    let zoom = 1;
+    const t = teiler(datei, () => [{ svg: svg(), quer }]);
     const el = ansicht(id, { titel, eltern, zoom: true, unter: () => B.aktiv() ? unter : 'Es läuft kein Einsatz',
       inhalt(s) {
         s.className = 'em-seite em-planseite' + (quer ? '' : ' hoch');
         if (!B.aktiv()) { s.innerHTML = B.keinEinsatz(); return; }
-        const teilen = kannTeilen();
-        fuerStand = schluessel();
-        s.innerHTML = `<div class="em-planleiste">${teilen ? `<button type="button" class="knopf primaer" data-plan="pdf" data-teilen data-fokus="pdf-t">${I.teilen}PDF teilen</button><button type="button" class="knopf" data-plan="png" data-teilen data-fokus="png-t">${I.teilen}PNG teilen</button>` : ''}
-            ${teilen && istIos() ? '' : `<button type="button" class="knopf" data-plan="pdf" data-fokus="pdf">PDF speichern</button><button type="button" class="knopf" data-plan="png" data-fokus="png">PNG speichern</button>`}
-            <span class="ez-zoomgruppe"><button type="button" class="knopf" data-zoom="-.5" data-fokus="z-" aria-label="Kleiner">${Z.minus}</button><button type="button" class="knopf" data-zoom="0" data-fokus="z0" aria-label="Einpassen">${Z.ganz}</button><button type="button" class="knopf" data-zoom=".5" data-fokus="z+" aria-label="Größer">${I.plus}</button></span></div>
-          ${teilen ? '<p class="ez-klein">Teilen: AirDrop, Nachrichten, Mail oder in Dateien und Fotos sichern.</p>' : ''}
+        s.innerHTML = `${t.leiste()}
           <div class="em-blatt" tabindex="0" role="region" aria-label="${titel}" style="--z:${zoom}"><img alt="${alt()}" src="${esc(alsBild(svg()))}"></div>`;
-        vorbereiten();
+        t.vorbereiten(schluessel());
       } });
     el.addEventListener('click', e => {
       const k = e.target.closest('[data-plan], [data-zoom]'); if (!k) return;
-      if (k.dataset.plan) return ausgeben(k.dataset.plan, k.hasAttribute('data-teilen'));
+      if (k.dataset.plan) return t.ausgeben(k.dataset.plan, k.hasAttribute('data-teilen'));
       zoom = k.dataset.zoom === '0' ? 1 : Math.min(4, Math.max(1, zoom + Number(k.dataset.zoom)));
       el.querySelector('.em-blatt').style.setProperty('--z', zoom);
     });
@@ -779,5 +806,5 @@
     else if (e.target.closest('[data-pv-excel]') && confirm('Alle in der App geänderten Lehrgänge verwerfen? Dann gilt wieder der Ausbildungsstand aus der Excel-Datei.')) stammSetzen({ ...stamm, lehrgaenge: {} });
   });
 
-  window.GSZMittel = { symbol: Z.fahrzeug, get stamm() { return stamm; }, stammSetzen, staerke, gesamt: () => K.summe(mittel()) };
+  window.GSZMittel = { teiler, symbol: Z.fahrzeug, get stamm() { return stamm; }, stammSetzen, staerke, gesamt: () => K.summe(mittel()) };
 })();

@@ -225,21 +225,23 @@ ${text(LISTE_B - 32, 40, 'Gefahrstoffzug gesamt', 14, ENDE + GRAU)}${st(LISTE_B 
 <g transform="translate(32 122) scale(${Math.round(faktor * 1000) / 1000})">${teile}</g>
 ${text(32, LISTE_H - 24, 'Stärke: Zugführer/Gruppenführer/Mannschaft // Gesamt', 12, GRAU)}</svg>`;
   }
-  // PDF: eine Seite A4, quer oder hoch wie das Bild, ganz vom JPEG bedeckt
+  // PDF: je Seite ein JPEG [jpeg, Breite, Höhe], A4 quer oder hoch wie das Bild, ganz vom JPEG bedeckt
   // shortcut: der Text im PDF ist Bild (nicht durchsuchbar); Schrift einbetten erst bei Bedarf
-  function pdf(jpeg, b, h) {
+  function pdf(seiten) {
     const teile = [], stellen = []; let n = 0;
     const raus = x => { const d = typeof x === 'string' ? Uint8Array.from(x, c => c.charCodeAt(0)) : x; teile.push(d); n += d.length; };
     const objekt = (...x) => { stellen.push(n); raus(`${stellen.length} 0 obj\n`); x.forEach(raus); raus('\nendobj\n'); };
-    const [pb, ph] = b > h ? [842, 595] : [595, 842], inhalt = `q ${pb} 0 0 ${ph} 0 0 cm /B Do Q`;
     raus('%PDF-1.4\n');
     objekt('<</Type/Catalog/Pages 2 0 R>>');
-    objekt('<</Type/Pages/Kids[3 0 R]/Count 1>>');
-    objekt(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pb} ${ph}]/Resources<</XObject<</B 4 0 R>>>>/Contents 5 0 R>>`);
-    objekt(`<</Type/XObject/Subtype/Image/Width ${b}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>\nstream\n`, jpeg, '\nendstream');
-    objekt(`<</Length ${inhalt.length}>>\nstream\n${inhalt}\nendstream`);
+    objekt(`<</Type/Pages/Kids[${seiten.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}]/Count ${seiten.length}>>`);
+    seiten.forEach(([jpeg, b, h], i) => {
+      const [pb, ph] = b > h ? [842, 595] : [595, 842], inhalt = `q ${pb} 0 0 ${ph} 0 0 cm /B Do Q`, o = 3 + 3 * i;
+      objekt(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pb} ${ph}]/Resources<</XObject<</B ${o + 1} 0 R>>>>/Contents ${o + 2} 0 R>>`);
+      objekt(`<</Type/XObject/Subtype/Image/Width ${b}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>\nstream\n`, jpeg, '\nendstream');
+      objekt(`<</Length ${inhalt.length}>>\nstream\n${inhalt}\nendstream`);
+    });
     const x = n;
-    raus(`xref\n0 6\n0000000000 65535 f \n${stellen.map(s => String(s).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+    raus(`xref\n0 ${stellen.length + 1}\n0000000000 65535 f \n${stellen.map(s => String(s).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${stellen.length + 1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
     const aus = new Uint8Array(n); let p = 0;
     for (const t of teile) { aus.set(t, p); p += t.length; }
     return aus;
