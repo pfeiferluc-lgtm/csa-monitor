@@ -85,26 +85,26 @@
   }
 
   // ---------------------------------------------------------------- Punkte für die Karte (nur Messungen und Proben, bei denen ein Pin gesetzt wurde)
+  // im Einsatz ab Einsatzbeginn, ohne Einsatz die von heute (X-am-Messwerte gibt es nur im Einsatz)
   // je Punkt: lat, lon, zeit, nr, art (ok/auff/grenze/probe), wort, was (Art der Messung), ort, zeilen [{ t, w, auff }], ziel, text
   function messpunkte() {
-    const b = B.einsatz;
-    if (!b) return [];
-    const aus = b.messungen.map(m => ({ zeit: m.zeit, f: B.gueltig(m) })).filter(x => x.f && x.f.pin)
+    const b = B.einsatz, ab = b ? b.beginn : new Date().setHours(0, 0, 0, 0);
+    const aus = (b ? b.messungen : []).map(m => ({ zeit: m.zeit, f: B.gueltig(m) })).filter(x => x.f && x.f.pin)
       .map(({ zeit, f }) => ({ ...f.pin, zeit, art: B.kritisch(f) ? 'grenze' : 'ok', ziel: '#messung/zeigen/' + zeit, was: 'Mehrgasmessgerät X-am 5000', ort: f.ort || '',
         zeilen: [...vorhanden(f).map(k => ({ t: k.name, w: `${zt(f.werte[k.id])} ${k.einheit}`, auff: auff(k, f.werte[k.id]) })), ...(f.extra ? [{ t: 'Weitere Messung', w: f.extra }] : [])],
         text: [f.ort, ...vorhanden(f).map(k => `${k.name} ${zt(f.werte[k.id])} ${k.einheit}`)].filter(Boolean).join(' · ') }));
     // Röhrchen: Raute ab ETW-4, Dreieck bei Anzeige darunter bzw. ohne Bewertung, Kreis ohne Anzeige
     const ui = window.GSZMessenUI;
-    for (const m of ui ? ui.daten().messungen : []) if (m.pin && m.beginn >= b.beginn) {
+    for (const m of ui ? ui.daten().messungen : []) if (m.pin && m.beginn >= ab) {
       const z = ui.zeilen(m), stufen = z.map(x => x[4]).filter(Boolean);
-      aus.push({ ...m.pin, zeit: m.beginn, ziel: '#messen/protokoll', was: 'Prüfröhrchen', ort: ui.ortText(m), text: ['Röhrchen', m.ort].filter(Boolean).join(' · '),
+      aus.push({ ...m.pin, zeit: m.beginn, ziel: '#messen/verlauf', was: m.lage === 'frei' ? ui.lageText(m) : 'Prüfröhrchen', ort: ui.ortText(m), text: [m.lage === 'frei' ? 'Eigene Messung' : 'Röhrchen', m.ort].filter(Boolean).join(' · '),
         zeilen: z.map(([t, w, bew, , st]) => ({ t, w: bew ? `${w} – ${bew}` : w, auff: st === 'etw1' || st === 'etw4' })),
         art: stufen.some(s => s === 'etw1' || s === 'etw4') ? 'grenze' : stufen.some(s => s !== 'neg') ? 'auff' : 'ok' });
     }
     const punkte = aus.sort((p, q) => p.zeit - q.zeit).map((p, i) => ({ ...p, nr: i + 1, wort: WORT[p.art] }));
     // Proben: Quadrat mit „P“ und der Zahl aus der Probennummer (eigene Zählung wie auf dem Probenbegleitschein)
     const pr = window.GSZProbenahme;
-    return [...punkte, ...(pr ? pr.proben() : []).filter(p => p.pin && p.zeit >= b.beginn).map(p => ({ ...p.pin, zeit: p.zeit, art: 'probe', wort: WORT.probe, probe: p.nr,
+    return [...punkte, ...(pr ? pr.proben() : []).filter(p => p.pin && p.zeit >= ab).map(p => ({ ...p.pin, zeit: p.zeit, art: 'probe', wort: WORT.probe, probe: p.nr,
       nr: 'P' + (String(p.nr).match(/\d+/) || [''])[0].replace(/^0+(?=\d)/, ''), was: 'Probenahme', ort: p.ort || '', ziel: '#probe/' + encodeURIComponent(p.code),
       zeilen: [{ t: 'Probe', w: `${p.code} ${p.titel}` }, ...(p.bemerkung ? [{ t: 'Bemerkung', w: p.bemerkung }] : [])], text: ['Probe ' + p.nr, p.ort].filter(Boolean).join(' · ') }))];
   }
@@ -241,7 +241,7 @@
   const kurz = f => [f.ort, ...vorhanden(f).map(k => `${k.name} ${zt(f.werte[k.id])}`), f.extra].filter(Boolean).join(' · ');
   const kurzHtml = m => { const x = B.gueltig(m); return x ? esc(kurz(x)) : `<del>${esc(kurz(B.fassungen(m).pop().f))}</del>`; };
   function karteHtml() {
-    if (!B.aktiv()) return `<section class="kachel ez-karte eb-leer" id="mw-start"><h2>Messwerte X-am 5000</h2><div>Messwerte werden im laufenden Einsatz festgehalten.</div><a class="knopf" href="#doku">Einsatz beginnen</a></section>`;
+    if (!B.aktiv()) return `<section class="kachel ez-karte eb-leer" id="mw-start"><h2>Messwerte X-am 5000</h2><div>Im laufenden Einsatz kommen die Werte ins Einsatztagebuch. Ohne Einsatz: über „Eigene Messung“ festhalten.</div><div class="ez-aktionen"><a class="knopf" href="#messen/frei">Eigene Messung</a><a class="knopf" href="#doku">Einsatz beginnen</a></div></section>`;
     const alle = B.einsatz.messungen, letzte = alle.find(m => !m.weg), g = letzte && B.gueltig(letzte);
     return `<section class="kachel ez-karte" id="mw-start"><h2>Messwerte X-am 5000</h2>
       ${g ? `<div class="ez-klein">zuletzt ${uhr(letzte.zeit)}${g.ort ? ' · ' + esc(g.ort) : ''}</div>${vorhanden(g).map(k => kanalHtml(k, g.werte[k.id])).join('')}${verlaufHtml(g.ort || '')}` : '<div class="ez-klein">Noch keine Messung in diesem Einsatz.</div>'}

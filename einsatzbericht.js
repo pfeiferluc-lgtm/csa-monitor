@@ -315,7 +315,10 @@
     if (!aktiv()) return;
     if (!(await endeFragen())) return;
     // erst den Bericht sichern, dann den laufenden Einsatz räumen – schlägt das Speichern fehl, läuft der Einsatz weiter
-    const ende = Date.now(), bericht = { ...ein, ende, mittel: ein.mittel.map(m => ({ ...m, personal: m.personal.map(({ hinweis, ...p }) => p) })), tagebuch: [{ zeit: ende, text: 'Einsatz beendet', art: 'system' }, ...ein.tagebuch] };
+    const ende = Date.now(), bericht = { ...ein, ende, mittel: ein.mittel.map(m => ({ ...m, personal: m.personal.map(({ hinweis, ...p }) => p) })), tagebuch: [{ zeit: ende, text: 'Einsatz beendet', art: 'system' }, ...ein.tagebuch],
+      // Röhrchen, eigene Messungen und Proben dieses Geräts seit Einsatzbeginn – liegen sonst nur im Gerät
+      pruef: window.GSZMessenUI ? GSZMessenUI.bericht(ein.beginn) : [],
+      proben: window.GSZProbenahme ? GSZProbenahme.proben().filter(p => p.zeit >= ein.beginn).map(({ nr, code, titel, ort, bemerkung, zeit, pin }) => ({ nr, code, titel, ort, bemerkung, zeit, pin })) : [] };
     try { await SP.setze('meta', 'bericht:' + bericht.id, bericht); }
     catch (e) { meldung('Bericht nicht gespeichert (' + e.message + ') – der Einsatz läuft weiter.', 8000); return; }
     ein = null; sichern(); chipZeigen();
@@ -328,7 +331,8 @@
     const offene = window.GSZFuehrung ? GSZFuehrung.offenes(ein) : [];
     const d = document.createElement('dialog');
     d.className = 'gsz-ebene eb-fenster';
-    d.innerHTML = `<h2>Einsatz beenden?</h2><p>${n(ein.tagebuch.length, 'Eintrag', 'Einträge')}, ${n(ein.messungen.length, 'Messung', 'Messungen')} und ${n(ein.stoffe.length, 'Stoff', 'Stoffe')} kommen in den Bericht.
+    const nMess = ein.messungen.length + (window.GSZMessenUI ? GSZMessenUI.bericht(ein.beginn).length : 0), nProben = window.GSZProbenahme ? GSZProbenahme.proben().filter(p => p.zeit >= ein.beginn).length : 0;
+    d.innerHTML = `<h2>Einsatz beenden?</h2><p>${n(ein.tagebuch.length, 'Eintrag', 'Einträge')}, ${n(nMess, 'Messung', 'Messungen')}${nProben ? ', ' + n(nProben, 'Probe', 'Proben') : ''} und ${n(ein.stoffe.length, 'Stoff', 'Stoffe')} kommen in den Bericht.
       Danach sind keine Einträge mehr möglich.</p>${offene.length ? `<ul class="eb-offen">${offene.map(o => `<li><b>${esc(o.was)}</b> ${esc(o.text)}</li>`).join('')}</ul>` : ''}
       <div class="knoepfe"><button class="knopf primaer" value="weiter" autofocus>Weiter im Einsatz</button><button class="knopf" value="ende" id="eb-ende-ja">Beenden und Bericht erstellen</button></div>`;
     document.body.appendChild(d);
@@ -379,6 +383,11 @@
         return `<tr><td>${uhr(f.zeit)}</td><td>${korrektur ? 'Korrektur: ' : ''}${del(KANAL.filter(k => f.werte[k.id] !== null && f.werte[k.id] !== undefined)
           .map(k => `<span class="${k.auff(f.werte[k.id]) ? 'warn' : ''}">${k.name} ${String(f.werte[k.id]).replace('.', ',')} ${k.einheit}</span>`).join(' · ') + (f.extra ? ' · ' + esc(f.extra) : ''))}${m.weg ? ` <span class="klein">gestrichen ${uhr(m.weg)}</span>` : ''}</td>
           <td>${del(esc(f.ort || ''))}${f.pin ? `<div class="klein">${f.pin.lat.toFixed(5)}, ${f.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`; }).join('')).join('')}</table>` : ''}
+      ${(b.pruef || []).length ? `<h2>Messungen (Prüfröhrchen und weitere Messmittel)</h2><table><tr><th>Zeit</th><th>Messung</th><th>Messpunkt</th></tr>${[...b.pruef].sort((p, q) => p.beginn - q.beginn).map(m => `<tr><td>${uhr(m.beginn)}${m.ende ? '–' + uhr(m.ende) : ''}</td>
+        <td><b>${esc(m.titel)}</b>${m.zeilen.map(([t, w, bew]) => `<div>${esc(t)}: ${esc(w)}${bew ? ` <span class="klein">– ${esc(bew)}</span>` : ''}</div>`).join('')}</td>
+        <td>${esc(m.ort || '')}${m.pin ? `<div class="klein">${m.pin.lat.toFixed(5)}, ${m.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`).join('')}</table>` : ''}
+      ${(b.proben || []).length ? `<h2>Proben</h2><table><tr><th>Zeit</th><th>Probe</th><th>Entnahmestelle</th></tr>${[...b.proben].sort((p, q) => p.zeit - q.zeit).map(p => `<tr><td>${uhr(p.zeit)}</td>
+        <td><b>${esc(p.nr)}</b> ${esc(p.code)} ${esc(p.titel)}${p.bemerkung ? `<div class="klein">${esc(p.bemerkung)}</div>` : ''}</td><td>${esc(p.ort || '')}${p.pin ? `<div class="klein">${p.pin.lat.toFixed(5)}, ${p.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`).join('')}</table>` : ''}
       ${kraefteHtml(b)}
       <h2>Einsatztagebuch</h2><table>${[...b.tagebuch].reverse().map(t => fassungen(t).map(({ f, gestrichen, korrektur }) =>
         zeile(uhr(f.zeit), `${korrektur ? 'Korrektur: ' : ''}${gestrichen ? `<del>${esc(f.text)}</del>` : esc(f.text)}${t.weg ? ` <span class="klein">gestrichen ${uhr(t.weg)}</span>` : ''}`)).join('')).join('')}</table>

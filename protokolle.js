@@ -207,7 +207,7 @@
     if (art === 'roe' && ui) {
       const mm = ui.daten().messungen.find(x => x.id === id);
       if (!mm) return null;
-      const v = messung(mm.beginn), z = ui.zeilen(mm), einzel = z.filter(r => r[0] !== 'Mehrgasmessgerät' && r[0] !== 'Blatt A' && !r[5]);
+      const v = messung(mm.beginn), z = ui.zeilen(mm), einzel = z.filter(r => r[0] !== 'Mehrgasmessgerät' && r[0] !== 'Blatt A' && !r[5]), frei = mm.lage === 'frei';
       if (mm.ende) [v.t5, v.t6] = hm(mm.ende);
       Object.assign(v, { t1: punktNr(mm.beginn), t8: [ui.ortText({ ...mm, trupp: '' }), koord(mm.pin)].filter(Boolean).join(' · '), t130: mm.trupp || '' });
       kanaele(v, mm.mehrgas || {});
@@ -229,9 +229,10 @@
           s.kanaele.slice(0, 5).forEach((kn, i) => { v['t' + (114 + i)] = kn.name; const st = Number(w[i]); if (st) v['k' + (89 + 2 * i + st)] = true; });
         }
       }
-      beschreibung(v, [`Messung mit Prüfröhrchen nach der Dräger-Messstrategie 1.6, Lage: ${LAGE[mm.lage] || LAGE.unbekannt}.`,
+      beschreibung(v, [frei ? `${ui.lageText(mm)}.` : `Messung mit Prüfröhrchen nach der Dräger-Messstrategie 1.6, Lage: ${LAGE[mm.lage] || LAGE.unbekannt}.`,
+        ...z.filter(r => r[5] === 'frei').map(([n, e, b]) => `${n}: ${[e, b].filter(Boolean).join(' – ')}`),
         ...z.filter(r => r[0] === 'Blatt A').map(r => `Blatt A: ${r[1]}`), ...einzel.slice(5).map(([n, e, b]) => `${n}: ${[e, b].filter(Boolean).join(' – ')}`)]);
-      return { form: RLP, titel: 'Messprotokoll', unter: `Prüfröhrchen · ${datum(mm.beginn)} ${hm(mm.beginn).join(':')} Uhr${mm.ort ? ' · ' + mm.ort : ''}`, eltern: 'messen/protokoll', datei: `Messprotokoll Röhrchen ${datum(mm.beginn)} ${hm(mm.beginn).join('-')}`, v };
+      return { form: RLP, titel: 'Messprotokoll', unter: `${frei ? 'Eigene Messung' : 'Prüfröhrchen'} · ${datum(mm.beginn)} ${hm(mm.beginn).join(':')} Uhr${mm.ort ? ' · ' + mm.ort : ''}`, eltern: 'messen/verlauf', datei: `Messprotokoll ${frei ? 'eigene Messung' : 'Röhrchen'} ${datum(mm.beginn)} ${hm(mm.beginn).join('-')}`, v };
     }
     if (art === 'probe' && pr) {
       const p = pr.proben().find(x => String(x.zeit) === id);

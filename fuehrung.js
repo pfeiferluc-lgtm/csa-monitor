@@ -128,7 +128,7 @@
   // Was beim Beenden noch offen ist
   function offenes(b) {
     const roehrchen = window.GSZMessenUI ? GSZMessenUI.daten().messungen.filter(m => !m.ende && m.beginn >= b.beginn && (GSZMessenUI.stufen(m).length || m.ort)) : [];
-    return [...(b.trupps || []).filter(t => !t.ende).map(t => ({ was: t.name, text: 'ist noch unter CSA.' })), ...(roehrchen.length ? [{ was: 'Messen', text: 'Eine Röhrchen-Messung ist noch nicht abgeschlossen.' }] : [])];
+    return [...(b.trupps || []).filter(t => !t.ende).map(t => ({ was: t.name, text: 'ist noch unter CSA.' })), ...(roehrchen.length ? [{ was: 'Messen', text: 'Eine Messung ist noch nicht abgeschlossen bzw. gespeichert (Messen › Verlauf bzw. Eigene Messung).' }] : [])];
   }
   window.GSZFuehrung = { truppStand, laufende, offenes, lagemeldung, gamsLeiste, truppHtml, zeitText, SCHRITTE };
 })();

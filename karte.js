@@ -414,7 +414,7 @@
   //         ebene: 'strasse' | 'hybrid' | 'gelaende' (ohne Angabe: wie am Gerät gewählt bzw. Google wie bisher), ebenenKnopf: false (ohne Knopf Kartenart), zoomPos: Leaflet-Ecke | false, massstabPos: Leaflet-Ecke, ziehbar: false (Markierung fest),
   //         keinUnfallort: true (noch keine Einsatzstelle – nur Standort, Vorschlag und Suchtreffer), mitte: { lat, lon } (Kartenmitte ohne Einsatzstelle),
   //         treffer: [{ lat, lon, nr, titel }] (Suchtreffer, nur ohne Einsatzstelle), beiTreffer(i) (Tipp auf einen Treffer),
-  //         ringe: true (Abstandsringe 50/100/250 m), messpunkte: true (Messpunkte mit Pin aus dem laufenden Einsatz),
+  //         ringe: true (Abstandsringe 50/100/250 m), messpunkte: true (Messpunkte mit Pin aus dem laufenden Einsatz, ohne Einsatz die von heute),
   //         beiTippen(ort) (Tippen auf die Karte), vorschlag: { lat, lon } (angetippter Punkt), polster() → { oben, unten, links, rechts } (Freiraum beim Einpassen) }
   async function zeigen(el, opts) {
     el.innerHTML = '';

@@ -5,6 +5,13 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.26.0', datum: '2026-12-04', punkte: [
+    'Messen: Reiter oben – „Messen“ (Lage wählen), „Eigene Messung“ und „Verlauf“. Der Messvorgang ist in allen Abläufen gleich: Messort, Trupp, Höhe, Mehrgasmessgerät und Messpunkt auf der Karte – jetzt auch beim bekannten Gefahrstoff.',
+    'Eigene Messung: Messmittel frei wählen (Prüfröhrchen, X-am 5000, PID Tiger, Polytec IV oder ein anderes), Stoff, Ergebnis mit Wert und Einheit, Bemerkung. Passt das Messmittel laut Unterlagen nicht zum Stoff, kommt ein Hinweis – gemessen werden kann trotzdem, das Ergebnis gilt dann als Hinweis. Mit Messprotokoll (Formular RLP).',
+    'Verlauf: alle Messungen, Proben und Messprotokolle an einem Ort, neueste zuerst – mit Messpunkt-Nummer der Karte und Kennung, ob sie im laufenden Einsatz entstanden sind.',
+    'Auch ohne Einsatz: Messungen und Proben lassen sich auf der Karte einzeichnen; ohne Einsatz zeigt die Karte die Messpunkte von heute.',
+    'Einsatzbericht: Messungen mit Prüfröhrchen und weiteren Messmitteln sowie die Proben des Einsatzes stehen jetzt im Bericht.',
+  ] },
   { version: '2.25.1', datum: '2026-12-04', punkte: [
     'Messen › Messgeräte: Standort des PID Tiger berichtigt – er ist auf dem Dekon-P der TE Hahnstätten verlastet und wird über die Einsatzleitung angefordert.',
   ] },

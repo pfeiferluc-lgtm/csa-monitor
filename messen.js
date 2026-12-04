@@ -1,6 +1,7 @@
 // Messen mit Prüfröhrchen – interaktiv nach der Dräger-Messstrategie 1.6 (Daten und Ablauf: messstrategie.js, Stoffblätter:
 // messstrategie-stoffe.js). Ansichten: #messen (Lage wählen, Protokoll), #messen/unbekannt (geführter Ablauf Blatt A–E),
-// #messen/brand (Simultantest und Einzelröhrchen), #messen/bekannt[/<CAS>] (Stoffblatt und passendes Röhrchen).
+// #messen/brand (Simultantest und Einzelröhrchen), #messen/bekannt[/<CAS>] (Stoffblatt und passendes Röhrchen),
+// #messen/frei (eigene Messung mit frei gewähltem Messmittel), #messen/verlauf (alle Messungen, Proben und Protokolle; alt: /protokoll).
 // Je Röhrchen: Hubzahl wählen, Ergebnis eintragen, sofort gegen ETW-4/ETW-1 bewertet.
 // Läuft ein Einsatz, wird jedes Ergebnis ins Einsatztagebuch geschrieben; die Messwerte des Mehrgasmessgeräts auf Wunsch.
 'use strict';
@@ -33,7 +34,7 @@
     let m = daten.messungen.find(x => !x.ende && (!lage || x.lage === lage));
     if (!m) {
       m = { id: 'm' + Date.now(), lage, beginn: Date.now(), ort: '', hoehe: '', trupp: '', mehrgas: {}, fluessig: null, ph: null, erg: {}, sets: {}, stoff: '' };
-      daten.messungen.unshift(m); daten.messungen = daten.messungen.slice(0, 40);
+      daten.messungen.unshift(m); daten.messungen = daten.messungen.slice(0, 200);
     }
     if (daten.aktiv !== m.id) { daten.aktiv = m.id; sichern(); }
     return m;
@@ -160,6 +161,8 @@
   .mg-geraet ul { margin: .2rem 0 0; padding-left: 1.1rem; font-size: var(--schrift-s); } .mg-geraet li + li { margin-top: .2rem; }
   .mg-empf { max-width: 48rem; margin-bottom: .7rem; padding: .6rem .8rem; border-left: 4px solid var(--akzent); border-radius: var(--radius-m); background: color-mix(in srgb, var(--akzent) 9%, transparent); }
   .mg-tab { width: 100%; border-collapse: collapse; font-size: var(--schrift-s); } .mg-tab th, .mg-tab td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; } .mg-tab td.z { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  :root #messenansicht.mit-leiste { gap: .8rem; } #messenansicht > .ez-leiste { margin-top: -.8rem; }
+  .ms-vl-kopf { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; margin-bottom: .4rem; } .ms-vl-kopf .ms-schild { font-size: var(--schrift-xs); }
   .ms-warn { padding: .6rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--crit); background: color-mix(in srgb, var(--crit) 10%, var(--surface2)); font-size: var(--schrift-s); }
   `;
   document.head.appendChild(st);
@@ -276,9 +279,9 @@
   }
   // ---------------------------------------------------------------- Kopf einer Messung: Ort, Höhe, Trupp, Mehrgasmessgerät
   const HOEHE = [['boden', 'Bodennähe'], ['150', 'ca. 1,50 m'], ['decke', 'unter der Raumdecke']];
-  function kopfHtml(m, { pid = true } = {}) {
+  function kopfHtml(m, { pid = true, id = 'ms-kopf', titel = 'Messung' } = {}) {
     const mg = m.mehrgas || {};
-    return `<section class="kachel ez-karte" id="ms-kopf"><h2>Messung</h2>
+    return `<section class="kachel ez-karte" id="${id}"><h2>${titel}</h2>
       <div class="ms-kopfzeile"><label class="ms-feld">Messort<input data-feld="ort" value="${esc(m.ort || '')}" placeholder="z. B. 20 m in Windrichtung" autocomplete="off"></label>
         <label class="ms-feld">Messtrupp<input data-feld="trupp" value="${esc(m.trupp || '')}" placeholder="z. B. Trupp 1" autocomplete="off"></label></div>
       <div style="margin-top:.55rem"><div class="ms-hinweis" style="margin-bottom:.3rem">Höhe der Messung</div><div class="ms-seg" role="group" aria-label="Höhe der Messung">${HOEHE.map(([id, t]) =>
@@ -287,11 +290,11 @@
       <div class="ms-kopfzeile">${M.MEHRGAS.filter(k => pid || k.id !== 'pid').map(k => { const v = M.zahl(mg[k.id]); const w = v !== null && k.warn(v);
         return `<label class="ms-feld${w ? ' warn' : ''}">${k.name} (${k.einheit})<input inputmode="decimal" data-mehrgas="${k.id}" value="${mg[k.id] !== undefined && mg[k.id] !== null ? esc(String(mg[k.id]).replace('.', ',')) : ''}" autocomplete="off"><small>${w ? esc(k.warnText) : ''}</small></label>`; }).join('')}</div>
       <div class="ms-hinweis">Während der Messung kontinuierlich auf Ex/OX prüfen und ggf. Maßnahmen ergreifen.</div>
-      <div data-pinfeld></div>
+      <div data-pinfeld style="margin-top:.75rem"></div>
       ${bericht() ? `<div class="ez-aktionen"><button type="button" class="knopf" data-mehrgas-doku>${ICON.doku}Mehrgaswerte ins Einsatztagebuch</button></div>` : ''}</section>`;
   }
   function kopfBedienen(el, m, neu) {
-    if (bericht()) GSZMesswerte.pinFeld(el.querySelector('[data-pinfeld]'), m.pin, p => { m.pin = p; sichern(); });
+    GSZMesswerte.pinFeld(el.querySelector('[data-pinfeld]'), m.pin, p => { m.pin = p; sichern(); });
     el.addEventListener('input', ev => {
       const f = ev.target.closest('[data-feld]'); if (f) { m[f.dataset.feld] = f.value; sichern(); return; }
       const g = ev.target.closest('[data-mehrgas]');
@@ -322,14 +325,20 @@
   // ---------------------------------------------------------------- Ansicht #messen
   const el = E.ansichtElement('messenansicht');
   let unterseite = '';
-  const neu = kopfOpt => { el.innerHTML = ''; el.appendChild(E.kopf(kopfOpt)); const c = document.createElement('div'); c.className = 'ms-inhalt'; el.appendChild(c); return c; };
+  const REITER = [['', 'Messen'], ['frei', 'Eigene Messung'], ['verlauf', 'Verlauf']];
+  const neu = kopfOpt => { el.innerHTML = ''; el.appendChild(E.kopf(kopfOpt));
+    const hier = unterseite === 'frei' ? 'frei' : unterseite === 'verlauf' || unterseite === 'protokoll' ? 'verlauf' : '';
+    el.classList.add('mit-leiste');
+    el.insertAdjacentHTML('beforeend', `<nav class="ez-leiste" aria-label="Messen">${REITER.map(([id, t]) => `<a href="#messen${id ? '/' + id : ''}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}><span>${t}</span></a>`).join('')}</nav>`);
+    const c = document.createElement('div'); c.className = 'ms-inhalt'; el.appendChild(c); return c; };
   function zeigen(param) {
     const teile = String(param || '').split('/').map(decodeURIComponent);
     unterseite = teile[0] || '';
     if (unterseite === 'unbekannt') return unbekanntZeigen();
     if (unterseite === 'brand') return brandZeigen();
     if (unterseite === 'bekannt') return bekanntZeigen(teile[1] || '');
-    if (unterseite === 'protokoll') return protokollZeigen();
+    if (unterseite === 'protokoll' || unterseite === 'verlauf') return verlaufZeigen();
+    if (unterseite === 'frei') return freiZeigen();
     if (unterseite === 'roehrchen') return roehrchenSeite(teile[1] || '', teile[2] || '');
     if (unterseite === 'simultan') return simultanZeigen();
     if (unterseite === 'geraete') return geraeteZeigen();
@@ -347,8 +356,7 @@
         <a class="ms-lage" href="#messen/geraete">${ICON.geraet}<b>Messgeräte</b><span>Womit messen? Röhrchen, X-am 5000, Polytec IV, PID Tiger, Sauerstoffabfall</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/simultan">${ICON.roehrchen}<b>Simultantest-Sets</b><span>Was misst welches Set: Kanäle, Markierungen, Bewertung gegen ETW</span><span class="pf">${PFEIL}</span></a>
       </div>
-      ${letzte && letzte.lage !== 'einzel' ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${letzte.lage || 'unbekannt'}">${ICON.pfeil}Laufende Messung fortsetzen (${esc(letzte.lage === 'brand' ? 'Brand' : letzte.lage === 'bekannt' ? 'bekannter Stoff' : 'unbekannter Stoff')}, seit ${uhr(letzte.beginn)})</a>
-        <a class="knopf" href="#messen/protokoll">${ICON.doku}Protokoll</a></div>` : daten.messungen.length ? `<div class="ez-aktionen"><a class="knopf" href="#messen/protokoll">${ICON.doku}Protokoll der Messungen</a></div>` : ''}
+      ${letzte && letzte.lage !== 'einzel' && letzte.lage !== 'frei' ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${letzte.lage || 'unbekannt'}">${ICON.pfeil}Laufende Messung fortsetzen (${esc(letzte.lage === 'brand' ? 'Brand' : letzte.lage === 'bekannt' ? 'bekannter Stoff' : 'unbekannter Stoff')}, seit ${uhr(letzte.beginn)})</a></div>` : ''}
     </section>
     <section class="kachel ez-karte" id="ms-was-karte"><h2>Was soll gemessen werden?</h2>
       <label class="ms-feld">Stoff oder Stoffgruppe – findet auch Röhrchen über Querempfindlichkeiten<input id="ms-was" type="search" placeholder="z. B. Diesel, Butanon, Xylol, Methanol, 1005" autocomplete="off"></label>
@@ -399,9 +407,9 @@
     const k = key + '|' + quer, e = m.querErg[k];
     const qe = quer ? M.QUER.filter(x => (r0.nr && x.nr === r0.nr) || x.r === r0.name).find(x => x.stoffe.some(sx => sx.toLowerCase() === quer.toLowerCase())) || M.QUER.find(x => (r0.nr && x.nr === r0.nr) || x.r === r0.name) : null;
     const r = quer ? { ...r0, qualitativ: true, quer, umschlag: qe && qe.farbe ? [(Array.isArray(r0.umschlag) ? r0.umschlag[0] : String(r0.umschlag || '').split('→')[0].trim()), qe.farbe] : r0.umschlag, querFarbe: qe && qe.farbe } : r0;
-    c.insertAdjacentHTML('beforeend', `${quer ? `<div class="ms-warn" style="border-color:var(--akzent);background:var(--akzent-t, rgba(92,157,245,.14));margin-bottom:.8rem">
+    c.insertAdjacentHTML('beforeend', `${kopfHtml(m, { pid: true })}
+      ${quer ? `<div class="ms-warn" style="border-color:var(--akzent);background:var(--akzent-t, rgba(92,157,245,.14));margin-bottom:.8rem">
         <b>${esc(quer)}</b> wird von ${esc(r0.name)} angezeigt${qe ? ': ' + esc(qe.wie) : ''}. Die Skala gilt für ${esc(r0.stoff || r0.name.replace(/ [\d,%/a-d]+$/, ''))} – das Ergebnis ist nur ein Hinweis (Verfärbung ja/nein), keine Konzentration von ${esc(quer)}. Möglichst mit einer zweiten Methode bestätigen.${qe && qe.s ? ` <span class="ez-klein">Quelle: Stoffblatt S. ${qe.s}.</span>` : ''}</div>` : ''}
-      ${kopfHtml(m, { pid: true })}
       <section class="kachel ez-karte" id="ms-messen"><h2>Messen</h2>${roehrchenKarte(r, e, { schluessel: 'q', quer })}</section>
       ${r0.stoffblatt ? `<div class="ez-aktionen"><a class="knopf" href="#messen/bekannt/${encodeURIComponent(r0.stoffblatt.cas.split(' ')[0])}">${ICON.pfeil}Stoffblatt ${esc(kurz(r0.stoffblatt))}</a></div>` : ''}`);
     kopfBedienen(c, m, () => {});
@@ -631,7 +639,7 @@
         ${s.roehrchen.map((rr, i) => roehrchenKarte(roehrchenAusStoff(s, rr), (m.stoffErg || {})[i], { schluessel: 'k' + i })).join('')}
         ${s.messung ? `<div class="ms-hinweis" style="margin-top:.6rem"><b>Hinweise zur Messung:</b> ${esc(s.messung)}</div>` : ''}
         ${s.auswertung ? `<div class="ms-hinweis" style="margin-top:.4rem"><b>Hinweise zur Auswertung:</b> ${esc(s.auswertung)}</div>` : ''}</section>
-      <section class="kachel ez-karte" id="ms-punkt"><h2>Messpunkt</h2><label class="ms-feld">Messort<input data-feld="ort" value="${esc(m.ort || '')}" placeholder="z. B. 20 m in Windrichtung" autocomplete="off"></label><div data-pinfeld></div></section>
+      ${kopfHtml(m, { id: 'ms-punkt', titel: 'Messpunkt' })}
       <section class="kachel ez-karte"><h2>Anzeige mit weiterer Messtechnik</h2><dl class="ms-werte">${anz.map(([t, w]) => zeile(t, w)).join('')}</dl>
         <div class="ms-hinweis" style="margin-top:.5rem">Ex-Sensoren zeigen erst ab sehr hohen Konzentrationen an, meist weit über dem ETW – zur Abschätzung der toxischen Gefahr immer Röhrchen verwenden. Sensoren können um ±30 % abweichen.</div>
         ${s.cms || s.microtube ? `<details class="ez-mehr" style="margin-top:.5rem"><summary>CMS-Chip und MicroTube</summary><div class="inhalt">${s.cms ? `<div><b>CMS-Chip</b> ${esc(s.cms)}</div>` : ''}${s.microtube ? `<div><b>MicroTube</b> ${esc(s.microtube)}</div>` : ''}</div></details>` : ''}
@@ -659,26 +667,123 @@
     } else if (mm.lage === 'bekannt') {
       const s = stoffVon(mm.stoff);
       if (s) for (const [i, e] of Object.entries(mm.stoffErg || {})) { const r = roehrchenAusStoff(s, s.roehrchen[i]); if (e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`${kurz(s)}: ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
+    } else if (mm.lage === 'frei' && mm.frei) {
+      // eigene Messung: mit Röhrchen in die Röhrchenzeilen des Formulars, sonst (Kennung 'frei') in die Beschreibung
+      const f = mm.frei, b = freiBewertung(f);
+      if (b) z.push([`${mittelName(f)}${f.stoff ? ': ' + f.stoff : ''}`, freiErgebnis(f), b.text, mm.beginn, b.stufe, f.mittel === 'roehrchen' ? undefined : 'frei']);
+      if (f.bemerkung) z.push(['Bemerkung', f.bemerkung, '', null, null, 'frei']);
     }
     const mg = mm.mehrgas || {};
     const mgText = M.MEHRGAS.filter(k => M.zahl(mg[k.id]) !== null).map(k => `${k.name} ${zt(M.zahl(mg[k.id]))} ${k.einheit}`).join(' · ');
-    if (mgText) z.unshift(['Mehrgasmessgerät', mgText, '']);
+    const mgWarn = M.MEHRGAS.filter(k => M.zahl(mg[k.id]) !== null && k.warn(M.zahl(mg[k.id])));
+    if (mgText) z.unshift(['Mehrgasmessgerät', mgText, mgWarn.map(k => k.warnText).join('; '), null, mgWarn.length ? 'etw4' : null]);
     return z;
   }
-  function protokollZeigen() {
-    const c = neu({ titel: 'Messprotokoll', unter: 'Messen', eltern: 'messen' });
-    if (!daten.messungen.length) { c.insertAdjacentHTML('beforeend', '<section class="kachel ez-karte"><div class="ez-leer">Noch keine Messungen.</div></section>'); return; }
-    c.insertAdjacentHTML('beforeend', daten.messungen.map(mm => { const z = protokollZeilen(mm);
-      return `<section class="kachel ez-karte"><h2>${esc(mm.lage === 'brand' ? 'Brand' : mm.lage === 'einzel' ? 'Einzelne Röhrchen' : mm.lage === 'bekannt' ? 'Bekannter Stoff' + (stoffVon(mm.stoff) ? ': ' + kurz(stoffVon(mm.stoff)) : '') : 'Unbekannter Stoff')} · ${new Date(mm.beginn).toLocaleDateString('de-DE')} ${uhr(mm.beginn)}${mm.ende ? '–' + uhr(mm.ende) : ' (läuft)'}</h2>
-        ${ortText(mm) ? `<div class="ms-hinweis" style="margin-bottom:.4rem">${esc(ortText(mm))}</div>` : ''}
-        ${z.length ? `<table class="ms-proto"><tr><th>Messung</th><th>Ergebnis</th><th>Bewertung</th></tr>${z.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td class="w">${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</table>` : '<div class="ez-leer">Keine Ergebnisse.</div>'}
+  const lageText = mm => mm.lage === 'frei' ? 'Eigene Messung' + (mm.frei ? ': ' + mittelName(mm.frei) : '') : mm.lage === 'brand' ? 'Brand' : mm.lage === 'einzel' ? 'Einzelne Röhrchen'
+    : mm.lage === 'bekannt' ? 'Bekannter Stoff' + (stoffVon(mm.stoff) ? ': ' + kurz(stoffVon(mm.stoff)) : '') : 'Unbekannter Stoff';
+  const protoTabelle = z => z.length ? `<table class="ms-proto"><tr><th>Messung</th><th>Ergebnis</th><th>Bewertung</th></tr>${z.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td class="w">${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</table>` : '<div class="ez-leer">Keine Ergebnisse.</div>';
+  // Messungen dieses Geräts ab einem Zeitpunkt – für den Einsatzbericht (ohne Entwürfe der eigenen Messung)
+  const fertig = mm => mm.ende || mm.lage !== 'frei';
+  const fuerBericht = ab => daten.messungen.filter(mm => fertig(mm) && mm.beginn >= ab).map(mm => ({ beginn: mm.beginn, ende: mm.ende || null, titel: lageText(mm), ort: ortText(mm), pin: mm.pin || null,
+    zeilen: protokollZeilen(mm).map(([t, w, b]) => [t, w, b]) }));
+
+  // ---------------------------------------------------------------- Verlauf: alle Messungen, Proben und Messprotokolle, neueste zuerst
+  function verlaufZeigen() {
+    const c = neu({ titel: 'Verlauf', unter: 'Messungen, Proben und Messprotokolle', eltern: 'messen' });
+    const b = bericht(), B = window.GSZBericht, pr = window.GSZProbenahme;
+    const nr = new Map(GSZMesswerte.messpunkte().filter(p => p.art !== 'probe').map(p => [p.zeit, p.nr]));
+    const datumZeit = t => `${new Date(t).toLocaleDateString('de-DE')} ${uhr(t)}`;
+    const kopf = (titel, t, bis) => `<h2>${esc(titel)}</h2><div class="ms-vl-kopf"><span class="ms-hinweis">${datumZeit(t)}${bis === undefined ? '' : bis ? '–' + uhr(bis) : ' (läuft)'}</span>${nr.has(t) ? `<span class="ms-schild">Messpunkt ${nr.get(t)}</span>` : ''}${b && t >= b.einsatz.beginn ? '<span class="ms-schild" style="--c-voll:var(--akzent-voll, #2563c9)">Einsatz</span>' : ''}</div>`;
+    const eintraege = [];
+    for (const m of b ? b.einsatz.messungen : []) { const g = B.gueltig(m); if (!g) continue;
+      const werte = B.KANAL.filter(k => g.werte[k.id] !== null && g.werte[k.id] !== undefined).map(k => `${k.name} ${zt(g.werte[k.id])} ${k.einheit}`).join(' · ');
+      eintraege.push([m.zeit, `<section class="kachel ez-karte">${kopf('Mehrgasmessgerät X-am 5000', m.zeit)}${g.ort ? `<div class="ms-hinweis" style="margin-bottom:.4rem">${esc(g.ort)}</div>` : ''}
+        ${protoTabelle([['X-am 5000', werte + (g.extra ? ' · ' + g.extra : ''), B.kritisch(g) ? 'auffällig' : 'in Ordnung']])}
+        <div class="ez-aktionen"><a class="knopf" href="#protokoll/xam/${m.zeit}">${ICON.doku}Messprotokoll (Formular RLP)</a><a class="knopf" href="#messung/zeigen/${m.zeit}">${ICON.pfeil}Öffnen</a></div></section>`]); }
+    for (const mm of daten.messungen.filter(fertig)) eintraege.push([mm.beginn, `<section class="kachel ez-karte">${kopf(lageText(mm), mm.beginn, mm.ende || null)}
+        ${ortText(mm) ? `<div class="ms-hinweis" style="margin-bottom:.4rem">${esc(ortText(mm))}</div>` : ''}${protoTabelle(protokollZeilen(mm))}
         <div class="ez-aktionen"><a class="knopf" href="#protokoll/roe/${encodeURIComponent(mm.id)}">${ICON.doku}Messprotokoll (Formular RLP)</a></div>
-        ${!mm.ende ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${mm.lage === 'einzel' ? '' : mm.lage || 'unbekannt'}${mm.lage === 'bekannt' && mm.stoff ? '/' + encodeURIComponent(mm.stoff) : ''}">${ICON.pfeil}Fortsetzen</a><button type="button" class="knopf" data-ende="${mm.id}">Messung abschließen</button></div>` : ''}</section>`; }).join('') +
-      `<div class="ez-aktionen"><button type="button" class="knopf" id="ms-leeren">Alle abgeschlossenen Messungen von diesem Gerät löschen</button></div>`);
+        ${!mm.ende ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${mm.lage === 'einzel' ? '' : mm.lage || 'unbekannt'}${mm.lage === 'bekannt' && mm.stoff ? '/' + encodeURIComponent(mm.stoff) : ''}">${ICON.pfeil}Fortsetzen</a><button type="button" class="knopf" data-ende="${mm.id}">Messung abschließen</button></div>` : ''}</section>`]);
+    for (const p of pr ? pr.proben() : []) eintraege.push([p.zeit, `<section class="kachel ez-karte">${kopf('Probe ' + p.nr, p.zeit)}<div class="ms-hinweis" style="margin-bottom:.4rem">${esc(`${p.code} ${p.titel}`)}${p.ort ? ' · ' + esc(p.ort) : ''}${p.bemerkung ? ' · ' + esc(p.bemerkung) : ''}</div>
+        <div class="ez-aktionen"><a class="knopf" href="#protokoll/probe/${p.zeit}">${ICON.doku}Probenbegleitschein</a><a class="knopf" href="#probe/${encodeURIComponent(p.code)}">${ICON.pfeil}Öffnen</a></div></section>`]);
+    if (!eintraege.length) { c.insertAdjacentHTML('beforeend', '<section class="kachel ez-karte"><div class="ez-leer">Noch keine Messungen oder Proben. Messen über „Messen“ (Lage wählen) oder „Eigene Messung“.</div></section>'); return; }
+    const anz = n => `${n} Messung${n === 1 ? '' : 'en'}`, nMess = eintraege.length - (pr ? pr.proben().length : 0), nProbe = eintraege.length - nMess;
+    c.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte" id="ms-verlauf"><h2>Überblick</h2>
+        <div class="ms-hinweis">${anz(nMess)}${nProbe ? ` · ${nProbe} Probe${nProbe === 1 ? '' : 'n'}` : ''}, neueste zuerst. ${b ? `Einsatz seit ${uhr(b.einsatz.beginn)} Uhr: was ab da gemessen wird, kommt in den Einsatzbericht.` : 'Kein Einsatz: Messungen bleiben auf diesem Gerät, die Karte zeigt die Messpunkte von heute.'}</div>
+        <div class="ez-aktionen"><a class="knopf" href="#lagekarte">${ICON.pfeil}Karte mit Messpunkten</a></div></section>` +
+      eintraege.sort((p, q) => q[0] - p[0]).map(e => e[1]).join('') +
+      (daten.messungen.some(x => x.ende) ? `<div class="ez-aktionen"><button type="button" class="knopf" id="ms-leeren">Abgeschlossene Messungen von diesem Gerät löschen</button></div>` : ''));
     c.addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
-      if (t.dataset.ende) { const mm = daten.messungen.find(x => x.id === t.dataset.ende); if (mm) { mm.ende = Date.now(); sichern(); tagebuch('Messung abgeschlossen'); } zeigen('protokoll'); }
-      if (t.id === 'ms-leeren') { if (!confirm('Alle abgeschlossenen Messungen löschen? (Die Einträge im Einsatztagebuch bleiben.)')) return; daten.messungen = daten.messungen.filter(x => !x.ende || (bericht() && x.beginn >= bericht().einsatz.beginn)); sichern(); zeigen('protokoll'); }
+      if (t.dataset.ende) { const mm = daten.messungen.find(x => x.id === t.dataset.ende); if (mm) { mm.ende = Date.now(); sichern(); tagebuch('Messung abgeschlossen'); } zeigen('verlauf'); }
+      if (t.id === 'ms-leeren') { if (!confirm('Alle abgeschlossenen Messungen löschen? (Proben, X-am-Messwerte und die Einträge im Einsatztagebuch bleiben.)')) return; daten.messungen = daten.messungen.filter(x => !x.ende || (bericht() && x.beginn >= bericht().einsatz.beginn)); sichern(); zeigen('verlauf'); }
+    });
+  }
+
+  // ---------------------------------------------------------------- Eigene Messung: Messmittel frei wählen – auch eines, das laut Unterlagen nicht passt
+  const MITTEL = [['roehrchen', 'Prüfröhrchen'], ['xam', 'X-am 5000'], ['pid', 'PID Tiger'], ['polytec', 'Polytec IV'], ['sonst', 'Anderes Messmittel']];
+  const EINHEITEN = ['ppm', 'ppb', 'mg/m³', '% UEG', 'Vol.-%', 'pH', 'µSv/h', 'ohne Einheit'];
+  const mittelName = f => f.mittel === 'sonst' ? f.mittelText || 'anderes Messmittel' : ((MITTEL.find(x => x[0] === f.mittel) || [, 'Messmittel'])[1] + (f.mittelText ? ' (' + f.mittelText + ')' : ''));
+  // Eignung laut messgeraete.js: Zeile des gewählten Geräts für den Stoff (null: keine Angabe)
+  const eignung = f => { if (!G || !f.stoff || !f.mittel || f.mittel === 'sonst') return null; const w = G.womit(f.stoff); return (w && w.zeilen.find(z => z.g === f.mittel)) || null; };
+  const freiErgebnis = f => f.anzeige === false ? 'keine Anzeige' : M.zahl(f.wert) !== null ? `${zt(M.zahl(f.wert))}${f.einheit && f.einheit !== 'ohne Einheit' ? ' ' + f.einheit : ''}` : 'Anzeige';
+  function freiBewertung(f) {
+    if (f.anzeige === false) return { stufe: 'neg', text: 'keine Anzeige' };
+    if (f.anzeige !== true) return null;
+    const w = M.zahl(f.wert), t = G && f.stoff ? G.finde(f.stoff) : null, s = t && t.blatt, e = eignung(f);
+    const nur = e && e.art === 'nein' ? ' – Messmittel laut Unterlagen ungeeignet, nur Hinweis' : e && e.art !== 'misst' ? ' – nur Hinweis' : '';
+    const r = s && w !== null && f.einheit === 'ppm' ? M.bewerten({ etw1: s.etw1, etw4: s.etw4, einheit: 'ppm' }, w) : null;
+    return r ? { ...r, text: r.text + nur } : { stufe: 'pos', text: (w !== null ? 'Anzeige' : 'Anzeige ohne Wert') + nur };
+  }
+  function freiZeigen() {
+    const c = neu({ titel: 'Eigene Messung', unter: 'Messen · Messmittel frei wählen', eltern: 'messen' });
+    const m = aktiveMessung('frei');
+    const f = m.frei = m.frei || { mittel: '', mittelText: '', stoff: '', anzeige: null, wert: '', einheit: 'ppm', bemerkung: '' };
+    const hinweisHtml = () => { const e = eignung(f);
+      if (!e) return f.mittel === 'sonst' ? '<div class="ms-hinweis">Freies Messmittel – Ergebnis als Hinweis werten, Messmittel bei „Bezeichnung“ eintragen.</div>' : '';
+      return e.art === 'nein' ? `<div class="ms-warn"><b>Laut Unterlagen nicht geeignet:</b> ${esc(e.text)} Messung trotzdem möglich – das Ergebnis gilt nur als Hinweis.</div>`
+        : `<div class="mg-empf"><b>${esc(e.geraet.name)} – ${esc(ART_TEXT[e.art])}:</b> ${esc(e.text)}</div>`; };
+    const bewHtml = () => { const b = freiBewertung(f); if (!b) return ''; const farb = STUFE[b.stufe] || STUFE.ohne;
+      return `<div class="ms-bew" style="--c:${farb[0]}"><span class="ms-schild" style="--c-voll:${farb[1]}">${esc(farb[2])}</span><b>${esc(freiErgebnis(f))}</b><span>${esc(b.text)}</span></div>`; };
+    c.insertAdjacentHTML('beforeend', `${kopfHtml(m)}
+      <section class="kachel ez-karte" id="ms-messen"><h2>Messmittel</h2>
+        <div class="ms-seg" role="group" aria-label="Messmittel">${MITTEL.map(([id, t]) => `<button type="button" data-mittel="${id}" aria-pressed="${f.mittel === id}">${t}</button>`).join('')}</div>
+        <div class="ms-kopfzeile" style="margin-top:.6rem"><label class="ms-feld">Bezeichnung (Röhrchentyp, Gerät)<input data-frei="mittelText" value="${esc(f.mittelText)}" placeholder="z. B. Benzol 2/a" autocomplete="off"></label>
+          <label class="ms-feld">Gemessener Stoff<input data-frei="stoff" value="${esc(f.stoff)}" placeholder="z. B. Ammoniak oder unbekannt" autocomplete="off"></label></div>
+        <div id="ms-frei-hinweis" aria-live="polite" style="margin-top:.6rem">${hinweisHtml()}</div>
+        <h2 style="margin-top:1rem">Ergebnis</h2>
+        <div class="ms-seg" role="group" aria-label="Ergebnis"><button type="button" data-anzeige="nein" aria-pressed="${f.anzeige === false}">Keine Anzeige</button><button type="button" data-anzeige="ja" aria-pressed="${f.anzeige === true}">Anzeige</button></div>
+        <div class="ms-kopfzeile" style="margin-top:.6rem"><label class="ms-feld">Messwert<input data-frei="wert" inputmode="decimal" value="${esc(String(f.wert || '').replace('.', ','))}" placeholder="Wert" autocomplete="off"></label>
+          <label class="ms-feld">Bemerkung<input data-frei="bemerkung" value="${esc(f.bemerkung)}" placeholder="z. B. in der Kanalisation" autocomplete="off"></label></div>
+        <div style="margin-top:.6rem"><div class="ms-hinweis" style="margin-bottom:.3rem">Einheit</div><div class="ms-seg" role="group" aria-label="Einheit">${EINHEITEN.map(x => `<button type="button" data-einheit="${x}" aria-pressed="${x === f.einheit}">${x}</button>`).join('')}</div></div>
+        <div id="ms-frei-bew" aria-live="polite" style="margin-top:.6rem">${bewHtml()}</div>
+        <div class="ez-aktionen"><button type="button" class="knopf primaer" id="ms-frei-speichern">${ICON.haken}Messung speichern</button></div>
+        <div class="ez-klein" style="margin-top:.4rem">Gespeicherte Messungen stehen im Reiter „Verlauf“ mit Messprotokoll${bericht() ? ' und kommen ins Einsatztagebuch und in den Einsatzbericht' : ''}.</div></section>`);
+    kopfBedienen(c, m, () => {});
+    const auffrischen = () => { c.querySelector('#ms-frei-hinweis').innerHTML = hinweisHtml(); c.querySelector('#ms-frei-bew').innerHTML = bewHtml(); };
+    const ms = c.querySelector('#ms-messen');
+    ms.addEventListener('input', ev => { const i = ev.target.closest('[data-frei]'); if (!i) return;
+      f[i.dataset.frei] = i.value; if (i.dataset.frei === 'wert' && M.zahl(i.value) !== null) { f.anzeige = M.zahl(i.value) > 0 || f.einheit === 'pH'; ms.querySelectorAll('[data-anzeige]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.anzeige === 'ja') === f.anzeige))); }
+      sichern(); auffrischen(); });
+    ms.addEventListener('click', ev => {
+      const k = ev.target.closest('[data-mittel], [data-anzeige], [data-einheit]');
+      if (k) { if (k.dataset.mittel) f.mittel = f.mittel === k.dataset.mittel ? '' : k.dataset.mittel; else if (k.dataset.einheit) f.einheit = k.dataset.einheit;
+        else f.anzeige = f.anzeige === (k.dataset.anzeige === 'ja') ? null : k.dataset.anzeige === 'ja';
+        sichern(); ms.querySelectorAll('[data-mittel], [data-anzeige], [data-einheit]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mittel ? x.dataset.mittel === f.mittel
+          : x.dataset.einheit ? x.dataset.einheit === f.einheit : (x.dataset.anzeige === 'ja') === f.anzeige)));
+        auffrischen(); return; }
+      if (!ev.target.closest('#ms-frei-speichern')) return;
+      const mehrgas = M.MEHRGAS.some(x => M.zahl((m.mehrgas || {})[x.id]) !== null);
+      if (!f.mittel) { meldung('Bitte das Messmittel wählen.', 3500); return; }
+      if (f.mittel === 'sonst' && !f.mittelText.trim()) { meldung('Bitte das Messmittel bei „Bezeichnung“ eintragen.', 3500); return; }
+      if (f.anzeige === null && !mehrgas) { meldung('Bitte das Ergebnis eintragen (Anzeige ja/nein bzw. Messwert).', 3500); return; }
+      m.ende = Date.now(); sichern();
+      const z = protokollZeilen(m).map(([t, w, b]) => `${t}: ${w}${b ? ' – ' + b : ''}`).join('; ');
+      tagebuch(`Eigene Messung (${mittelName(f)}): ${z}${ortText(m) ? ' · ' + ortText(m) : ''}${m.pin ? ` · Messpunkt ${m.pin.lat.toFixed(5)}, ${m.pin.lon.toFixed(5)}` : ''}`);
+      // nächste Messung mit demselben Messmittel, Stoff und Trupp vorbereiten (Messreihe an mehreren Punkten)
+      const n = aktiveMessung('frei'); n.frei = { mittel: f.mittel, mittelText: f.mittelText, stoff: f.stoff, anzeige: null, wert: '', einheit: f.einheit, bemerkung: '' }; n.trupp = m.trupp; sichern();
+      meldung('Messung gespeichert – sie steht im Verlauf.', 3500);
+      freiZeigen();
     });
   }
 
@@ -690,5 +795,5 @@
       .flatMap(mm => Object.entries(mm.stoffErg || {}).filter(([i, e]) => e && e.anzeige && M.zahl(e.wert) !== null && (roehrchenAusStoff(s, s.roehrchen[i]).einheit || 'ppm') === 'ppm').map(([i, e]) => { const b = M.bewerten(roehrchenAusStoff(s, s.roehrchen[i]), e.wert, e.huebe); return { ppm: b ? b.wert : M.zahl(e.wert), zeit: e.zeit }; }))
       .sort((p, q) => q.zeit - p.zeit)[0] || null;
   }
-  window.GSZMessenUI = { stoffVon, zeigen, letzterWert, daten: () => daten, zeilen: protokollZeilen, ortText, stufen: mm => protokollZeilen(mm).map(z => z[4]).filter(Boolean) };
+  window.GSZMessenUI = { stoffVon, zeigen, letzterWert, daten: () => daten, zeilen: protokollZeilen, ortText, lageText, bericht: fuerBericht, mittelName, stufen: mm => protokollZeilen(mm).map(z => z[4]).filter(Boolean) };
 })();

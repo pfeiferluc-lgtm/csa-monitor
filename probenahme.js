@@ -185,7 +185,7 @@
         <div class="pr-felder"><label>Probennummer<input data-feld="nr" value="${esc(naechsteNr())}" autocomplete="off"></label>
           <label>Probenahmestelle<input data-feld="ort" placeholder="z. B. Ziffer 2, Lache vor dem Tor" autocomplete="off"></label>
           <label style="grid-column:1/-1">Bemerkung<input data-feld="bemerkung" placeholder="z. B. Gegenprobe, Blindprobe, pH 3, 8 °C" autocomplete="off"></label></div>
-        ${bericht() && window.GSZMesswerte ? '<div data-pinfeld style="margin-top:.75rem"></div>' : ''}
+        ${window.GSZMesswerte ? '<div data-pinfeld style="margin-top:.75rem"></div>' : ''}
         <div class="ez-aktionen"><button type="button" class="knopf los" data-erfassen>${ICON.probe}Probe erfassen${bericht() ? ' (auch ins Einsatztagebuch)' : ''}</button>
           ${formulare().filter(d => /begleitschein/i.test(d.name)).map(d => `<a class="knopf" href="#datei/${encodeURIComponent(d.pfad)}">${ICON.doku}Probenbegleitschein</a>`).join('')}</div>
         ${probenTabelle(code)}</section>
@@ -194,7 +194,7 @@
         ${Object.entries(gruppe).map(([k2, g]) => `<details class="ez-mehr"><summary>${esc({ schutz: 'Schutz der Einsatzkräfte', dekon: 'Dekontamination', desinfektion: 'Desinfektion', verpackung: 'Verpackung', transport: 'Transport' }[k2] || k2)}</summary>
           <div class="inhalt"><ul class="pr-punkte">${(g.punkte || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>${abbHtml(g)}<div class="pr-quelle">S. ${esc(g.seite)}</div></div></details>`).join('')}</section>` : ''}
       <div class="pr-quelle">BBK-Kurzanleitung für die CBRN-Probenahme, S. ${esc((x.seiten || []).join('–'))}.</div>`);
-    // Probenahmestelle auf der Karte (nur im laufenden Einsatz, wie die Messpunkte); bleibt bis zum Erfassen stehen
+    // Probenahmestelle auf der Karte (wie die Messpunkte, auch ohne Einsatz); bleibt bis zum Erfassen stehen
     f.pinAn = !!f.pin;
     const pf = c.querySelector('[data-pinfeld]');
     if (pf) GSZMesswerte.pinFeld(pf, f.pin || null, (p, an) => { f.pin = p; f.pinAn = an; sichern(); },
