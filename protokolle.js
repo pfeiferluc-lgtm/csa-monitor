@@ -308,6 +308,35 @@
     });
     return `<div class="pf-seite" data-seite="${s}"><img alt="${form.seiten > 1 ? `Seite ${s} von ${form.seiten}` : 'Formular'}" src="${esc(url)}">${teile.join('')}</div>`;
   }
+  // Vorlagen aus dem App-Ordner: { urls, bilder } der Formularseiten, null wenn sie fehlen
+  async function vorlagen(form) {
+    const a = E.ad && E.ad();
+    if (a && a.verbunden && a.verbunden() && !(E.dateien || []).length && E.listeHolen) await E.listeHolen(false);
+    const namen = Array.from({ length: form.seiten }, (_, i) => ORDNER + form.datei(i + 1));
+    const da = namen.every(n => (E.dateien || []).some(d => !d.ordner && String(d.pfad).normalize('NFC') === n));
+    const urls = da ? await Promise.all(namen.map(n => E.objektUrl(n))).catch(() => null) : null;
+    return urls && { urls, bilder: await Promise.all(urls.map(u => new Promise(ok => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => ok(null); b.src = u; }))) };
+  }
+  // Beim Beenden des Einsatzes: alle Protokolle mit ihren Werten festhalten – danach findet quelle() die X-am-Messungen nicht mehr
+  function fuerBericht(ab) {
+    const ui = window.GSZMessenUI, pr = window.GSZProbenahme, namen = new Set();
+    const ids = [...(B.aktiv() ? B.einsatz.messungen.filter(m => m.zeit >= ab).map(m => ['xam', String(m.zeit)]) : []),
+      ...(ui ? ui.daten().messungen.filter(mm => mm.beginn >= ab && (mm.ende || mm.lage !== 'frei')).map(mm => ['roe', mm.id]) : []),
+      ...(pr ? pr.proben().filter(p => p.zeit >= ab).map(p => ['probe', String(p.zeit)]) : [])];
+    return ids.map(([art, id]) => {
+      const q = quelle(art, id);
+      if (!q) return null;
+      let datei = q.datei;
+      for (let i = 2; namen.has(datei); i++) datei = `${q.datei} (${i})`;
+      namen.add(datei);
+      return { art, id, titel: q.titel, unter: q.unter, datei, werte: { ...q.v, ...(speicher[`${art}:${id}`] || {}) } };
+    }).filter(Boolean);
+  }
+  // PDF eines festgehaltenen Protokolls; null, wenn die Formularvorlagen fehlen
+  async function pdf(art, werte) {
+    const form = art === 'probe' ? BBK : RLP, v = await vorlagen(form);
+    return v && MI.teiler('', async () => v.bilder.map((b, i) => ({ svg: svgSeite(form, i + 1, werte), quer: false, grund: b }))).erzeugen('pdf');
+  }
   const el = E.ansichtElement('protokollansicht');
   let lauf = 0;
   async function zeigen(param) {
@@ -318,16 +347,10 @@
     const { form } = q, schl = `${art}:${id}`;
     el.appendChild(E.kopf({ titel: q.titel, unter: esc(q.unter), eltern: q.eltern }));
     const c = document.createElement('div'); c.className = 'em-seite em-planseite hoch'; c.innerHTML = '<div class="ez-leer">Formular wird geladen …</div>'; el.appendChild(c);
-    // Vorlagen aus dem App-Ordner
-    const a = E.ad && E.ad();
-    if (a && a.verbunden && a.verbunden() && !(E.dateien || []).length && E.listeHolen) await E.listeHolen(false);
-    const namen = Array.from({ length: form.seiten }, (_, i) => ORDNER + form.datei(i + 1));
-    const da = namen.every(n => (E.dateien || []).some(d => !d.ordner && String(d.pfad).normalize('NFC') === n));
-    const urls = da ? await Promise.all(namen.map(n => E.objektUrl(n))).catch(() => null) : null;
+    const a = E.ad && E.ad(), v = await vorlagen(form);
     if (nr !== lauf) return;
-    if (!urls) { c.innerHTML = `<section class="kachel ez-karte"><div class="ez-leer">Die Formularvorlagen liegen im Dropbox-App-Ordner (Einsatz › _App › Probenahme › Formulare). ${a && a.verbinden && !(a.verbunden && a.verbunden()) ? 'Dazu einmal mit Dropbox verbinden.' : 'Dort fehlen sie noch.'}</div></section>`; return; }
-    const bilder = await Promise.all(urls.map(u => new Promise(ok => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => ok(null); b.src = u; })));
-    if (nr !== lauf) return;
+    if (!v) { c.innerHTML = `<section class="kachel ez-karte"><div class="ez-leer">Die Formularvorlagen liegen im Dropbox-App-Ordner (Einsatz › _App › Probenahme › Formulare). ${a && a.verbinden && !(a.verbunden && a.verbunden()) ? 'Dazu einmal mit Dropbox verbinden.' : 'Dort fehlen sie noch.'}</div></section>`; return; }
+    const { urls, bilder } = v;
     const werte = () => ({ ...quelle(art, id).v, ...(speicher[schl] || {}) });
     const teiler = MI.teiler(q.datei, async () => { const w = werte(); return bilder.map((b, i) => ({ svg: svgSeite(form, i + 1, w), quer: false, grund: b })); });
     let zoom = 1, warten = 0;
@@ -351,5 +374,5 @@
     });
   }
   GSZ.ansicht('protokoll', { element: el, titel: () => 'Protokoll', anzeigen(p) { E.zoomErlauben(true); zeigen(p); }, verlassen() { E.zoomErlauben(false); lauf++; } });
-  window.GSZProtokolle = { werte: (art, id) => { const q = quelle(art, id); return q && { ...q.v, ...(speicher[`${art}:${id}`] || {}) }; }, svgSeite: (art, id, s) => { const q = quelle(art, id); return q && svgSeite(q.form, s, window.GSZProtokolle.werte(art, id)); } };
+  window.GSZProtokolle = { werte: (art, id) => { const q = quelle(art, id); return q && { ...q.v, ...(speicher[`${art}:${id}`] || {}) }; }, svgSeite: (art, id, s) => { const q = quelle(art, id); return q && svgSeite(q.form, s, window.GSZProtokolle.werte(art, id)); }, fuerBericht, pdf };
 })();

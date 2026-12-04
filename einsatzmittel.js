@@ -23,7 +23,7 @@
   .em-seite .ez-karte { margin: 0; min-width: 0; }
   @media (min-width: 744px) {
     .em-seite.mit-rand { grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); }
-    .em-rand { position: sticky; top: calc(var(--kopf-hoehe, 0px) + 50px + .75rem); max-height: calc(100vh - var(--kopf-hoehe, 0px) - 50px - var(--nav-h, 0px) - 2rem); max-height: calc(100dvh - var(--kopf-hoehe, 0px) - 50px - var(--nav-h, 0px) - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+    .em-rand { position: sticky; top: calc(var(--kopf-hoehe, 0px) + 50px + var(--unter-h, 0px) + .75rem); max-height: calc(100vh - var(--kopf-hoehe, 0px) - 50px - var(--unter-h, 0px) - var(--nav-h, 0px) - 2rem); max-height: calc(100dvh - var(--kopf-hoehe, 0px) - 50px - var(--unter-h, 0px) - var(--nav-h, 0px) - 2rem); overflow-y: auto; overscroll-behavior: contain; }
   }
   /* Panelkopf mit Wert rechts */
   .em-kopf { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; } .em-kopf > .name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; } .em-kopf .knopf { margin: -.6rem -.4rem -.6rem 0; padding: 0; width: 44px; justify-content: center; background: transparent !important; border: 0 !important; }
@@ -58,11 +58,15 @@
   .em-fkt select { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; font-size: 16px; cursor: pointer; } .em-fkt:focus-within { outline: 3px solid var(--akzent); outline-offset: 2px; }
   .em-weg { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--ink2); cursor: pointer; padding: 0; } .em-weg svg { width: 1.2rem; height: 1.2rem; } .em-weg:hover { background: var(--surface3); }
   .em-leer { padding: .6rem .8rem; font-size: var(--schrift-s); color: var(--muted); border-top: 1px solid var(--line); } .em-kachel > .knopf { margin: .4rem .6rem .6rem; justify-content: center; }
-  .em-liste { list-style: none; margin: 0; padding: 0; } .em-liste > li { display: flex; align-items: center; min-height: 56px; border-top: 1px solid var(--line); } .em-liste > li:first-child { border-top: 0; } .em-liste > li > .em-auf { padding: .45rem .2rem; }
+  .em-liste { list-style: none; margin: 0; padding: 0; } .em-liste > li[hidden] { display: none; } .em-liste > li { display: flex; align-items: center; min-height: 56px; border-top: 1px solid var(--line); } .em-liste > li:first-child { border-top: 0; } .em-liste > li > .em-auf { padding: .45rem .2rem; }
   .em-person .em-auf { padding: .4rem .2rem; } .em-person .hinzu, .em-neu .hinzu { flex: none; width: 1.3rem; height: 1.3rem; color: var(--akzent); } .em-person .em-auf, .em-neu .em-auf { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .em-neu .em-auf { grid-template-columns: 4rem minmax(0, 1fr) auto; gap: .6rem; } .em-neu .em-bild { margin: 0; } .em-neu .em-bild svg, .em-mini .em-bild svg { width: 1.6rem; height: 1.6rem; }
   .em-gruppe { margin: .9rem 0 0; font-size: var(--schrift-s); font-weight: 600; color: var(--muted); } .em-gruppe:first-of-type { margin-top: 0; }
   /* Abschnitte: Organigramm. Ab 744 px füllt es genau den Bildschirm, die Seite rollt nicht; nur ein übervoller Kasten rollt in sich */
   .em-plan { gap: .75rem; } .em-oben { display: grid; gap: .75rem; min-width: 0; } .em-gesamt { display: grid; align-content: center; gap: .1rem; } .em-gesamt > span:first-child { font-size: var(--schrift-s); color: var(--ink2); } .em-gesamt .em-st { font-family: var(--zahl); font-size: var(--schrift-2xl); font-weight: 700; line-height: 1.4; }
+  .em-uea-neu { display: none; } .em-uea-neu .knopf { width: 100%; margin-top: .75rem; justify-content: center; }
+  /* nur mit genug Höhe: auf niedrigen Bildschirmen braucht das Organigramm die ganze Breite, damit es ohne Scrollen passt */
+  @media (min-width: 1100px) and (min-height: 800px) { .em-plan:has(> .em-uea-neu) { grid-template-columns: minmax(0, 1fr) 17rem; column-gap: 1rem; } .em-plan > :not(.em-uea-neu) { grid-column: 1; }
+    .em-uea-neu { display: block; grid-column: 2; grid-row: 1 / -1; align-self: start; max-height: 100%; overflow-y: auto; box-sizing: border-box; } .em-werk .knopf[data-neu] { display: none; } }
   .em-werk { display: flex; flex-wrap: wrap; gap: .5rem; } .em-werk .knopf { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: 1 1 9rem; margin: 0; } .em-werk svg, .em-planleiste svg { width: 1.3rem; height: 1.3rem; flex: none; }
   .ez .em-knoten { overflow: visible; } .em-knoten { container: knoten / inline-size; position: relative; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; margin: 0; padding: 0; border-radius: var(--radius-m); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rand); }
   .em-knoten > .em-kopf { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0; margin: 0; padding: 0; border: 0; font-size: var(--schrift-m); } .ez .em-knoten > .em-kopf { font-size: var(--schrift-m); font-weight: 700; color: var(--ink); } .em-knoten > .em-kopf > .em-auf { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: .45rem 0 .35rem .6rem; border-radius: var(--radius-m) 0 0 0; align-content: start; gap: 0; } .em-knoten > .em-kopf > .knopf { flex: none; width: 44px; min-height: 44px; margin: 2px; color: var(--akzent); } .em-knoten > .em-kopf > .knopf svg { width: 1.3rem; height: 1.3rem; }
@@ -105,12 +109,17 @@
   .em-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .5rem .6rem; } .em-felder .breit { grid-column: 1 / -1; }
   .em-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem .6rem; min-width: 0; } .em-neu .em-text { align-items: center; }
   .em-dazu { margin-top: .6rem; width: 100%; justify-content: center; }
+  .em-kachel.al { background: none; box-shadow: none; } .em-kachel.al > .em-crew { padding: 0; } .em-kachel.al > .em-crew > li:first-child { border-top: 0; }
+  .em-kachel.al > .em-leer { padding: .2rem 0 .5rem; border-top: 0; } .em-al-knoepfe { display: flex; flex-wrap: wrap; gap: .5rem; } .em-al-knoepfe > .knopf { flex: 1 1 11rem; justify-content: center; }
   /* Ziehen */
   .em-geist { position: fixed !important; left: 0; top: 0; z-index: 9999; margin: 0 !important; pointer-events: none; list-style: none; box-sizing: border-box; border-radius: var(--radius-m); background: var(--surface); color: var(--ink); font-size: 16px; box-shadow: 0 0 0 2px var(--akzent), 0 12px 28px rgba(0, 0, 0, .35); }
   [data-zieh] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } [data-zieh][data-art="person"] { touch-action: pan-y; }
-  :is(#mittelansicht, #poolansicht) > .em-unterleiste { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 36rem; margin: .75rem auto 0; padding: 4px; box-sizing: border-box; border-radius: var(--radius-m); background: var(--surface3); }
-  .em-unterleiste a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 .5rem; border-radius: calc(var(--radius-m) - 2px); color: var(--muted); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
-  .em-unterleiste a.an { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .2), inset 0 -3px 0 var(--akzent); }
+  /* Unterreiter haften unter der Reiterleiste (50px) und heben sich ab; --unter-h: ihre Höhe für die haftende Randspalte */
+  :is(#mittelansicht, #poolansicht) { --unter-h: 74px; }
+  :is(#mittelansicht, #poolansicht) > .em-unterleiste { position: sticky; top: calc(var(--kopf-hoehe, 0px) + 50px); z-index: 15; max-width: none; margin: 0; padding: 8px 0; box-sizing: border-box; background: var(--page); box-shadow: 0 8px 8px -8px rgb(0 0 0 / .45); }
+  .em-unterleiste > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 36rem; margin: 0 auto; padding: 4px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface3); }
+  .em-unterleiste a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 .5rem; border-radius: calc(var(--radius-m) - 2px); color: var(--ink2); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
+  .em-unterleiste a.an { background: var(--akzent-voll, var(--akzent)); color: #fff; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
   .em-drin .em-auf { cursor: default; } .em-drin .em-im { flex: none; font-size: var(--schrift-s); font-weight: 700; color: var(--good); }
   .em-quelle { opacity: .35; } .em-zieht { -webkit-user-select: none; user-select: none; cursor: grabbing; } .em-zieht[data-art="person"] [data-ziel-art="person"], .em-zieht[data-art="mittel"] [data-ziel-art="mittel"] { outline: 2px dashed var(--akzent); outline-offset: -2px; }
   .em-zieht .em-ziel { background: var(--akzent-t) !important; outline-style: solid !important; }
@@ -312,15 +321,18 @@
     }
     function rollen() {
       if (!zieht) return;
-      const oben = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kopf-hoehe')) + 48 || 100, unten = innerHeight - 60, weg = zieht.y < oben + 50 ? -Math.ceil((oben + 50 - zieht.y) / 6) : zieht.y > unten - 50 ? Math.ceil((zieht.y - unten + 50) / 6) : 0;
+      const oben = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kopf-hoehe')) + 48 || 100) + (parseFloat(getComputedStyle(wurzel).getPropertyValue('--unter-h')) || 0), unten = innerHeight - 60, weg = zieht.y < oben + 50 ? -Math.ceil((oben + 50 - zieht.y) / 6) : zieht.y > unten - 50 ? Math.ceil((zieht.y - unten + 50) / 6) : 0;
       if (weg) { scrollBy(0, weg); markieren(zielBei(zieht.x, zieht.y)); }
       requestAnimationFrame(rollen);
     }
     function starten({ el, x, y }) {
       los();
-      const r = el.getBoundingClientRect(), geist = el.cloneNode(true);
-      geist.className = el.className + ' gsz-ebene em-geist'; geist.style.cssText = `width:${r.width}px;height:${r.height}px`;
-      geist.removeAttribute('data-zieh');
+      const r = el.getBoundingClientRect(), kopie = el.cloneNode(true), li = el.tagName === 'LI';
+      // Listenzeilen in einer Hülle mit der Klasse ihrer Liste – sonst fehlt ihnen das Layout (.em-liste > li, .em-crew > li) und die Zeile wird gequetscht
+      const geist = li ? document.createElement('ul') : kopie;
+      if (li) { geist.className = el.parentElement.className; kopie.style.cssText = 'border-top:0;height:100%;box-sizing:border-box'; geist.appendChild(kopie); }
+      geist.className += ' gsz-ebene em-geist'; geist.style.cssText = `width:${r.width}px;height:${r.height}px${li ? ';padding:0' : ''}`;
+      kopie.removeAttribute('data-zieh');
       document.body.appendChild(geist);
       zieht = { el, geist, id: el.dataset.zieh, art: el.dataset.art, dx: x - r.left, dy: y - r.top, x, y, ziel: null };
       el.classList.add('em-quelle'); wurzel.classList.add('em-zieht'); wurzel.dataset.art = zieht.art;
@@ -476,6 +488,10 @@
     return !s.g ? (m.id === K.LEITUNG ? 'Ohne Fahrzeug: Person hierher ziehen oder antippen und Stärke eintragen.' : 'Noch keine Stärke eingetragen: Fahrzeug antippen.') : `${n} von ${s.g} namentlich${rest > 0 ? ` · ${rest} ${rest === 1 ? 'fehlt' : 'fehlen'} noch` : ' · vollständig'}`; };
   function kachelHtml(m) {
     const s = K.staerkeVon(m), heimat = m.einheit === K.HEIMAT || m.id === K.LEITUNG;
+    // Abschnittsleitung kompakt: Name und Stärke stehen schon im Kopf des Abschnitts, ein Bild hat sie nicht
+    if (m.id === K.LEITUNG) return `<article class="em-kachel al" data-ziel="${esc(m.id)}" data-ziel-art="person">${m.personal.length ? `<ul class="em-crew">${m.personal.map(p => crewHtml(m, p)).join('')}</ul>` : ''}
+      <div class="em-leer">${namentlich(m, s)}${m.auftrag ? ` · Auftrag: ${esc(m.auftrag)}` : ''}</div><div class="em-al-knoepfe"><button type="button" class="knopf" data-dazu="${esc(m.id)}" data-fokus="d:${esc(m.id)}">${I.plus}Person zuteilen</button>
+      <button type="button" class="knopf" data-mittel="${esc(m.id)}" data-fokus="m:${esc(m.id)}">Stärke und Auftrag</button></div></article>`;
     return `<article class="em-kachel"${heimat ? ` data-ziel="${esc(m.id)}" data-ziel-art="person"` : ''}><button type="button" class="em-auf" data-mittel="${esc(m.id)}" data-fokus="m:${esc(m.id)}" title="${voll(m)}">
         ${namenHtml(m)}${bildHtml(m)}${staerke(s)}${ortHtml(m)}<span class="auf">${esc(m.auftrag)}</span></button>
       ${heimat ? (m.personal.length ? `<ul class="em-crew">${m.personal.map(p => crewHtml(m, p)).join('')}</ul>` : '') + `<div class="em-leer">${namentlich(m, s)}</div><button type="button" class="knopf" data-dazu="${esc(m.id)}" data-fokus="d:${esc(m.id)}">${I.plus}Person zuteilen</button>` : s.g ? '' : `<div class="em-leer">${namentlich(m, s)}</div>`}</article>`;
@@ -507,7 +523,7 @@
         : '<p class="ez-klein">Für dieses Stichwort und Gebiet ist noch keine AAO hinterlegt.</p><a class="knopf breit" href="#aao">AAO festlegen</a>'}
       <label class="eb-feld">Gebiet<select data-aao-vg data-fokus="aao-vg"><option value="">${o ? 'Einsatzort: ' + esc(vgName(o.vg)) : 'nach Einsatzort (nicht gesetzt oder außerhalb)'}</option>${Object.entries(V).map(([k, v]) => `<option value="${k}"${k === (B.einsatz.aaoVg || '') ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label></aside>`;
   }
-  const unterleiste = hier => `<nav class="em-unterleiste" aria-label="Einsatzmittel">${[['pool', 'Fahrzeugpool GSZ'], ['mittel', 'Fahrzeuge im Einsatz']].map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+  const unterleiste = hier => `<nav class="em-unterleiste" aria-label="Einsatzmittel"><div>${[['pool', 'Fahrzeugpool GSZ'], ['mittel', 'Fahrzeuge im Einsatz']].map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}>${t}</a>`).join('')}</div></nav>`;
   const imEinsatz = () => `${fahrzeuge().length} ${fahrzeuge().length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} im Einsatz`;
   const mEl = ansicht('mittel', { titel: 'Einsatzmittel', reiter: true, unterleiste: unterleiste('mittel'), unter: () => B.aktiv() ? imEinsatz() : 'Fahrzeuge, Personal und Stärken',
     inhalt(s) {
@@ -517,7 +533,7 @@
       s.innerHTML = `<div class="em-haupt">${fahrzeuge().length ? '' : `<section class="kachel ez-karte eb-leer"><div>Noch kein Fahrzeug im Einsatz.</div><a class="knopf primaer" href="#pool" data-ersetzen="1">${I.plus}Fahrzeuge aus dem Pool zuweisen</a></section>`}
         ${mittel().length ? `<section class="kachel ez-karte"><h2>Ausrückestärke</h2><dl class="em-werte"><div class="gesamt"><dt>Gefahrstoffzug gesamt</dt><dd>${staerke(ges)}</dd></div>
           ${K.jeEinheit(mittel(), stamm).map(e => `<div><dt>${esc(e.name)}</dt><dd>${staerke(e.staerke)}</dd></div>`).join('')}</dl><div class="ez-klein" style="margin-top:.5rem">Zugführer / Gruppenführer / Mannschaft // Gesamt</div><a class="knopf em-dazu" href="#besatzung">${I.teilen}Besatzungsliste (PDF, PNG)</a></section>` : ''}
-        ${je.map(e => `<section class="kachel ez-karte em-einheit"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(e.staerke)}</h2><div class="em-raster${e.id === K.HEIMAT || e.id === K.LEITUNG ? ' heimat' : ''}">${e.mittel.map(kachelHtml).join('')}</div></section>`).join('')}</div>
+        ${je.map(e => `<section class="kachel ez-karte em-einheit"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span>${staerke(e.staerke)}</h2><div class="em-raster${e.id === K.LEITUNG ? ' al' : e.id === K.HEIMAT ? ' heimat' : ''}">${e.mittel.map(kachelHtml).join('')}</div></section>`).join('')}</div>
         <aside class="kachel ez-karte em-rand" data-ziel="" data-ziel-art="person" aria-label="Personal Miehlen"><h2>Personal ${esc(stamm.einheiten[0].name)}</h2>${personalHtml()}</aside>`;
     } });
   const pEl = ansicht('pool', { titel: 'Einsatzmittel', reiter: 'mittel', unterleiste: unterleiste('pool'), unter: () => B.aktiv() ? `Fahrzeugpool GSZ · ${imEinsatz()}` : 'Fahrzeugpool GSZ',
@@ -604,6 +620,12 @@
     uea.forEach(b => passt(b, stufe));
     andere.forEach(b => STUFEN.some(st => st === STUFEN[2] ? (passt(b, st), true) : passt(b, st) && ueaPasst()));
   };
+  // Unterabschnitt anlegen in der Seitenleiste rechts (ab 1100 × 800 px, sonst über „+ Unterabschnitt“ im Fenster); der Entwurf übersteht das Neuzeichnen
+  const UEA_FELDER = [['name', 'Bezeichnung', 60], ['leiter', 'Unterabschnittsleiter', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40], ['auftrag', 'Auftrag', 160]];
+  let ueaEntwurf = {};
+  const ueaNeuHtml = () => `<aside class="kachel ez-karte em-uea-neu" aria-label="Unterabschnitt anlegen"><h2>Unterabschnitt anlegen</h2><form data-uea-neu><div class="em-felder">${UEA_FELDER.map(([f, t, max]) =>
+    `<label class="eb-feld${/kanal|rufname/.test(f) ? '' : ' breit'}">${t}<input name="${f}" maxlength="${max}" autocomplete="off" data-fokus="un:${f}"${f === 'name' ? ' required' : ''}${f === 'leiter' ? ' list="em-namen"' : ''} value="${esc(ueaEntwurf[f] || '')}"></label>`).join('')}</div>
+    <button class="knopf primaer breit" type="submit" data-fokus="un:los">${I.plus}Hinzufügen</button></form><p class="ez-klein">Ändern: im Organigramm auf den Kasten tippen.</p></aside>`;
   const aEl = ansicht('abschnitte', { titel: 'Abschnitte', reiter: true, unter: () => B.aktiv() ? `${gl().uea.length} ${gl().uea.length === 1 ? 'Unterabschnitt' : 'Unterabschnitte'}` : 'Abschnittsleiter und Unterabschnitte',
     inhalt(s) {
       const pool = K.imAbschnitt(mittel(), gl(), ''), l = gl().leiter, u = gl().uea, sp = spaltenStand = spaltenJetzt();
@@ -617,10 +639,20 @@
           <div class="em-werk"><button type="button" class="knopf" data-neu data-fokus="neu">${I.plus}Unterabschnitt</button><a class="knopf" href="#uebersichtsplan">${Z.plan}Übersichtsplan</a></div></div>
         <div class="em-uea">${u.map((a, i) => knotenHtml(a.id, String(i + 1), a, [i % sp ? '' : 'erste', i % sp === sp - 1 || i === u.length - 1 ? 'letzte' : '', i % sp || u.length <= sp ? '' : 'rand', i && !(i % sp) ? 'stamm' : ''].join(' '))).join('') || '<div class="ez-leer">Noch kein Unterabschnitt. Die Bezeichnung ist frei wählbar.</div>'}</div>
         <aside class="kachel em-knoten em-pool" data-ziel="" data-ziel-art="mittel" aria-label="Nicht zugeordnete Fahrzeuge"><h2 class="em-kopf"><span class="name">Nicht zugeordnet</span>${staerke(K.summe(pool))}</h2>
-          ${fahrzeuge().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#pool" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>`;
+          ${fahrzeuge().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#pool" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>
+        ${ueaNeuHtml()}`;
       requestAnimationFrame(einpassen);
     } });
   ziehbar(aEl, verschieben);
+  aEl.addEventListener('input', e => { const f = e.target.closest('[data-uea-neu] input'); if (f) ueaEntwurf[f.name] = f.value; });
+  aEl.addEventListener('submit', e => {
+    const f = e.target.closest('[data-uea-neu]'); if (!f) return;
+    e.preventDefault();
+    const neu = Object.fromEntries(UEA_FELDER.map(([n]) => [n, f.querySelector(`[name="${n}"]`).value.trim()]));
+    if (!neu.name) return;
+    ueaEntwurf = {}; abschnittSpeichern(null, neu, UEA_FELDER); zeichnen();
+    requestAnimationFrame(() => { const n = aEl.querySelector('[data-uea-neu] [name="name"]'); if (n) n.focus({ preventScroll: true }); });
+  });
   new ResizeObserver(() => requestAnimationFrame(() => { if (GSZ.aktuell.ansicht !== 'abschnitte' || !B.aktiv()) return; if (spaltenJetzt() !== spaltenStand) zeichnen(true); else einpassen(); })).observe(aEl);
   aEl.addEventListener('click', async e => {
     const k = e.target.closest('button'); if (!k) return;
@@ -633,10 +665,20 @@
     else if (k.dataset.aendern === 'leitung') abschnittFenster(gl().leiter, k.dataset.fokus, true);
     else if (k.dataset.aendern) abschnittFenster(gl().uea.find(a => a.id === k.dataset.aendern), k.dataset.fokus);
   });
-  // Abschnitt anlegen oder bearbeiten; im Tagebuch steht, was sich geändert hat. Beim Abschnittsleiter auch die Stärke ohne Fahrzeug
+  // Abschnitt anlegen (a = null) oder ändern; im Tagebuch steht, was sich geändert hat
+  function abschnittSpeichern(a, neu, FELDER, leitung = false) {
+    const ziel = a || K.leererAbschnitt(neueId(), neu.name), alt = ziel.name;
+    if (leitung && neu.name !== ziel.name) ziel.schluessel = '';
+    const text = FELDER.filter(([f]) => neu[f] !== ziel[f] && (f !== 'name' || leitung)).map(([f, t]) => `${t} ${neu[f] || '–'}`).join(', ');
+    Object.assign(ziel, neu);
+    if (!a) { gl().uea.push(ziel); B.eintragen(`Unterabschnitt gebildet: ${neu.name}`, 'system'); }
+    else if (!leitung && neu.name !== alt) B.eintragen(`Unterabschnitt „${alt}“ heißt jetzt „${neu.name}“`, 'system');
+    if (text) B.eintragen(`${leitung ? 'Abschnittsleiter Gefahrstoffe' : 'Unterabschnitt ' + neu.name}: ${text}`, 'system');
+  }
+  // Abschnitt bearbeiten im Fenster (schmale Bildschirme legen hier auch an); beim Abschnittsleiter auch die Stärke ohne Fahrzeug
   function abschnittFenster(a, fokus, leitung = false) {
     const lm = leitung ? nach(K.LEITUNG) : null, st = lm && K.staerkeVon(lm), w = lm && { f: st.f, u: st.u, m: st.m, agt: st.agt, csa: st.csa };
-    const FELDER = leitung ? [['name', 'Name', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40]] : [['name', 'Bezeichnung', 60], ['leiter', 'Unterabschnittsleiter', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40], ['auftrag', 'Auftrag', 160]];
+    const FELDER = leitung ? [['name', 'Name', 80], ['rufname', 'Funkrufname', 60], ['kanal', 'Funkkanal', 40]] : UEA_FELDER;
     const d = fenster(`<h2>${leitung ? 'Abschnittsleiter Gefahrstoffe' : a ? 'Unterabschnitt bearbeiten' : 'Unterabschnitt hinzufügen'}</h2>
       <form><div class="em-felder">${FELDER.map(([f, t, max]) => `<label class="eb-feld${/kanal|rufname/.test(f) ? '' : ' breit'}">${t}<input name="${f}" maxlength="${max}" autocomplete="off"${f === 'name' && !leitung ? ' required' : ''}${f === 'leiter' ? ' list="em-namen"' : f === 'name' && leitung ? ' list="em-al" data-al' : ''} value="${esc(a ? a[f] : '')}"></label>`).join('')}</div>${leitung ? '<p class="ez-klein" data-al-hinweis aria-live="polite"></p>' : ''}
       ${lm ? `<h3 class="eb-zwischen">Stärke ohne Fahrzeug</h3><p class="ez-klein">Wer ohne Fahrzeug zur Abschnittsleitung kommt, zum Beispiel der Abschnittsleiter mit Führungsassistent.${lm.personal.length ? ` ${lm.personal.length} namentlich eingeteilt, sie füllen die Zahl auf.` : ''}</p>${zaehlerHtml(w, lm)}` : ''}
@@ -651,13 +693,7 @@
       e.preventDefault();
       const neu = Object.fromEntries(FELDER.map(([f]) => [f, d.querySelector(`[name="${f}"]`).value.trim()]));
       if (!neu.name && !leitung) return;
-      const ziel = a || K.leererAbschnitt(neueId(), neu.name), alt = ziel.name;
-      if (leitung && neu.name !== ziel.name) ziel.schluessel = '';
-      const text = FELDER.filter(([f]) => neu[f] !== ziel[f] && (f !== 'name' || leitung)).map(([f, t]) => `${t} ${neu[f] || '–'}`).join(', ');
-      Object.assign(ziel, neu);
-      if (!a) { gl().uea.push(ziel); B.eintragen(`Unterabschnitt gebildet: ${neu.name}`, 'system'); }
-      else if (!leitung && neu.name !== alt) B.eintragen(`Unterabschnitt „${alt}“ heißt jetzt „${neu.name}“`, 'system');
-      if (text) B.eintragen(`${leitung ? 'Abschnittsleiter Gefahrstoffe' : 'Unterabschnitt ' + neu.name}: ${text}`, 'system');
+      abschnittSpeichern(a, neu, FELDER, leitung);
       if (lm) { staerkeSetzen(lm, w); leitungFestlegen(lm); }
       d.close();
     });
@@ -728,7 +764,7 @@
             ${t && istIos() ? '' : `<button type="button" class="knopf" data-plan="pdf" data-fokus="pdf">PDF speichern</button><button type="button" class="knopf" data-plan="png" data-fokus="png">PNG speichern</button>`}
             <span class="ez-zoomgruppe"><button type="button" class="knopf" data-zoom="-.5" data-fokus="z-" aria-label="Kleiner">${Z.minus}</button><button type="button" class="knopf" data-zoom="0" data-fokus="z0" aria-label="Einpassen">${Z.ganz}</button><button type="button" class="knopf" data-zoom=".5" data-fokus="z+" aria-label="Größer">${I.plus}</button></span></div>
           ${t ? '<p class="ez-klein">Teilen: AirDrop, Nachrichten, Mail oder in Dateien und Fotos sichern.</p>' : ''}`; };
-    return { ausgeben, vorbereiten, leiste };
+    return { ausgeben, vorbereiten, leiste, erzeugen };
   }
   function blatt(id, { titel, eltern, unter, datei, quer, svg, alt }) {
     let zoom = 1;

@@ -92,7 +92,7 @@
   /* Bericht: wie Papier (auch im dunklen Modus), beim Drucken nur der Bericht */
   .eb-papier { background: #fff; color: #111; border-radius: var(--radius-l); padding: 1.4rem 1.5rem; box-shadow: var(--schatten); font-size: 14px; line-height: 1.45; }
   #berichtansicht .eb-papier h1, .eb-papier h1 { font-size: var(--schrift-xl); margin: 0; color: #111; text-transform: none; letter-spacing: 0; }
-  #berichtansicht .eb-papier h2, .eb-papier h2 { font-size: var(--schrift-m); margin: 1.1rem 0 .4rem; border-bottom: 1.5px solid #111; padding-bottom: .15rem; color: #111; text-transform: none; letter-spacing: 0; }
+  #berichtansicht .eb-papier h2, .eb-papier h2 { font-size: var(--schrift-m); margin: 1.6rem 0 .45rem; padding: .3rem .6rem; background: #f0f0f0; border-left: 4px solid #c8102e; border-bottom: 0; color: #111; text-transform: none; letter-spacing: 0; }
   .eb-papier table { width: 100%; border-collapse: collapse; font-size: 12.5px; } .eb-papier td, .eb-papier th { border-bottom: 1px solid #ccc; padding: .25rem .35rem; text-align: left; vertical-align: top; }
   .eb-papier .kopf { display: flex; justify-content: space-between; gap: 1rem; align-items: center; border-bottom: 3px solid #c8102e; padding-bottom: .6rem; }
   .eb-papier .kopf img { height: 64px; width: auto; }
@@ -100,6 +100,7 @@
   @media print {
     body[data-ansicht="bericht"] > :not(#berichtansicht), #berichtansicht > :not(.eb-papier) { display: none !important; }
     #berichtansicht { padding: 0 !important; background: #fff !important; } .eb-papier { box-shadow: none; padding: 0; border-radius: 0; }
+    .eb-papier h2 { break-after: avoid; } .eb-papier tr, .eb-papier .kopf { break-inside: avoid; }
     @page { margin: 14mm; }
   }`;
   document.head.appendChild(stil);
@@ -318,7 +319,9 @@
     const ende = Date.now(), bericht = { ...ein, ende, mittel: ein.mittel.map(m => ({ ...m, personal: m.personal.map(({ hinweis, ...p }) => p) })), tagebuch: [{ zeit: ende, text: 'Einsatz beendet', art: 'system' }, ...ein.tagebuch],
       // Röhrchen, eigene Messungen und Proben dieses Geräts seit Einsatzbeginn – liegen sonst nur im Gerät
       pruef: window.GSZMessenUI ? GSZMessenUI.bericht(ein.beginn) : [],
-      proben: window.GSZProbenahme ? GSZProbenahme.proben().filter(p => p.zeit >= ein.beginn).map(({ nr, code, titel, ort, bemerkung, zeit, pin }) => ({ nr, code, titel, ort, bemerkung, zeit, pin })) : [] };
+      proben: window.GSZProbenahme ? GSZProbenahme.proben().filter(p => p.zeit >= ein.beginn).map(({ nr, code, titel, ort, bemerkung, zeit, pin }) => ({ nr, code, titel, ort, bemerkung, zeit, pin })) : [],
+      // Messprotokolle und Begleitscheine mit ihren Werten – kommen beim Ablegen als PDF neben den Bericht
+      protokolle: window.GSZProtokolle ? GSZProtokolle.fuerBericht(ein.beginn) : [] };
     try { await SP.setze('meta', 'bericht:' + bericht.id, bericht); }
     catch (e) { meldung('Bericht nicht gespeichert (' + e.message + ') – der Einsatz läuft weiter.', 8000); return; }
     ein = null; sichern(); chipZeigen();
@@ -388,6 +391,8 @@
         <td>${esc(m.ort || '')}${m.pin ? `<div class="klein">${m.pin.lat.toFixed(5)}, ${m.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`).join('')}</table>` : ''}
       ${(b.proben || []).length ? `<h2>Proben</h2><table><tr><th>Zeit</th><th>Probe</th><th>Entnahmestelle</th></tr>${[...b.proben].sort((p, q) => p.zeit - q.zeit).map(p => `<tr><td>${uhr(p.zeit)}</td>
         <td><b>${esc(p.nr)}</b> ${esc(p.code)} ${esc(p.titel)}${p.bemerkung ? `<div class="klein">${esc(p.bemerkung)}</div>` : ''}</td><td>${esc(p.ort || '')}${p.pin ? `<div class="klein">${p.pin.lat.toFixed(5)}, ${p.pin.lon.toFixed(5)}</div>` : ''}</td></tr>`).join('')}</table>` : ''}
+      ${(b.protokolle || []).length ? `<h2>Messprotokolle und Probenbegleitscheine</h2><p class="klein">Als PDF im selben Ordner wie dieser Bericht (Einsatz › Einsatzberichte).</p>
+        <table>${b.protokolle.map(p => `<tr><td>${esc(p.datei)}.pdf</td><td class="klein">${esc(p.unter)}</td></tr>`).join('')}</table>` : ''}
       ${kraefteHtml(b)}
       <h2>Einsatztagebuch</h2><table>${[...b.tagebuch].reverse().map(t => fassungen(t).map(({ f, gestrichen, korrektur }) =>
         zeile(uhr(f.zeit), `${korrektur ? 'Korrektur: ' : ''}${gestrichen ? `<del>${esc(f.text)}</del>` : esc(f.text)}${t.weg ? ` <span class="klein">gestrichen ${uhr(t.weg)}</span>` : ''}`)).join('')).join('')}</table>
@@ -408,19 +413,70 @@
     if (weg) weg.addEventListener('click', async () => { if (!confirm('Bericht von diesem Gerät löschen? (Die Ablage in der Dropbox bleibt.)')) return;
       await SP.loesche('meta', 'bericht:' + id).catch(() => {}); GSZ.zeige('doku'); });
   }
+  // Bericht als PDF (A4 über GSZMittel.teiler): das HTML per SVG-foreignObject auf Seiten, Umbruch nur zwischen Tabellenzeilen und Abschnitten.
+  // Gemessen wird in einem leeren Rahmen mit denselben Stilen wie im Bild – die Stile der App dürfen die Höhen nicht verfälschen.
+  const A4 = [794, 1123], RAND = 50, FUSS = 24;
+  const papierStil = () => stil.textContent.replace(/@media print[\s\S]*$/, '');
+  async function berichtPdf(b, titel) {
+    const w = A4[0] - 2 * RAND, h = A4[1] - 2 * RAND - FUSS, wurzel = getComputedStyle(document.documentElement);
+    const vars = [...new Set(stil.textContent.match(/--[\w-]+/g))].map(v => `${v}:${wurzel.getPropertyValue(v)}`).join(';');
+    const rahmen = document.createElement('iframe');
+    // display: die Navigation blendet alles neben der aktiven Ansicht aus – ohne Layout wären alle Höhen 0
+    rahmen.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:200px;border:0;visibility:hidden;display:block !important`;
+    document.body.appendChild(rahmen);
+    try {
+      const d = rahmen.contentDocument;
+      d.open(); d.write(`<!doctype html><html><head><style>html,body{margin:0;background:#fff}</style></head><body><div class="pdf"><style>${papierStil()}
+        .pdf{${vars};width:${w}px;font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#111} .pdf .eb-papier{box-shadow:none;padding:0;border-radius:0}</style>${berichtHtml(b)}</div></body></html>`); d.close();
+      await Promise.all([...d.images].map(i => i.decode().catch(() => {})));
+      const wurzelEl = d.body.firstElementChild, art = wurzelEl.querySelector('.eb-papier'), o = wurzelEl.getBoundingClientRect().top;
+      const lage = e => { const r = e.getBoundingClientRect(); return [r.top - o, r.bottom - o]; };
+      // Blöcke [oben, unten, mit dem nächsten zusammen]: Überschriften und Tabellenköpfe nie allein am Seitenende
+      const bl = [];
+      for (const k of art.children) {
+        if (k.tagName === 'TABLE') for (const z of k.rows) bl.push([...lage(z), z.rowIndex === 0 && !!z.cells[0] && z.cells[0].tagName === 'TH']);
+        else bl.push([...lage(k), k.tagName === 'H2']);
+      }
+      const seiten = [];
+      let a = 0;
+      for (let i = 0; i < bl.length;) {
+        if (bl[i][1] - a <= h) { i++; continue; }
+        let s = i; while (s > 0 && bl[s - 1][2] && bl[s - 1][0] > a) s--;
+        const neu = bl[s][0] > a ? bl[s][0] : a + h;   // höher als eine Seite: hart schneiden
+        seiten.push([a, neu]); a = neu;
+      }
+      seiten.push([a, Math.max(a + 1, lage(art)[1])]);
+      const xml = new XMLSerializer().serializeToString(wurzelEl), fuss = esc(titel);
+      return await window.GSZMittel.teiler('', async () => seiten.map(([v, bis], i) => ({ quer: false, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3508" viewBox="0 0 ${A4[0]} ${A4[1]}">
+        <rect width="100%" height="100%" fill="#fff"/><foreignObject x="${RAND}" y="${RAND - v}" width="${w}" height="${bis}">${xml}</foreignObject>
+        <rect x="0" y="0" width="${A4[0]}" height="${RAND}" fill="#fff"/><rect x="0" y="${RAND + bis - v}" width="${A4[0]}" height="${A4[1]}" fill="#fff"/>
+        <g font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#555">${i ? `<text x="${RAND}" y="${RAND - 16}">${fuss} – Fortsetzung</text><line x1="${RAND}" x2="${A4[0] - RAND}" y1="${RAND - 10}" y2="${RAND - 10}" stroke="#c8102e" stroke-width="1"/>` : ''}
+        <line x1="${RAND}" x2="${A4[0] - RAND}" y1="${A4[1] - RAND - 6}" y2="${A4[1] - RAND - 6}" stroke="#bbb" stroke-width=".6"/><text x="${RAND}" y="${A4[1] - RAND + 8}">${fuss}</text>
+        <text x="${A4[0] - RAND}" y="${A4[1] - RAND + 8}" text-anchor="end">Seite ${i + 1} von ${seiten.length}</text></g></svg>` }))).erzeugen('pdf');
+    } finally { rahmen.remove(); }
+  }
   async function ablegen(b, laut = false) {
     const a = E.ad();
     if (!a || !a.verbunden() || !a.ablegen) { if (laut) meldung('Nicht mit der Dropbox verbunden – der Bericht bleibt auf diesem Gerät.', 6000); return; }
     const name = `${new Date(b.beginn).toISOString().slice(0, 10)} ${uhr(b.beginn).replace(':', '-')} ${String(b.stichwort || 'Einsatz').replace(/[\/\\:*?"<>|]/g, '-').slice(0, 60)}`.trim();
-    const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Einsatzbericht ${esc(name)}</title><style>${stil.textContent.replace(/@media print[\s\S]*$/, '')}
-      body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:1rem;background:#eee}.eb-papier{max-width:50rem;margin:auto}</style></head><body>${berichtHtml(b)}</body></html>`;
-    const sauber = { ...b };
+    const prot = b.protokolle || [], P = window.GSZProtokolle, fehlt = [];
+    meldung(`Bericht${prot.length ? ` und ${prot.length} Protokoll${prot.length > 1 ? 'e' : ''}` : ''} werden als PDF abgelegt …`, 5000);
+    const dateien = [{ name: 'bericht.json', blob: new Blob([JSON.stringify(b, null, 1)], { type: 'application/json' }) }];
+    try { dateien.push({ name: `Einsatzbericht ${name}.pdf`, blob: await berichtPdf(b, `Einsatzbericht ${name}`) }); }
+    catch {
+      // ohne PDF (z. B. zu wenig Speicher) wenigstens lesbar als HTML
+      fehlt.push('PDF des Berichts (statt dessen HTML)');
+      dateien.push({ name: 'bericht.html', blob: new Blob([`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Einsatzbericht ${esc(name)}</title><style>${papierStil()}
+      body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:1rem;background:#eee}.eb-papier{max-width:50rem;margin:auto}</style></head><body>${berichtHtml(b)}</body></html>`], { type: 'text/html' }) });
+    }
+    let ohneVorlage = 0;
+    for (const p of prot) { const f = P ? await P.pdf(p.art, p.werte).catch(() => null) : null; if (f) dateien.push({ name: p.datei + '.pdf', blob: f }); else ohneVorlage++; }
+    if (ohneVorlage) fehlt.push(`${ohneVorlage} Protokoll${ohneVorlage > 1 ? 'e' : ''} (Formularvorlagen fehlen im App-Ordner)`);
     try {
-      await a.ablegen('Einsatzberichte', name, [{ name: 'bericht.json', blob: new Blob([JSON.stringify(sauber, null, 1)], { type: 'application/json' }) },
-        { name: 'bericht.html', blob: new Blob([html], { type: 'text/html' }) }]);
+      await a.ablegen('Einsatzberichte', name, dateien);
       b.abgelegt = Date.now();
       await SP.setze('meta', 'bericht:' + b.id, b).catch(() => {});
-      meldung('Bericht in der Dropbox abgelegt: Einsatz › Einsatzberichte › ' + name, 6000);
+      meldung(`Bericht als PDF in der Dropbox abgelegt: Einsatz › Einsatzberichte › ${name}${fehlt.length ? ' – ohne ' + fehlt.join(', ') : ''}`, 8000);
       if (GSZ.aktuell.ansicht === 'bericht') berichtZeigen(b.id);
     } catch (e) { meldung('Ablage nicht möglich: ' + e.message + ' – der Bericht bleibt auf diesem Gerät.', 8000); }
   }
@@ -429,5 +485,5 @@
   // Einsatz-Seite ergänzen, sobald sie aufgebaut ist
   const beobachter = new MutationObserver(() => { const e = document.getElementById('einsatz'); if (e && e.firstChild && !e.querySelector('#eb-start-karte')) einsatzSeiteErgaenzen(); });
   beobachter.observe(document.body, { childList: true, subtree: true });
-  window.GSZBericht = { aktiv, get einsatz() { return ein; }, eintragen, sichern, beginnen, beenden, berichtHtml, KANAL, kritisch, fassungen, gueltig, korrigieren, streichen, achseHtml, windMerken, uhr, reiter, keinEinsatz };
+  window.GSZBericht = { aktiv, get einsatz() { return ein; }, eintragen, sichern, beginnen, beenden, berichtHtml, berichtPdf, KANAL, kritisch, fassungen, gueltig, korrigieren, streichen, achseHtml, windMerken, uhr, reiter, keinEinsatz };
 })();

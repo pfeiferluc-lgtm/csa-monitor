@@ -644,9 +644,10 @@
     return blob;
   }
   // Liste holen und alle Dateien offline speichern (nacheinander, im Hintergrund)
-  let letzterVersuch = 0;
+  let letzterVersuch = 0, nochmal = null;
   function einsatzAbgleich(frisch = false) {
-    if (abgleichLaeuft) return abgleichLaeuft;
+    // läuft schon einer (lädt evtl. große Dateien): frische Anforderung danach nachholen statt verschlucken
+    if (abgleichLaeuft) return frisch ? (nochmal ||= abgleichLaeuft.then(() => { nochmal = null; return einsatzAbgleich(true); })) : abgleichLaeuft;
     if (!verbundenDbx()) return Promise.resolve();
     letzterVersuch = Date.now();
     abgleichLaeuft = (async () => {
@@ -777,7 +778,15 @@
       if (navigator.onLine === false) throw new Error('Ohne Netz nicht möglich.');
       const o = String(unterordner || '').replace(/[\/\\]/g, '-').trim();
       if (!o || o.startsWith('.')) throw new Error('Ungültiger Ordnername.');
-      for (const d of dateienListe) await hochladen(`${EINSATZ}/${bereich}/${o}/${String(d.name).replace(/[\/\\]/g, '-')}`, new Uint8Array(await d.blob.arrayBuffer()));
+      await gespeichertLaden();
+      for (const d of dateienListe) {
+        const pfadM = `${EINSATZ}/${bereich}/${o}/${String(d.name).replace(/[\/\\]/g, '-')}`, daten = await d.blob.arrayBuffer();
+        const r = await hochladen(pfadM, new Uint8Array(daten));
+        // eigene Ablage gleich offline halten – sonst lädt der Abgleich die eben hochgeladenen PDFs wieder herunter
+        const lower = r.path_lower || pfadM.toLowerCase();
+        if (r.rev && wahl[lower] !== 'online') await SPx.setze('dateien', lower, { rev: r.rev, daten, typ: d.blob.type || mimeVon(d.name) }).then(() => { offlineRevs[lower] = r.rev; }).catch(() => {});
+      }
+      await SPx.setze('meta', 'einsatz-offline', offlineRevs).catch(() => {});
       letzterVersuch = 0;
       einsatzAbgleich(false);
     },
