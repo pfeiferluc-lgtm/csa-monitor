@@ -59,7 +59,6 @@
   .st-suche input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink);
     padding: .62rem 0; margin: 0; -webkit-appearance: none; appearance: none; }
   .st-suche input::placeholder { color: var(--muted); }
-  .st-suche input::-webkit-search-cancel-button { display: none; }
   .st-suche button { font: inherit; font-size: var(--schrift-m); font-weight: 700; color: #fff; background: var(--akzent); border: 0; border-radius: var(--radius-m);
     padding: .68rem 1.05rem; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
   .st-suche button:active { filter: brightness(.9); }

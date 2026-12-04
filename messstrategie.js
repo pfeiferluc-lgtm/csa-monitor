@@ -1,14 +1,14 @@
-// Messen mit Prüfröhrchen nach der Dräger-Messstrategie 1.5 (Feuerwehr): Messvorgehen bei Bränden, bei bekannten und bei
+// Messen mit Prüfröhrchen nach der Dräger-Messstrategie 1.6 (Feuerwehr): Messvorgehen bei Bränden, bei bekannten und bei
 // unbekannten Gefahrstoffen (Blatt A–E), Auswertung, Simultantest-Sets. Einsatztoleranzwerte (ETW) nach vfdb-Richtlinie 10/01,
 // Anlage 1 (Stand Januar 2023). Nur Daten und reine Logik – läuft im Browser (window.GSZMessen) und in Node (Tests).
-// Quellen im Dropbox-App-Ordner: Einsatz › Messen › „Messstrategie Dräger 1.5“, „Simultantest-Sets Dräger – Produktinfo“,
+// Quellen im Dropbox-App-Ordner: Einsatz › Messen › Dräger-Prüfröhrchen › „Messstrategie Dräger 1.6“, „Simultantest-Sets Dräger – Produktinfo“,
 // „Einsatztoleranzwerte ETW (vfdb 2023)“. Maßgeblich bleiben Aufdruck und Gebrauchsanweisung des jeweiligen Röhrchens.
 'use strict';
 (function (wurzel, fabrik) {
   if (typeof module === 'object' && module.exports) module.exports = fabrik();
   else wurzel.GSZMessen = fabrik();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const QUELLE = 'Dräger Messstrategie 1.5 · ETW nach vfdb-RL 10/01 (2023)';
+  const QUELLE = 'Dräger Messstrategie 1.6 · ETW nach vfdb-RL 10/01 (2023)';
 
   // ---------------------------------------------------------------- Röhrchen des Messkonzepts (Nr. 1–18, Blatt A–E)
   // stufen: Hubzahlen mit Messdauer und Messbereich; empf = in der Messanleitung hervorgehoben (optimale Hubzahl für den ETW-Bereich)
@@ -37,9 +37,9 @@
       stufen: [{ n: 20, s: 300, von: 200, bis: 3000, empf: true }], zeigt: 'Hauptsächlich Benzin-Kohlenwasserstoffe, sowie Alkohole, Aromaten, Ester, Ether, Aldehyde, Ketone.' },
     { nr: 10, name: 'Chlor 0,2/a', stoff: 'Chlor', etw1: 2, etw4: 1, umschlag: ['weiß', 'gelb-orange'],
       stufen: [{ n: 1, s: 20, von: 3, bis: 30 }, { n: 10, s: 180, von: 0.2, bis: 3, empf: true }], zeigt: 'Brom, Chlordioxid, Stickstoffdioxid werden auch angezeigt.' },
-    { nr: 11, name: 'Nitrose Gase 0,2/a', stoff: 'Stickstoffdioxid', etw1: 12, etw4: 8.2, umschlag: ['graugrün', 'blaugrau'],
-      stufen: [{ n: 5, s: 75, von: 0.2, bis: 6, empf: true }],
-      zeigt: 'Chlor und Ozon werden auch angezeigt und verfälschen ggf. das Messergebnis. Stickstoffdioxid über 300 ppm kann die Anzeigeschicht ausbleichen.' },
+    { nr: 11, name: 'Nitrose Gase 2/a', stoff: 'Stickstoffdioxid', etw1: 12, etw4: 8.2, umschlag: ['gelb', 'blaugrau'],
+      stufen: [{ n: 5, s: 60, von: 5, bis: 100 }, { n: 10, s: 120, von: 2, bis: 50, empf: true }],
+      zeigt: 'Chlor und Ozon werden ebenfalls angezeigt, jedoch mit unterschiedlicher Empfindlichkeit.' },
     { nr: 12, name: 'Phosgen 0,02/a', stoff: 'Phosgen', etw1: 0.3, etw4: 0.08, umschlag: ['weiß', 'rot'],
       stufen: [{ n: 20, s: 360, von: 0.02, bis: 1, empf: true }], zeigt: 'Phosgen in hohen Konzentrationen kann die Anzeigeschicht ausbleichen.' },
     { nr: 13, name: 'Phosphorwasserstoff 0,1/c', stoff: 'Phosphorwasserstoff', etw1: 2, etw4: 0.5, pid: true, umschlag: ['gelb', 'rot'],
@@ -136,7 +136,7 @@
     return { schritte, naechste, optional, blaetter };
   }
 
-  // ---------------------------------------------------------------- Auswertung (Messstrategie S. 21)
+  // ---------------------------------------------------------------- Auswertung (Messstrategie S. 25)
   const AUSWERTUNG = {
     1: 'Sauer reagierende Substanzen wie Salzsäure', 2: 'Basische Gase wie Ammoniak, Hydrazin, Anilin und Ethylendiamin', 4: 'Schwefelwasserstoff',
     5: 'Kohlenstoffmonoxid – Querempfindlichkeit des Dräger-XXS-CO-Sensors auf Ethen, Ethin und Wasserstoff beachten',
@@ -160,7 +160,7 @@
     if (z && z.ph === 'sauer' && BLATT.B.nr.every(neg)) aus.push({ nr: [], art: 'hinweis', text: 'pH < 7 ohne Anzeige auf Blatt B: ggf. schwerflüchtige Säure (Schwefelsäure, Phosphorsäure, Sulfonsäure)' });
     return aus;
   }
-  // Ex-Sensor und PID als Zusatzinformation (Messstrategie S. 21)
+  // Ex-Sensor und PID als Zusatzinformation (Messstrategie S. 25)
   function exPid(ex, pid) {
     if (ex === null || ex === undefined || pid === null || pid === undefined) return null;
     if (ex && pid) return { text: 'Anzeige Ex und PID', stoffe: ['Ammoniak', 'Toluol', 'Ethylacetat', 'Aceton'] };
@@ -172,44 +172,49 @@
 
   // ---------------------------------------------------------------- Bewertung eines Messwerts gegen ETW und Messbereich
   const zahl = v => { if (v === null || v === undefined || String(v).trim() === '') return null; const z = Number(String(v).replace(',', '.').trim()); return Number.isFinite(z) ? z : null; };
+  // stufe.faktor: Messung über Querempfindlichkeit, Messwert = Anzeige × faktor (von/bis gelten für den Messwert)
   function bewerten(r, wert, huebe) {
-    const w = zahl(wert);
-    if (!r || w === null) return null;
+    const roh = zahl(wert);
+    if (!r || roh === null) return null;
     const st = (r.stufen || []).find(s => s.n === Number(huebe)) || null;
+    const w = st && st.faktor ? Math.round(roh * st.faktor * 1000) / 1000 : roh;
     const bereich = st && st.bis !== undefined ? { von: st.von, bis: st.bis } : null;
     const aus = { wert: w, einheit: r.einheit, stufe: 'unter', text: '', bereich: '' };
     if (r.etw1 !== null && r.etw1 !== undefined && w >= r.etw1) { aus.stufe = 'etw1'; aus.text = `ETW-1 (${zahlText(r.etw1)} ${r.einheit}) erreicht`; }
     else if (r.etw4 !== null && r.etw4 !== undefined && w >= r.etw4) { aus.stufe = 'etw4'; aus.text = `ETW-4 (${zahlText(r.etw4)} ${r.einheit}) erreicht${r.etw1 ? `, unter ETW-1 (${zahlText(r.etw1)})` : ''}`; }
     else if (r.etw4 !== null && r.etw4 !== undefined) aus.text = `unter ETW-4 (${zahlText(r.etw4)} ${r.einheit})`;
     else { aus.stufe = 'ohne'; aus.text = 'kein ETW festgelegt'; }
+    if (st && st.faktor) aus.text = `Messwert ${zahlText(w)} ${r.einheit} (Anzeige ${zahlText(roh)} × ${st.faktor}): ${aus.text}`;
     if (bereich && w > bereich.bis) aus.bereich = `über dem Messbereich (${zahlText(bereich.von)}–${zahlText(bereich.bis)} ${r.einheit}) – mit weniger Hüben wiederholen`;
     else if (bereich && w > 0 && w < bereich.von) aus.bereich = `unter dem Messbereich (ab ${zahlText(bereich.von)} ${r.einheit})${(r.stufen || []).some(s => s.n > Number(huebe)) ? ' – mit mehr Hüben wiederholen' : ''}`;
     return aus;
   }
   function zahlText(z) { if (z === null || z === undefined) return '–'; return String(Math.round(z * 1000) / 1000).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
-  // ---------------------------------------------------------------- Brände: Simultantest-Sets und Einzelröhrchen (Messstrategie S. 10)
+  // ---------------------------------------------------------------- Brände: Simultantest-Sets und Einzelröhrchen (Messstrategie S. 10–11; Sets I–III S. 16–18, Begasung S. 27–28)
   // marken: [1. Markierung, 2. Markierung] in ppm (null = keine); Leitsubstanzen-Set: 1. Marke = ETW-4, 2. Marke = ETW-1
   const SETS = [
-    { id: 'leit', name: 'Simultantest Leitsubstanzen vfdb (Brandrauch)', huebe: 20, bestellnr: '8101736', brand: true,
+    { id: 'leit', name: 'Simultantest Leitsubstanzen vfdb (Brandrauch)', huebe: 20, bestellnr: '8103170', brand: true,
       hinweis: 'Markierungen nach vfdb-RL 10/01: 1. Marke = ETW-4, 2. Marke = ETW-1.',
       kanaele: [{ name: 'Kohlenstoffmonoxid', marken: [33, 83], etw4: 33, etw1: 83 }, { name: 'Blausäure', marken: [3.5, 7.1], etw4: 3.5, etw1: 7.1 },
-        { name: 'Salzsäure', marken: [11, 22], etw4: 11, etw1: 22, anm: 'Die Messstrategie 1.5 nennt auf dem Brand-Blatt 5,4 ppm für ETW-4; vfdb (2023) und Dräger-Produktinformation nennen 11 ppm. Maßgeblich ist die Markierung auf dem Röhrchen.' },
+        { name: 'Salzsäure', marken: [11, 22], etw4: 11, etw1: 22, anm: 'Messstrategie 1.6 widersprüchlich: ETW-4 5,4 ppm (Brand-Blatt S. 10) oder 11 ppm (S. 11, 30, Stoffblatt, vfdb). Ohne Anzeige im Zweifel Einzelröhrchen Salzsäure 0,2/a (2 Hübe, ab 3 ppm).' },
         { name: 'Nitrose Gase', marken: [8.2, 12], etw4: 8.2, etw1: 12 }, { name: 'Formaldehyd', marken: [1, null], etw4: 1, etw1: null, anm: 'ETW-1 von vfdb nicht festgelegt.' }] },
     { id: 'set1', name: 'Simultantest-Set I (anorganische Brandgase)', huebe: 10, bestellnr: '8101735', brand: true,
+      // Kanal-Reihenfolge bleibt (gespeicherte Ergebnisse hängen am Index); die Lage im Halter steht im Hinweis
+      hinweis: 'Lage im Halter (Messstrategie S. 11): 1 Saure Gase, 2 Blausäure, 3 Kohlenstoffmonoxid, 4 Basische Gase, 5 Nitrose Gase.',
       kanaele: [{ name: 'Kohlenstoffmonoxid', marken: [30, 150], etw4: 33, etw1: 83 }, { name: 'Blausäure', marken: [null, 9.5], etw4: 3.5, etw1: 7.1 },
-        { name: 'Salzsäure', marken: [2, 10], etw4: 11, etw1: 22, gruppe: 'Mineralsäuren', anm: 'Kanal „Saure Gase“ (Leitstoff Salzsäure).' }, { name: 'Nitrose Gase (NO₂)', marken: [null, 2.5], etw4: 8.2, etw1: 12 },
-        { name: 'Ammoniak', marken: [30, 150], etw4: 110, etw1: 160, gruppe: 'Amine', anm: 'Kanal „Basische Gase“ (Leitstoff Ammoniak).' }] },
-    { id: 'set2', name: 'Simultantest-Set II (anorganische Brandgase)', huebe: null, bestellnr: '8101736',
+        { name: 'Saure Gase (Salzsäure)', marken: [2, 10], etw4: 11, etw1: 22, gruppe: 'Mineralsäuren' }, { name: 'Nitrose Gase (NO₂)', marken: [null, 2.5], etw4: 8.2, etw1: 12 },
+        { name: 'Basische Gase (Ammoniak)', marken: [30, 150], etw4: 110, etw1: 160, gruppe: 'Amine' }] },
+    { id: 'set2', name: 'Simultantest-Set II (anorganische Brandgase)', huebe: 10, bestellnr: '8101736',
       kanaele: [{ name: 'Schwefeldioxid', marken: [null, 10], etw4: 0.75, etw1: 0.75 }, { name: 'Chlor', marken: [null, 2.5], etw4: 1, etw1: 2 },
         { name: 'Schwefelwasserstoff', marken: [5, 25], etw4: 20, etw1: 27 }, { name: 'Phosphorwasserstoff', marken: [null, 0.3], etw4: 0.5, etw1: 2 },
         { name: 'Phosgen', marken: [null, 0.5], etw4: 0.08, etw1: 0.3 }] },
-    { id: 'set3', name: 'Simultantest-Set III (organische Dämpfe)', huebe: null, bestellnr: '8101770',
+    { id: 'set3', name: 'Simultantest-Set III (organische Dämpfe)', huebe: 10, bestellnr: '8101770',
       kanaele: [{ name: 'Ketone (Aceton)', marken: [500, 2500], etw4: 500, etw1: null, gruppe: 'Ketone' }, { name: 'Aromaten (Toluol)', marken: [50, 250], etw4: 310, etw1: 560, gruppe: 'Aromaten' },
         { name: 'Alkohole (Methanol)', marken: [200, 1000], etw4: 720, etw1: null, gruppe: 'Alkohole' }, { name: 'Aliphatische KW (n-Hexan)', marken: [50, 100], etw4: 2900, etw1: 2900, gruppe: 'Benzinkohlenwasserstoffe' },
         { name: 'Chlorierte KW (Perchlorethylen)', marken: [20, 100], etw4: 120, etw1: 230, gruppe: 'Chlorkohlenwasserstoffe' }] },
-    // Begasung (Container, Laderäume): je Kanal eine Markierung (Dräger-Produktinformation Simultantest-Sets)
-    { id: 'beg1', name: 'Simultantest-Set Begasung I', huebe: null, bestellnr: '8103410', begasung: true,
+    // Begasung (Container, Laderäume): je Kanal eine Markierung (Set I: Messstrategie S. 28; Set II nur Dräger-Produktinformation Simultantest-Sets)
+    { id: 'beg1', name: 'Simultantest-Set Begasung I', huebe: 50, bestellnr: '8103410', begasung: true,
       kanaele: [{ name: 'Formaldehyd', marken: [1, null], etw4: 1, etw1: null }, { name: 'Phosphorwasserstoff', marken: [0.1, null], etw4: 0.5, etw1: 2 },
         { name: 'Blausäure', marken: [10, null], etw4: 3.5, etw1: 7.1 }, { name: 'Methylbromid', marken: [5, null], etw4: null, etw1: null }, { name: 'Ammoniak', marken: [50, null], etw4: 110, etw1: 160 }] },
     { id: 'beg2', name: 'Simultantest-Set Begasung II', huebe: null, bestellnr: '8103380', begasung: true,
@@ -217,12 +222,17 @@
         { name: 'Blausäure', marken: [10, null], etw4: 3.5, etw1: 7.1 }, { name: 'Methylbromid', marken: [0.5, null], etw4: null, etw1: null }, { name: 'Ethylenoxid', marken: [1, null], etw4: 14, etw1: 45 }] },
   ];
   // Einzelröhrchen nach dem Simultantest bei Bränden (Messstrategie S. 10): Nr. und Hubzahl
-  const BRAND_EINZEL = [{ nr: 17, huebe: 10 }, { nr: 16, huebe: 2 }, { nr: 11, huebe: 2 }, { nr: 14, huebe: 10 }];
+  const BRAND_EINZEL = [{ nr: 17, huebe: 10 }, { nr: 16, huebe: 2 }, { nr: 11, huebe: 10 }, { nr: 14, huebe: 10 }];
   const BRAND_MEHRGAS = ['ex', 'o2', 'co', 'co2'];
   // Ablesung am Simultantest: 0 = keine Anzeige, 1 = 1. Marke erreicht, 2 = 2. Marke erreicht → Bewertung gegen ETW
   function kanalBewerten(k, stufe) {
     stufe = Number(stufe);
-    if (!stufe) return { stufe: 'unter', text: k.marken[0] !== null ? `unter ${zahlText(k.marken[0])} ppm` : (k.marken[1] !== null ? `unter ${zahlText(k.marken[1])} ppm` : 'keine Anzeige') };
+    if (!stufe) {
+      const m = k.marken[0] ?? k.marken[1];
+      // Liegt die erste Marke über ETW-4, schließt „keine Anzeige“ die ETW-4 nicht aus
+      if (m != null && k.etw4 != null && m > k.etw4) return { stufe: 'offen', text: `unter ${zahlText(m)} ppm – ETW-4 (${zahlText(k.etw4)} ppm) nicht ausgeschlossen, Einzelröhrchen messen` };
+      return { stufe: 'unter', text: m != null ? `unter ${zahlText(m)} ppm` : 'keine Anzeige' };
+    }
     const ab = stufe === 2 ? k.marken[1] : k.marken[0];
     if (ab === null || ab === undefined) return null;
     const s = k.etw1 !== null && k.etw1 !== undefined && ab >= k.etw1 ? 'etw1' : k.etw4 !== null && k.etw4 !== undefined && ab >= k.etw4 ? 'etw4' : 'unter';
@@ -230,7 +240,7 @@
   }
 
   // ---------------------------------------------------------------- Querempfindlichkeiten: welches Röhrchen zeigt (auch) welchen Stoff an
-  // Aus den Stoffblättern (Kapitel III, Seite s) und der Messstrategie (Blatt A–E, Auswertung S. 21). nr = Röhrchen des Messkonzepts.
+  // Aus den Stoffblättern (Kapitel III, gedruckte Seite s; in 1.6 PDF-Seite s + 9) und der Messstrategie (Blatt A–E, Auswertung S. 25). nr = Röhrchen des Messkonzepts.
   // stoffe: ausdrücklich genannte Stoffe oder Stoffgruppen (siehe GRUPPEN). Angezeigt heißt: Verfärbung – die Skala gilt nur für den Hauptstoff.
   const QUER = [
     { r: 'Formaldehyd 0,2/a', nr: 14, s: 47, stoffe: ['Styrol', 'Vinylacetat', 'Acetaldehyd', 'Acrolein', 'Dieselkraftstoff', 'Furfurylalkohol'], wie: 'mit gelbbrauner Farbe (Formaldehyd: rosa)', farbe: 'gelbbraun' },
@@ -251,8 +261,8 @@
     { r: 'Epichlorhydrin 5/c', s: 40, stoffe: ['Chlorkohlenwasserstoffe', 'Halogene', 'Mineralsäuren'], wie: 'Chlorkohlenwasserstoffe mit unterschiedlicher Empfindlichkeit; freie Halogene und Halogenwasserstoffsäuren werden ebenfalls angezeigt' },
     { r: 'Essigsäure 5/a', s: 41, stoffe: ['organische Säuren'], wie: 'gleiche Farbe, teils unterschiedliche Empfindlichkeit' },
     { r: 'Essigsäure 5/a', s: 41, stoffe: ['Mineralsäuren'], wie: 'mit roter Farbe und unterschiedlicher Empfindlichkeit', farbe: 'rot' },
-    { r: 'Ethanol 100/a', s: 42, stoffe: ['Methanol', 'Tetrahydrofuran'], wie: 'mit ähnlicher Empfindlichkeit' },
-    { r: 'Ethanol 100/a', s: 42, stoffe: ['Alkohole'], wie: 'keine Unterscheidung der Alkohole; höhere Alkohole mit stark abnehmender Empfindlichkeit' },
+    { r: 'Alkohol 10/a', s: 42, stoffe: ['Methanol', 'Ethanol', 'iso-Propanol', 'n-Butanol'], wie: 'mit gleicher Empfindlichkeit (Stoffblätter Ethanol und Methanol)' },
+    { r: 'Alkohol 10/a', s: 42, stoffe: ['n-Propanol', '2-Butanol', 'iso-Butanol', 'tert-Butanol'], wie: 'mit halber Empfindlichkeit – Anzeige × 2 = Messwert' },
     { r: 'Fluor 0,1/a', s: 45, stoffe: ['Stickstoffdioxid', 'Chlor', 'Chlordioxid'], wie: 'mit unterschiedlicher Empfindlichkeit' },
     { r: 'Fluorwasserstoff 0,5/a', s: 46, stoffe: ['Mineralsäuren', 'Salzsäure', 'Salpetersäure'], wie: 'werden ebenfalls angezeigt' },
     { r: 'Hexan 10/a', s: 48, stoffe: ['Benzinkohlenwasserstoffe'], wie: 'mit unterschiedlicher Empfindlichkeit, keine Unterscheidung möglich' },
@@ -260,14 +270,15 @@
     { r: 'Hydrazin 0,25/a', s: 49, stoffe: ['Amine', 'Ammoniak'], wie: 'mit unterschiedlicher Empfindlichkeit' },
     { r: 'Kohlenstoffdioxid 0,5%/a', nr: 15, s: 50, stoffe: ['Schwefeldioxid'], wie: 'mit dreifach geringerer Empfindlichkeit' },
     { r: 'Schwefelkohlenstoff 5/a', s: 51, stoffe: ['Benzinkohlenwasserstoffe', 'Aromaten'], wie: 'aliphatische und aromatische Kohlenwasserstoffe mit unterschiedlicher Empfindlichkeit' },
-    { r: 'Methanol 20/a', s: 53, stoffe: ['Alkohole'], wie: 'keine Unterscheidung der Alkohole; höhere Alkohole mit stark abnehmender Empfindlichkeit' },
-    { r: 'Methanol 20/a', s: 53, stoffe: ['Ether', 'Xylole'], wie: 'mit unterschiedlicher Empfindlichkeit' },
     { r: 'Mercaptan 0,1/a', s: 54, stoffe: ['Propylmercaptan', 'tert.-Butylmercaptan', 'Mercaptane'], wie: 'mit geringerer Empfindlichkeit' },
     { r: 'Phosphorwasserstoff 0,1/c', nr: 13, s: 55, stoffe: ['Arsenwasserstoff', 'Schwefelwasserstoff'], wie: 'mit unterschiedlicher Empfindlichkeit' },
     { r: 'Salpetersäure 1/a', s: 56, stoffe: ['Stickstoffdioxid'], wie: '50 ppm Stickstoffdioxid zeigen wie 3 ppm Salpetersäure' },
     { r: 'Schwefeldioxid 0,5/a', nr: 18, s: 57, stoffe: ['Schwefelwasserstoff'], wie: 'wird mit angezeigt (Blatt B)' },
     { r: 'Schwefelwasserstoff 2/b', nr: 4, s: 58, stoffe: ['Mercaptane'], wie: 'nur in hohen Konzentrationen (Blatt D)' },
-    { r: 'Nitrose Gase 0,2/a', nr: 11, s: 59, stoffe: ['Chlor', 'Ozon', 'Stickstoffmonoxid'], wie: 'Chlor und Ozon mit unterschiedlicher Empfindlichkeit, Stickstoffmonoxid erhöht die Anzeige' },
+    { r: 'Nitrose Gase 2/a', nr: 11, s: 59, stoffe: ['Chlor', 'Ozon'], wie: 'mit unterschiedlicher Empfindlichkeit' },
+    { r: 'Nitrose Gase 2/a', nr: 11, stoffe: ['Stickstoffmonoxid'], wie: 'wird mit erfasst – Nitrose Gase = Stickstoffmonoxid und Stickstoffdioxid (Auswertung)' },
+    { r: 'Ammoniak 0,25/a', s: 43, stoffe: ['Ethylendiamin'], wie: 'über Querempfindlichkeit: Anzeige × 4 = Messwert in ppm (die App rechnet beim Bewerten um)' },
+    { r: 'Ammoniak 0,25/a', s: 43, stoffe: ['Amine'], wie: 'andere basische Stoffe mit unterschiedlicher Empfindlichkeit' },
     { r: 'Styrol 10/b', s: 60, stoffe: ['Xylole', 'Toluol', 'Butadien', 'Ethylbenzol'], wie: 'stören die Anzeige (reagieren mit dem Formaldehyd-Schwefelsäure-System)' },
     { r: 'Perchlorethylen 2/a', nr: 6, s: 61, stoffe: ['Chlorkohlenwasserstoffe', 'Halogene', 'Mineralsäuren'], wie: 'andere Chlorkohlenwasserstoffe, freie Halogene und Halogenwasserstoffsäuren' },
     { r: 'Tetrachlorkohlenstoff 1/a', s: 62, stoffe: ['Chlorpikrin', 'Phosgen'], wie: 'mit etwa gleicher Empfindlichkeit' },
@@ -289,8 +300,6 @@
   const NICHT = [
     { r: 'Aceton 100/b', s: 25, stoffe: ['Ester'], text: 'Ester werden nicht angezeigt.' },
     { r: 'Chlorbenzol 5/a', s: 34, stoffe: ['Methylenchlorid', 'Dichlormethan'], text: 'Methylenchlorid stört die Anzeige nicht.' },
-    { r: 'Ethanol 100/a', s: 42, stoffe: ['Benzinkohlenwasserstoffe', 'Ketone', 'Ester', 'Ether', 'Chlorkohlenwasserstoffe', 'Formaldehyd', 'Benzol', 'Toluol'], text: 'Aliphatische Benzinkohlenwasserstoffe, Ketone, Ester, Ether, Halogenkohlenwasserstoffe sowie Formaldehyd, Benzol und Toluol werden nicht angezeigt.' },
-    { r: 'Methanol 20/a', s: 53, stoffe: ['Benzinkohlenwasserstoffe', 'Ketone', 'Ester', 'Chlorkohlenwasserstoffe', 'Benzol'], text: 'Aliphatische Benzinkohlenwasserstoffe, Ketone, Ester, Halogenkohlenwasserstoffe und Benzol werden nicht angezeigt.' },
     { r: 'Toluylendiisocyanat 0,02/a', s: 64, stoffe: ['Isocyanate'], text: 'Andere Isocyanate werden nicht angezeigt.' },
     { r: 'Polytest', nr: 3, stoffe: ['Methan', 'Ethan', 'Wasserstoff', 'Kohlenstoffdioxid'], text: 'Nicht angezeigt werden z. B. Methan, Ethan, Wasserstoff, Kohlenstoffdioxid.' },
   ];
@@ -298,7 +307,7 @@
   const GRUPPEN = {
     'Ketone': ['Aceton', 'Butanon', 'Methylethylketon', 'MEK', 'Methylisobutylketon', 'MIBK', 'Cyclohexanon'],
     'Aldehyde': ['Formaldehyd', 'Acetaldehyd', 'Acrolein', 'Propionaldehyd'],
-    'Alkohole': ['Methanol', 'Ethanol', 'Propanol', 'Isopropanol', '2-Propanol', 'Butanol'],
+    'Alkohole': ['Methanol', 'Ethanol', 'Propanol', 'n-Propanol', 'Isopropanol', 'iso-Propanol', '2-Propanol', 'Butanol', 'n-Butanol', '2-Butanol', 'iso-Butanol', 'tert-Butanol'],
     'Aromaten': ['Benzol', 'Toluol', 'Xylol', 'Xylole', 'Ethylbenzol', 'Styrol', 'Cumol'],
     'Benzinkohlenwasserstoffe': ['Benzin', 'Ottokraftstoff', 'Waschbenzin', 'Hexan', 'n-Hexan', 'Heptan', 'Octan', 'Oktan'],
     'Chlorkohlenwasserstoffe': ['Dichlormethan', 'Methylenchlorid', 'Chloroform', 'Trichlormethan', 'Tetrachlorkohlenstoff', 'Tetrachlormethan', 'Trichlorethen', 'Trichlorethylen',
@@ -314,7 +323,7 @@
     'sauer reagierende Stoffe': ['Salzsäure', 'Chlorwasserstoff', 'Salpetersäure', 'Essigsäure', 'Schwefeldioxid'],
     'Isocyanate': ['Methylisocyanat', 'Hexamethylendiisocyanat', 'HDI', 'MDI'],
   };
-  const ALIAS = { 'diesel': 'Dieselkraftstoff', 'xylol': 'Xylole', 'oktan': 'Octan', 'blausäure': 'Cyanwasserstoff', 'phosphin': 'Phosphorwasserstoff', 'ethin': 'Acetylen', 'acetylen': 'Ethin' };
+  const ALIAS = { 'diesel': 'Dieselkraftstoff', 'xylol': 'Xylole', 'oktan': 'Octan', 'blausäure': 'Cyanwasserstoff', 'phosphin': 'Phosphorwasserstoff', 'ethin': 'Acetylen', 'acetylen': 'Ethin', 'isopropanol': 'iso-Propanol' };
   const norm = t => String(t || '').toLowerCase().replace(/[‐-]/g, '-').trim();
   // Suche: q → { direkt: [Treffer mit ausdrücklich genanntem Stoff], gruppe: [Treffer über die Stoffgruppe], nicht: [ausdrücklich nicht], sets: [Simultantest-Kanäle] }
   function quersuche(q) {

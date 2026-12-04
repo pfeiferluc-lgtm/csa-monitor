@@ -5,6 +5,18 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.25.0', datum: '2026-12-04', punkte: [
+    'AAO: Im Fahrzeugpool zeigt eine violette Seitenleiste, wer nach Alarmstichwort und Einsatzort alarmiert ist – mit Gemeinde, Verbandsgemeinde und Teilbereich (West, Mitte, Ost). Die alarmierten Fahrzeuge sind im Pool markiert, „Alle zuweisen“ übernimmt sie in den Einsatz. Das Gebiet lässt sich von Hand ändern.',
+    'Einstellungen › AAO: je Stichwort eine Grund-AAO für den ganzen Kreis, dazu Abweichungen je Teilbereich und je Verbandsgemeinde, Fahrzeug für Fahrzeug. Unterstichworte folgen ihrer Grundstufe, bis sie eine eigene Liste bekommen. Die Gemeindegrenzen sind in der App, auch ohne Netz.',
+    'Messen › Messgeräte: Zu jedem gesuchten Stoff steht oben „Womit messen?“ – Dräger-Prüfröhrchen, X-am 5000 (Ex, O₂, CO, CO₂), Polytec IV, PID Tiger (CBRN-Erkundungswagen, TE Hahnstätten – anfordern) und Sauerstoffabfall, je mit Bild, Eignung und Hinweis. Für den PID Tiger stehen Faktor und Alarmwert aus der BBK-Stoffliste (rund 600 Stoffe) dabei. Die Übersicht „Messgeräte“ zeigt alle Geräte mit ihren Grenzen.',
+    'Polytec IV (Gastec Nr. 27): Welche Schicht sich bei welchem Stoff ab wie viel ppm verfärbt, als Tabelle und als Zeichnung des Röhrchens. Liegt die Nachweisgrenze über dem ETW-4, steht eine Warnung dabei.',
+    'Sauerstoffabfall: Rechner für den Fremdgasanteil aus der O₂-Anzeige – für erstickende Gase wie Stickstoff oder Argon und für Stoffe, die kein Gerät direkt misst.',
+    'Prüfröhrchen nach der Dräger-Messstrategie 1.6: Nitrose Gase 2/a (10 Hübe), Alkohol 10/a statt Ethanol 100/a und Methanol 20/a, Ethylendiamin über Ammoniak 0,25/a (Anzeige × 4), neue Hubzahlen der Simultantest-Sets, neue Röhrchenfotos.',
+    'Sicherheit: Zeigt ein Simultantest-Kanal oder Röhrchen nichts an, obwohl die erste Marke bzw. Nachweisgrenze über dem ETW-4 liegt (z. B. Blausäure in Set I, Schwefeldioxid in Set II), meldet die App „ETW-4 offen“ statt „unter ETW-4“.',
+    'Karten: stufenlos und flüssiger zoombar, ohne helle Kachelfugen. Knopf links oben wechselt Straße, Luftbild (mit Straßen und Orten) und Gelände (Höhenlinien, OpenTopoMap).',
+    'Abschnitte: Die Fahrzeuge füllen den Platz im Abschnitt – große Kacheln mit Bild untereinander, bei Platzmangel nebeneinander, erst dann kompakt.',
+    'Suchfelder: Ein Kreuz rechts im Feld löscht die Eingabe.',
+  ] },
   { version: '2.24.0', datum: '2026-12-04', punkte: [
     'Messprotokoll: Zu jeder Messung (X-am und Prüfröhrchen) gibt es das Probenahmeprotokoll RLP, zu jeder Probe den Probenbegleitschein – auf dem Originalformular, vorbelegt aus der App und direkt auf dem Formular zu ergänzen. Als PDF oder Bild teilen und speichern.',
     'Karte: Ein Tipp auf einen Messpunkt oder eine Probe öffnet ein kleines Fenster mit Nummer, Art der Messung, Uhrzeit, Bewertung und Werten. „Öffnen“ führt zur Messung bzw. Probe.',

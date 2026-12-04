@@ -89,6 +89,9 @@
   :root .ez-un, :root .lg-voll-auf, :root .lg-voll-zu { min-height: 44px; }
   :root .ez-filter button, :root .ez-anordnung button, :root .lg-seg button, :root .lg-kompass button { min-height: 44px; min-width: 44px; border-radius: var(--radius-m); }
   :root .st-suche input, :root .ez-suchfeld input, :root .st-suche button { min-height: 44px; }
+  /* Suchfelder: großes Lösch-Kreuz, sobald etwas drinsteht (eigenes X nur in der Stoffsuche des Einsatzes) */
+  :where(input[type="search"])::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 1.75rem; height: 1.75rem; margin-inline-start: .4rem;
+    opacity: 1; pointer-events: auto; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23858b94'/%3E%3Cpath d='M8 8l8 8M16 8l-8 8' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
   :root .ez-anordnung button { min-width: 44px; }
   :root .ez-db-suche, :root .eb-feld input, :root .eb-feld select, :root .aw-werkzeuge input { min-height: 44px; }
   :root .st-neu .zu { width: 44px; height: 44px; }

@@ -1,4 +1,4 @@
-// Messen mit Prüfröhrchen – interaktiv nach der Dräger-Messstrategie 1.5 (Daten und Ablauf: messstrategie.js, Stoffblätter:
+// Messen mit Prüfröhrchen – interaktiv nach der Dräger-Messstrategie 1.6 (Daten und Ablauf: messstrategie.js, Stoffblätter:
 // messstrategie-stoffe.js). Ansichten: #messen (Lage wählen, Protokoll), #messen/unbekannt (geführter Ablauf Blatt A–E),
 // #messen/brand (Simultantest und Einzelröhrchen), #messen/bekannt[/<CAS>] (Stoffblatt und passendes Röhrchen).
 // Je Röhrchen: Hubzahl wählen, Ergebnis eintragen, sofort gegen ETW-4/ETW-1 bewertet.
@@ -17,6 +17,8 @@
     stoff: SVG('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/>'),
     haken: SVG('<path d="m5 12 5 5 9-10"/>', 2.6), kreuz: SVG('<path d="M6 6l12 12M18 6 6 18"/>', 2.4),
     pfeil: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>'), doku: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'),
+    geraet: SVG('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="8.5" y="5" width="7" height="5" rx="1"/><path d="M9 14h.01M12 14h.01M15 14h.01M9 17.5h6"/>', 1.8),
+    o2: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="system-ui, sans-serif">O₂</text></svg>',
     neu: SVG('<path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10M4 14a8 8 0 0 0 14 4l2-4"/>'),
   };
   const zt = M.zahlText, uhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -48,7 +50,7 @@
   .ms-lage svg { width: 2rem; height: 2rem; color: var(--ink2); grid-row: span 2; }
   .ms-lage b { font-size: var(--schrift-m); } .ms-lage span { color: var(--ink2); font-size: var(--schrift-s); grid-column: 2; } .ms-lage .pf { grid-row: 1 / span 2; grid-column: 3; color: var(--muted); display: flex; align-items: center; } .ms-lage .pf svg { width: 1.3rem; height: 1.3rem; color: inherit; }
   .ms-kopfzeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .55rem; }
-  #ms-punkt > * { max-width: 48rem; }
+  #ms-punkt { max-width: 48rem; }
   .ms-feld { display: flex; flex-direction: column; gap: .25rem; font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
   .ms-feld input, .ms-feld select { font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; padding: 0 .65rem; border-radius: var(--radius-m); border: 1px solid var(--line);
     background: var(--surface2); color: var(--ink); box-sizing: border-box; width: 100%; font-variant-numeric: tabular-nums; }
@@ -138,12 +140,26 @@
   .ms-set-tab th, .ms-set-tab td { text-align: left; padding: .45rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   .ms-set-tab th { font-size: var(--schrift-xs); color: var(--ink2); font-weight: 600; }
   .ms-set-tab td.z { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ms-set-tab tr.mit-anm td { border-bottom: 0; padding-bottom: .15rem; }   /* Anmerkung als eigene Zeile über die volle Breite darunter */
   .ms-set-bild { width: 100%; max-width: 26rem; border-radius: var(--radius-m); background: #fff; display: block; }
   .ms-set { margin-top: 1.4rem; border: 1px solid var(--rand-stark, var(--rand)) !important; }
   .ms-set > .ms-set-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin: -.8rem -.9rem .8rem; padding: .75rem 1rem .75rem .9rem;
     background: var(--surface3, var(--surface2)); border-bottom: 1px solid var(--rand-stark, var(--rand)); border-radius: var(--rund) var(--rund) 0 0; }
   .ms-set > .ms-set-kopf h2 { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; min-height: 0 !important; font-size: var(--schrift-l) !important; font-weight: 700 !important; color: var(--ink) !important; flex: 1 1 14rem; }
   .ms-set-kopf .ms-schild { font-size: var(--schrift-xs); }
+  .mg-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .6rem; }
+  .mg-geraet { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .35rem .75rem; align-content: start; padding: .75rem; border-radius: var(--radius-l); border: 1px solid var(--line); background: var(--surface); }
+  .mg-geraet.nein { opacity: .65; }
+  .mg-bild { grid-row: span 2; width: 4.5rem; height: 4.5rem; border-radius: var(--radius-m); background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; color: #4a5058; }
+  .mg-bild img { width: 100%; height: 100%; object-fit: contain; } .mg-bild svg { width: 2.2rem; height: 2.2rem; }
+  .mg-kopf b { display: block; font-size: var(--schrift-m); } .mg-kopf small { color: var(--ink2); font-size: var(--schrift-s); }
+  .mg-art { justify-self: start; align-self: start; font-size: var(--schrift-s); font-weight: 650; padding: .1rem .55rem; border-radius: 999px; border: 1.5px solid var(--akzent); color: var(--akzent); }
+  .mg-art.misst { background: var(--akzent); color: #fff; } .mg-art.nein { border-color: var(--line); color: var(--ink2); }
+  .mg-text, .mg-ort, .mg-rohr, .mg-geraet ul, .mg-geraet .knopf { grid-column: 1 / -1; } .mg-text { font-size: var(--schrift-s); } .mg-ort { font-size: var(--schrift-s); color: var(--ink2); }
+  .mg-rohr svg { width: 100%; max-width: 24rem; height: auto; display: block; }
+  .mg-geraet ul { margin: .2rem 0 0; padding-left: 1.1rem; font-size: var(--schrift-s); } .mg-geraet li + li { margin-top: .2rem; }
+  .mg-empf { max-width: 48rem; margin-bottom: .7rem; padding: .6rem .8rem; border-left: 4px solid var(--akzent); border-radius: var(--radius-m); background: color-mix(in srgb, var(--akzent) 9%, transparent); }
+  .mg-tab { width: 100%; border-collapse: collapse; font-size: var(--schrift-s); } .mg-tab th, .mg-tab td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; } .mg-tab td.z { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ms-warn { padding: .6rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--crit); background: color-mix(in srgb, var(--crit) 10%, var(--surface2)); font-size: var(--schrift-s); }
   `;
   document.head.appendChild(st);
@@ -151,7 +167,7 @@
   // Farben der Röhrchen-Anzeigeschicht (nur zur Orientierung – maßgeblich ist das Röhrchen)
   const FARBE = { 'weiß': '#f3f3f0', 'hellgelb': '#f5e8a3', 'gelb': '#f0d23c', 'dunkelgelb': '#d9a915', 'orange': '#ef8a2c', 'gelb-orange': '#f2a53a', 'rot': '#d23a2e', 'rosa': '#f1a7c6',
     'rosagelb': '#f4c7a6', 'blau': '#2f6fd6', 'blauviolett': '#5a4bb6', 'violett': '#7a49b5', 'braun': '#7b4a25', 'braunviolett': '#6c3e5a', 'grün': '#3f9b4a', 'grünbraun': '#6a6a2c',
-    'mintgrün': '#98d8b8', 'gelbbraun': '#b8893a', 'rötlich-braun': '#8f4a32', 'graublau': '#6f7f97', 'blaugrau': '#7088a5', 'graugrün': '#8b9b84', 'grau': '#9a9a9a', 'braunrot': '#8b3a2a', 'hellbraun': '#b8875a', 'gelbweiß': '#f6f0cf' };
+    'mintgrün': '#98d8b8', 'gelbbraun': '#b8893a', 'rötlich-braun': '#8f4a32', 'graublau': '#6f7f97', 'blaugrau': '#7088a5', 'graugrün': '#8b9b84', 'grau': '#9a9a9a', 'braunrot': '#8b3a2a', 'hellbraun': '#b8875a', 'gelbweiß': '#f6f0cf', 'hellgrau': '#c9cbcc' };
   const farbe = t => { const k = String(t || '').toLowerCase().split(/[ ,(]/)[0]; return FARBE[k] || null; };
   const umschlagHtml = u => { if (!u) return ''; const [von, nach] = Array.isArray(u) ? u : String(u).split('→').map(x => x.trim());
     return `<div class="ms-umschlag"><span>Umschlag:</span>${farbe(von) ? `<i style="--f:${farbe(von)}"></i>` : ''}<b>${esc(von || '')}</b><span aria-hidden="true">→</span>${farbe(nach) ? `<i style="--f:${farbe(nach)}"></i>` : ''}<b>${esc(nach || '')}</b></div>`; };
@@ -170,7 +186,7 @@
     const u = s && bildDa(`S${s}-unbenutzt.jpg`), b = s && bildDa(`S${s}-benutzt.jpg`);
     const zeile = (titel, inhalt) => `<div><span>${titel}</span>${inhalt}</div>`;
     if (u && b) return `<figure class="ms-bild">${zeile('unbenutzt', `<img data-rbild="${BILD_ORDNER}S${s}-unbenutzt.jpg" alt="Röhrchen ${esc(r.name)} unbenutzt">`)}
-      ${zeile('nach der Messung', `<img data-rbild="${BILD_ORDNER}S${s}-benutzt.jpg" alt="Röhrchen ${esc(r.name)} mit Farbumschlag">`)}<figcaption>Foto: Dräger-Messstrategie (Stoffblatt S. ${s}) · Gaseinlass links${r.quer ? ` · zeigt die Verfärbung durch den Hauptstoff${r.querFarbe ? ` – ${esc(r.quer)} färbt ${esc(r.querFarbe)}` : ''}` : ''}</figcaption></figure>`;
+      ${zeile('nach der Messung', `<img data-rbild="${BILD_ORDNER}S${s}-benutzt.jpg" alt="Röhrchen ${esc(r.name)} mit Farbumschlag">`)}<figcaption>Foto: Dräger-Messstrategie 1.6 (Stoffblatt S. ${s}, PDF-Seite ${s + 9}) · Gaseinlass links${r.quer ? ` · zeigt die Verfärbung durch den Hauptstoff${r.querFarbe ? ` – ${esc(r.quer)} färbt ${esc(r.querFarbe)}` : ''}` : ''}</figcaption></figure>`;
     return `<figure class="ms-bild">${zeile('unbenutzt', rohrSvg(r, false))}${zeile('nach der Messung', rohrSvg(r, true))}<figcaption>Zeichnung nach dem Farbumschlag · Gaseinlass links</figcaption></figure>`;
   }
   async function bilderLaden(c) {
@@ -185,12 +201,12 @@
   function querHtml(r) {
     const l = querVon(r);
     if (!l.length) return r.zeigt ? `<div class="ms-hinweis"><b>Zeigt/Querempfindlichkeit:</b> ${esc(r.zeigt)}</div>` : '';
-    return `<div class="ms-quer"><b>Zeigt auch an</b><ul>${l.map(e => `<li><span>${esc(e.stoffe.map(stoffText_).join(', '))}</span><small> – ${esc(e.wie)}${e.s ? ` · Stoffblatt S. ${e.s}` : ''}</small></li>`).join('')}</ul>
+    return `<div class="ms-quer"><b>Zeigt auch an</b><ul>${l.map(e => `<li><span>${esc(e.stoffe.map(stoffText_).join(', '))}</span><small> – ${esc(e.wie)}${e.s ? ` · Stoffblatt S. ${e.s} (PDF-Seite ${e.s + 9})` : ''}</small></li>`).join('')}</ul>
       ${r.zeigt ? `<div class="ms-hinweis" style="margin-top:.3rem">${esc(r.zeigt)}</div>` : ''}</div>`;
   }
   const STUFE = { unter: ['var(--good)', 'var(--good-voll, #1d7a43)', 'unter ETW-4'], etw4: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'ab ETW-4'],
     etw1: ['var(--crit)', 'var(--crit-voll, #c62828)', 'ab ETW-1'], ohne: ['var(--line)', 'var(--grau-voll, #5f6873)', 'kein ETW'], neg: ['var(--good)', 'var(--good-voll, #1d7a43)', 'keine Anzeige'],
-    pos: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'Anzeige'] };
+    pos: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'Anzeige'], offen: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'ETW-4 offen'] };
   const etwText = r => [r.etw1 !== null && r.etw1 !== undefined ? `ETW-1 ${zt(r.etw1)} ${r.einheit || 'ppm'}` : 'ETW-1 –', r.etw4 !== null && r.etw4 !== undefined ? `ETW-4 ${zt(r.etw4)} ${r.einheit || 'ppm'}` : 'ETW-4 –'].join(' · ');
 
   // ---------------------------------------------------------------- Röhrchen-Karte: Hubzahl, Ergebnis, Bewertung
@@ -202,6 +218,9 @@
   }
   function bewertungVon(r, e) {
     if (!e) return null;
+    const st = !e.anzeige && !r.qualitativ && r.etw4 != null && (r.stufen || []).find(s => s.n === Number(e.huebe) && s.von > r.etw4);
+    if (st) { const besser = r.stufen.find(s => s.von <= r.etw4);
+      return { stufe: 'offen', text: `unter der Nachweisgrenze bei ${st.n} Hüben (ab ${zt(st.von)} ${r.einheit || 'ppm'}) – ETW-4 (${zt(r.etw4)}) nicht ausgeschlossen${besser ? `, mit ${besser.n} Hüben wiederholen` : ''}` }; }
     if (!e.anzeige) return { stufe: 'neg', text: r.qualitativ ? 'keine Verfärbung' : `unter der Nachweisgrenze bei ${e.huebe || '?'} Hüben` };
     if (r.qualitativ) return { stufe: 'pos', text: 'Verfärbung – weiter nach Ablauf' };
     const b = M.bewerten(r, e.wert, e.huebe);
@@ -313,6 +332,7 @@
     if (unterseite === 'protokoll') return protokollZeigen();
     if (unterseite === 'roehrchen') return roehrchenSeite(teile[1] || '', teile[2] || '');
     if (unterseite === 'simultan') return simultanZeigen();
+    if (unterseite === 'geraete') return geraeteZeigen();
     startZeigen();
   }
   const PFEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -324,6 +344,7 @@
         <a class="ms-lage" href="#messen/unbekannt">${ICON.frage}<b>Unbekannter Gefahrstoff</b><span>Geführter Ablauf Blatt A–E: Säuretest bzw. pH, dann Röhrchen nach Anzeige</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/brand">${ICON.feuer}<b>Brand</b><span>Mehrgasmessgerät, Simultantest (Leitsubstanzen bzw. Set I), Einzelröhrchen</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/bekannt">${ICON.stoff}<b>Bekannter Gefahrstoff</b><span>44 Stoffe der ETW-Liste: passendes Röhrchen, Hübe, Anzeige von Sensoren</span><span class="pf">${PFEIL}</span></a>
+        <a class="ms-lage" href="#messen/geraete">${ICON.geraet}<b>Messgeräte</b><span>Womit messen? Röhrchen, X-am 5000, Polytec IV, PID Tiger, Sauerstoffabfall</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/simultan">${ICON.roehrchen}<b>Simultantest-Sets</b><span>Was misst welches Set: Kanäle, Markierungen, Bewertung gegen ETW</span><span class="pf">${PFEIL}</span></a>
       </div>
       ${letzte && letzte.lage !== 'einzel' ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${letzte.lage || 'unbekannt'}">${ICON.pfeil}Laufende Messung fortsetzen (${esc(letzte.lage === 'brand' ? 'Brand' : letzte.lage === 'bekannt' ? 'bekannter Stoff' : 'unbekannter Stoff')}, seit ${uhr(letzte.beginn)})</a>
@@ -337,7 +358,7 @@
     if (bericht()) el.insertAdjacentHTML('beforeend', '<div class="gsz-fuss"><a class="knopf primaer" href="#messung/neu">Neue Messung</a></div>');
     const was = c.querySelector('#ms-was'), erg = c.querySelector('#ms-was-erg');
     let t = null;
-    was.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { erg.innerHTML = suchErgebnisHtml(was.value); }, 150); });
+    was.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { erg.innerHTML = suchErgebnisHtml(was.value); bilderLaden(erg); }, 150); });
   }
   // ---------------------------------------------------------------- Suche: Stoffblatt, Röhrchen über Querempfindlichkeit, Simultantest, „wird nicht angezeigt“
   const stoffPasst = (s, q) => { const n = q.toLowerCase().trim(); if (!n) return false;
@@ -351,15 +372,16 @@
     const direkt = x.direkt.filter(e => !haupt.has(e.r)), gruppe = x.gruppe.filter(e => !haupt.has(e.r));
     const knopf = (e, stoff) => e.nr === 5 ? '' : `<a class="knopf" href="#messen/roehrchen/${roehrchenSchluessel(e)}/${encodeURIComponent(stoff)}">${ICON.roehrchen}Mit diesem Röhrchen messen</a>`;
     const teil = [];
+    const w = G && G.womit(n); if (w) teil.push(womitHtml(w, { ueberschrift: 'h3' }));
     if (st.length) teil.push(`<div class="ms-gruppe">Stoffblatt (eigenes Röhrchen)</div><ul class="ms-treffer">${st.map(s => `<li><div class="kopf"><b>${esc(s.name)}</b><small>UN ${esc(s.un)} · ETW-4 ${s.etw4 !== null ? zt(s.etw4) + ' ppm' : '–'}</small></div>
       <small>${esc(s.roehrchen.map(rr => rr.name).join(', '))}</small><a class="knopf" href="#messen/bekannt/${encodeURIComponent(s.cas.split(' ')[0])}">${ICON.pfeil}Stoffblatt und Röhrchen</a></li>`).join('')}</ul>`);
-    if (direkt.length) teil.push(`<div class="ms-gruppe">Wird ausdrücklich angezeigt (Querempfindlichkeit)</div><ul class="ms-treffer">${direkt.map(e => `<li><div class="kopf"><b>${e.nr ? 'Nr. ' + e.nr + ' · ' : ''}${esc(e.r)}</b><small>${e.s ? 'Stoffblatt S. ' + e.s : 'Messstrategie'}</small></div>
+    if (direkt.length) teil.push(`<div class="ms-gruppe">Wird ausdrücklich angezeigt (Querempfindlichkeit)</div><ul class="ms-treffer">${direkt.map(e => `<li><div class="kopf"><b>${e.nr ? 'Nr. ' + e.nr + ' · ' : ''}${esc(e.r)}</b><small>${e.s ? `Stoffblatt S. ${e.s} (PDF-Seite ${e.s + 9})` : 'Messstrategie'}</small></div>
       <span>${esc(e.treffer.map(stoffText_).join(', '))}: ${esc(e.wie)}</span>${knopf(e, e.treffer[0])}</li>`).join('')}</ul>`);
-    if (gruppe.length) teil.push(`<div class="ms-gruppe">Über die Stoffgruppe${x.gruppen.length ? ' (' + esc(x.gruppen.map(stoffText_).join(', ')) + ')' : ''} – Empfindlichkeit unterschiedlich, nur Hinweis</div><ul class="ms-treffer">${gruppe.map(e => `<li><div class="kopf"><b>${e.nr ? 'Nr. ' + e.nr + ' · ' : ''}${esc(e.r)}</b><small>${e.s ? 'Stoffblatt S. ' + e.s : 'Messstrategie'}</small></div>
+    if (gruppe.length) teil.push(`<div class="ms-gruppe">Über die Stoffgruppe${x.gruppen.length ? ' (' + esc(x.gruppen.map(stoffText_).join(', ')) + ')' : ''} – Empfindlichkeit unterschiedlich, nur Hinweis</div><ul class="ms-treffer">${gruppe.map(e => `<li><div class="kopf"><b>${e.nr ? 'Nr. ' + e.nr + ' · ' : ''}${esc(e.r)}</b><small>${e.s ? `Stoffblatt S. ${e.s} (PDF-Seite ${e.s + 9})` : 'Messstrategie'}</small></div>
       <span>${esc(e.treffer.map(stoffText_).join(', '))}: ${esc(e.wie)}</span>${knopf(e, n)}</li>`).join('')}</ul>`);
     if (x.sets.length) teil.push(`<div class="ms-gruppe">Simultantest</div><ul class="ms-treffer">${x.sets.map(t => `<li><div class="kopf"><b>${esc(t.set.name)}</b><small>${t.ueberGruppe ? 'über die Stoffgruppe' : 'Kanal'}</small></div>
       <span>${esc(t.kanal.name)}: ${t.kanal.marken.filter(v => v !== null).map(v => zt(v) + ' ppm').join(' / ')}</span><a class="knopf" href="#messen/simultan">${ICON.pfeil}Simultantest-Übersicht</a></li>`).join('')}</ul>`);
-    if (x.nicht.length) teil.push(`<div class="ms-gruppe">Wird ausdrücklich nicht angezeigt</div><ul class="ms-treffer">${x.nicht.map(e => `<li><div class="kopf"><b>${esc(e.r)}</b><small>${e.s ? 'Stoffblatt S. ' + e.s : 'Messstrategie'}</small></div><span>${esc(e.text)}</span></li>`).join('')}</ul>`);
+    if (x.nicht.length) teil.push(`<div class="ms-gruppe">Wird ausdrücklich nicht angezeigt</div><ul class="ms-treffer">${x.nicht.map(e => `<li><div class="kopf"><b>${esc(e.r)}</b><small>${e.s ? `Stoffblatt S. ${e.s} (PDF-Seite ${e.s + 9})` : 'Messstrategie'}</small></div><span>${esc(e.text)}</span></li>`).join('')}</ul>`);
     return teil.length ? teil.join('') + '<div class="ez-klein" style="margin-top:.6rem">Querempfindlichkeit heißt: Das Röhrchen verfärbt sich, die Skala gilt aber für seinen Hauptstoff – das Ergebnis ist ein Hinweis, keine Konzentration. Möglichst mit einer zweiten Methode bestätigen.</div>'
       : '<div class="ez-leer" style="margin-top:.5rem">Kein Röhrchen der Messstrategie zeigt diesen Stoff laut Unterlagen an. Polytest (Nr. 3) und PID können bei vielen organischen Stoffen einen Hinweis geben.</div>';
   }
@@ -402,11 +424,11 @@
             <span class="ms-schild" style="--c-voll:${art[1]}">${esc(art[0])}</span><span class="ms-schild" style="--c-voll:var(--grau-voll, #5f6873)">${s.huebe ? s.huebe + ' Hübe' : 'Hübe laut Anleitung'}</span></div>
           <div class="ms-hinweis" style="margin-bottom:.5rem">${esc(zweck(s))}${s.hinweis ? ' · ' + esc(s.hinweis) : ''}</div>
           <table class="ms-set-tab"><tr><th>Kanal</th><th>1. Marke</th><th>2. Marke</th><th>ETW-4 / ETW-1</th></tr>
-          ${s.kanaele.map(kn => `<tr><td><b>${esc(kn.name)}</b>${kn.anm ? `<br><small class="ez-klein">${esc(kn.anm)}</small>` : ''}</td><td class="z">${marke(kn, 0)}</td><td class="z">${marke(kn, 1)}</td>
-            <td class="z">${kn.etw4 !== null && kn.etw4 !== undefined ? zt(kn.etw4) : '–'} / ${kn.etw1 !== null && kn.etw1 !== undefined ? zt(kn.etw1) : '–'} ppm</td></tr>`).join('')}</table>
+          ${s.kanaele.map(kn => `<tr${kn.anm ? ' class="mit-anm"' : ''}><td><b>${esc(kn.name)}</b></td><td class="z">${marke(kn, 0)}</td><td class="z">${marke(kn, 1)}</td>
+            <td class="z">${kn.etw4 !== null && kn.etw4 !== undefined ? zt(kn.etw4) : '–'} / ${kn.etw1 !== null && kn.etw1 !== undefined ? zt(kn.etw1) : '–'} ppm</td></tr>${kn.anm ? `<tr><td colspan="4" class="ez-klein">${esc(kn.anm)}</td></tr>` : ''}`).join('')}</table>
           ${auch.length ? `<div class="ms-hinweis" style="margin-top:.5rem"><b>Laut Stoffblättern zeigt das Set von den 44 ETW-Stoffen an:</b> ${esc(auch.join(', '))}.</div>` : ''}
           ${s.brand && !s.begasung ? `<div class="ez-aktionen"><a class="knopf" href="#messen/brand">${ICON.feuer}Bei Brand messen</a></div>` : ''}</section>`; }).join('')}
-      <div class="ez-klein">Markierungen nach Dräger-Produktinformation Simultantest-Sets (2025); ETW nach vfdb-RL 10/01 (2023). Für Set II, III und die Begasungs-Sets nennen die Unterlagen keine Hubzahl – Gebrauchsanweisung des Sets beachten.</div>`);
+      <div class="ez-klein">Markierungen nach Dräger-Produktinformation Simultantest-Sets (2025); ETW nach vfdb-RL 10/01 (2023). Hubzahlen nach Dräger-Messstrategie 1.6; für Set Begasung II nennen die Unterlagen keine Hubzahl – Gebrauchsanweisung des Sets beachten.</div>`);
     bilderLaden(c);
   }
 
@@ -524,6 +546,49 @@
   const stoffVon = cas => STOFFE.find(s => s.cas.split(/\s*\/\s*/).includes(cas)) || null;
   const nfpaHtml = n => `<span title="NFPA 704: Gesundheit ${esc(n[0])}, Brand ${esc(n[1])}, Reaktion ${esc(n[2])}${n[3] ? ', ' + esc(n[3]) : ''}" style="display:inline-grid;grid-template-columns:repeat(3,1.6rem);gap:2px;font-weight:800;font-size:var(--schrift-s);text-align:center">
     <span style="background:#2457b3;color:#fff;border-radius:var(--radius-s)">${esc(n[0])}</span><span style="background:#c62828;color:#fff;border-radius:var(--radius-s)">${esc(n[1])}</span><span style="background:#f0d23c;color:#111;border-radius:var(--radius-s)">${esc(n[2])}</span></span>${n[3] ? ` <b>${esc(n[3])}</b>` : ''}`;
+  // ---------------------------------------------------------------- Messgeräte: Womit messen? (Daten: messgeraete.js)
+  const G = window.GSZMessgeraete;
+  const GERAET_ORDNER = '_App/Messgeraete/';
+  const POLYFARBE = { 'Lila': '#8e6bb0', 'Gelb': '#f1d35a', 'Weiß': '#f6f6f2', 'Blau': '#5d8fd0', 'Rot': '#c8463c', 'Braun': '#8a5a35', 'Schwarzbraun': '#3d2b1f', 'Gelblich-Orange': '#f0a640', 'Grau': '#8d8d8d' };
+  // Polytec IV: 7 Schichten, Gaseinlass links; verfärbte Schicht am Einlass (E) oder ganz (G), dick umrandet
+  function polytecSvg(schichten = []) {
+    const an = new Map(schichten.map(([n, f, w]) => [n, [f, w]]));
+    const seg = G.POLYTEC_SCHICHTEN.map((f, i) => { const x = 46 + i * 38, a = an.get(i + 1), neuF = a && POLYFARBE[a[0]];
+      return `<rect x="${x}" y="9" width="32" height="14" fill="${POLYFARBE[f]}" stroke="#8a929c" stroke-width=".8"/>${a ? `<rect x="${x}" y="9" width="${a[1] === 'E' ? 12 : 32}" height="14" fill="${neuF}"/><rect x="${x - 1.5}" y="7.5" width="35" height="17" fill="none" stroke="#1f2328" stroke-width="2.2" rx="1.5"/>` : ''}
+        <text x="${x + 16}" y="35" text-anchor="middle" font-size="9" fill="currentColor" font-family="system-ui, sans-serif"${a ? ' font-weight="700"' : ''}>${i + 1}</text>`; }).join('');
+    return `<svg viewBox="0 0 340 40" role="img" aria-label="Polytec IV, Schichten 1 bis 7${schichten.length ? ', verfärbt: Schicht ' + schichten.map(x => x[0]).join(' und ') : ''}"><path d="M4 16 18 8h306l12 8-12 8H18z" fill="#eef3f6" stroke="#9aa6b2" stroke-width="1.2"/>
+      <text x="24" y="20" font-size="9" font-weight="700" fill="#4a5058" font-family="system-ui, sans-serif">G ▶</text>${seg}</svg>`;
+  }
+  const geraetBild = g => g.bild && bildDaIn(GERAET_ORDNER + g.bild) ? `<img data-rbild="${GERAET_ORDNER}${g.bild}" alt="${esc(g.name)}">` : g === G.GERAETE.sauerstoff ? ICON.o2 : g === G.GERAETE.polytec || g === G.GERAETE.roehrchen ? ICON.roehrchen : ICON.geraet;
+  const bildDaIn = pfad => (E.dateien || []).some(d => !d.ordner && String(d.pfad).normalize('NFC') === pfad);
+  const ART_TEXT = { misst: 'misst', ex: 'Ex-Gefahr', nachweis: 'weist nach', hinweis: 'Hinweis', indirekt: 'indirekt', nein: 'nicht geeignet' };
+  function womitHtml(w, { ueberschrift = 'h2' } = {}) {
+    if (!w) return '';
+    const kachel = z => `<div class="mg-geraet${z.art === 'nein' ? ' nein' : ''}"><div class="mg-bild">${geraetBild(z.geraet)}</div>
+      <div class="mg-kopf"><b>${esc(z.geraet.name)}</b><small>${esc(z.geraet.zusatz)}</small></div><span class="mg-art ${z.art}">${ART_TEXT[z.art]}</span>
+      ${z.schichten ? `<div class="mg-rohr">${polytecSvg(z.schichten)}</div>` : ''}<div class="mg-text">${esc(z.text)}</div>
+      ${z.g === 'pid' && z.art !== 'nein' ? `<div class="mg-ort">${esc(z.geraet.ort)}</div>` : ''}${z.link && z.link.startsWith('#messen/bekannt/') && unterseite !== 'bekannt' ? `<a class="knopf" href="${z.link}">${ICON.pfeil}Stoffblatt und Röhrchen</a>` : ''}</div>`;
+    return `<${ueberschrift}>Womit messen? – ${esc(w.name)}</${ueberschrift}><div class="mg-empf">${w.empfehlung.map(esc).join('<br>')}</div>
+      <div class="mg-liste">${w.zeilen.map(kachel).join('')}</div><div class="ez-klein" style="margin-top:.5rem"><a href="#messen/geraete">Alle Messgeräte und ihre Grenzen</a></div>`;
+  }
+  function geraeteZeigen() {
+    const c = neu({ titel: 'Messgeräte', unter: 'Womit lässt sich was messen?', eltern: 'messen' });
+    if (!G) { c.innerHTML = '<div class="ez-leer">Messgeräte-Daten fehlen.</div>'; return; }
+    const karte = (id, mehr = '') => { const g = G.GERAETE[id];
+      return `<div class="mg-geraet"><div class="mg-bild">${geraetBild(g)}</div><div class="mg-kopf"><b>${esc(g.name)}</b><small>${esc(g.zusatz)}</small></div>
+        <div class="mg-ort">${esc(g.ort)}</div><div class="mg-text">${esc(g.kann)}</div><ul>${g.grenzen.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${mehr}</div>`; };
+    const pol = G.POLYTEC.map(e => `<tr><td>${esc(e.name)}</td><td class="z">${e.stufen.map(([ab]) => '≥ ' + zt(ab)).join('<br>')}</td><td>${e.stufen.map(([, sch]) => sch.map(([n, f, w]) => `${n}: ${esc(f.toLowerCase())}${w === 'E' ? ' (Einlass)' : ''}`).join(', ')).join('<br>')}</td></tr>`).join('');
+    c.insertAdjacentHTML('beforeend', `
+      <section class="kachel ez-karte"><h2>Geräte</h2><div class="mg-liste">${karte('roehrchen', '<a class="knopf" href="#messen">' + ICON.pfeil + 'Röhrchen nach Lage wählen</a>')}${karte('xam')}${karte('pid', G.PID_STOFFE.length ? `<div class="mg-text">Stoffliste: ${G.PID_STOFFE.length} Stoffe mit Faktor bzw. „nicht messbar“ – Stoff oben unter „Was soll gemessen werden?“ suchen.</div>` : '')}${karte('polytec', `<div class="mg-rohr">${polytecSvg()}</div>`)}${karte('sauerstoff', `<label class="ms-feld" style="grid-column:1/-1">O₂-Anzeige in Vol.-%<input id="mg-o2" inputmode="decimal" autocomplete="off" placeholder="z. B. 19,5"></label><div class="mg-text" id="mg-o2-erg" aria-live="polite"></div>`)}</div></section>
+      <section class="kachel ez-karte"><h2>Polytec IV – was verfärbt welche Schicht?</h2><div class="mg-rohr" style="margin-bottom:.5rem">${polytecSvg()}</div>
+        <table class="mg-tab"><thead><tr><th>Stoff</th><th>ab ppm</th><th>Schicht: Farbe</th></tr></thead><tbody>${pol}</tbody></table>
+        <div class="ms-hinweis" style="margin-top:.5rem">${Object.values(G.POLYTEC_GRUPPEN).map(x => esc(x[2])).join(' ')} „Einlass“: Verfärbung beginnt am gaseinlassseitigen Ende der Schicht; ohne Zusatz: ganze Schicht.</div>
+        <div class="ez-klein" style="margin-top:.5rem">Gastec, Anleitung Polytec IV Nr. 27 (Tabelle 1). Nur mit Gastec-Pumpe verwenden.</div></section>`);
+    const o2 = c.querySelector('#mg-o2'), aus = c.querySelector('#mg-o2-erg');
+    o2.addEventListener('input', () => { const f = G.fremdgas(o2.value);
+      aus.textContent = f === null ? (o2.value.trim() ? 'Wert zwischen 0 und 20,9 eingeben.' : '') : `Fremdgas ≈ ${zt(f)} Vol.-% (≈ ${zt(Math.round(f * 10000))} ppm) – sofern nur ein Gas die Luft verdrängt.`; });
+    bilderLaden(c);
+  }
   function roehrchenAusStoff(s, rr) {
     if (rr.nr) { const r = M.roehrchen(rr.nr); return { ...r, bestellnr: rr.bestellnr || r.bestellnr, etw1: s.etw1, etw4: s.etw4, einheit: r.einheit, seite: s.seite }; }
     return { name: rr.name, bestellnr: rr.bestellnr, etw1: s.etw1, etw4: s.etw4, einheit: 'ppm', umschlag: rr.umschlag, stufen: rr.stufen || [], seite: s.seite,
@@ -536,7 +601,7 @@
       c.insertAdjacentHTML('beforeend', `<section class="kachel ez-karte"><h2>Stoff wählen</h2>
         <label class="ms-feld">Suche (Name, UN- oder CAS-Nummer)<input id="ms-suche" type="search" placeholder="z. B. Ammoniak, 1005, 7664-41-7" autocomplete="off"></label>
         <ul class="ms-liste" id="ms-stoffe" style="margin-top:.6rem"></ul><div id="ms-bek-quer"></div>
-        <div class="ez-klein" style="margin-top:.6rem">Stoffblätter der Dräger-Messstrategie 1.5 (Kapitel III); ETW nach vfdb-RL 10/01 (2023). Für andere Stoffe: Röhrchen nach Gebrauchsanweisung bzw. Dräger-Röhrchen-Handbuch.</div></section>`);
+        <div class="ez-klein" style="margin-top:.6rem">Stoffblätter der Dräger-Messstrategie 1.6 (Kapitel III); ETW nach vfdb-RL 10/01 (2023). Für andere Stoffe: Röhrchen nach Gebrauchsanweisung bzw. Dräger-Röhrchen-Handbuch.</div></section>`);
       const liste = el.querySelector('#ms-stoffe'), such = el.querySelector('#ms-suche');
       const fuellen = () => { const q = such.value.trim().toLowerCase();
         const t = STOFFE.filter(x => !q || x.name.toLowerCase().includes(q) || x.un.includes(q) || x.cas.includes(q));
@@ -561,6 +626,7 @@
           ${zeile('UEG', s.ueg)}${zeile('Gasdichte', s.gasdichte)}${zeile('Aggregatzustand', s.aggregat)}${zeile('Geruch', s.geruch)}${zeile('Flammpunkt', s.flammpunkt)}${zeile('Zündtemperatur', s.zuendtemperatur)}
           <div><dt>NFPA 704</dt><dd>${nfpaHtml(s.nfpa)}</dd></div></dl>
         ${ja(s.haut) || ja(s.gewoehnung) ? `<div class="ms-warn" style="margin-top:.6rem">${ja(s.haut) ? '<b>Hautresorptiv.</b> ' : ''}${ja(s.gewoehnung) ? '<b>Gefahr der Geruchsgewöhnung.</b>' : ''}</div>` : ''}</section>
+      ${G ? `<section class="kachel ez-karte" id="ms-womit">${womitHtml(G.womit(String(s.cas).split(' ')[0]))}</section>` : ''}
       <section class="kachel ez-karte" id="ms-messen"><h2>Messen</h2>
         ${s.roehrchen.map((rr, i) => roehrchenKarte(roehrchenAusStoff(s, rr), (m.stoffErg || {})[i], { schluessel: 'k' + i })).join('')}
         ${s.messung ? `<div class="ms-hinweis" style="margin-top:.6rem"><b>Hinweise zur Messung:</b> ${esc(s.messung)}</div>` : ''}
@@ -569,7 +635,7 @@
       <section class="kachel ez-karte"><h2>Anzeige mit weiterer Messtechnik</h2><dl class="ms-werte">${anz.map(([t, w]) => zeile(t, w)).join('')}</dl>
         <div class="ms-hinweis" style="margin-top:.5rem">Ex-Sensoren zeigen erst ab sehr hohen Konzentrationen an, meist weit über dem ETW – zur Abschätzung der toxischen Gefahr immer Röhrchen verwenden. Sensoren können um ±30 % abweichen.</div>
         ${s.cms || s.microtube ? `<details class="ez-mehr" style="margin-top:.5rem"><summary>CMS-Chip und MicroTube</summary><div class="inhalt">${s.cms ? `<div><b>CMS-Chip</b> ${esc(s.cms)}</div>` : ''}${s.microtube ? `<div><b>MicroTube</b> ${esc(s.microtube)}</div>` : ''}</div></details>` : ''}
-        <div class="ez-klein" style="margin-top:.5rem">Stoffblatt der Dräger-Messstrategie 1.5, S. ${s.seite}. ETW nach vfdb-RL 10/01 (2023).</div></section>`);
+        <div class="ez-klein" style="margin-top:.5rem">Stoffblatt der Dräger-Messstrategie 1.6, S. ${s.seite} (PDF-Seite ${s.seite + 9}). ETW nach vfdb-RL 10/01 (2023).</div></section>`);
     kopfBedienen(c, m, () => {});
     kartenBedienen(c, k => { const i = Number(k.replace(/^k(\d+)-.*/, '$1')); const rr = s.roehrchen[i]; if (!rr) return null; const r = roehrchenAusStoff(s, rr);
       return { r, e: (m.stoffErg || {})[i], huebe: (r.stufen.find(x => x.empf) || r.stufen[0] || {}).n, setzen(neu, nurHuebe) { m.stoffErg = m.stoffErg || {}; m.stoffErg[i] = neu; sichern();
@@ -584,7 +650,7 @@
       if (mm.fluessig !== null && mm.fluessig !== undefined) z.push(['Blatt A', mm.fluessig ? 'Flüssigkeit sichtbar' + (mm.ph ? ` – pH ${mm.ph === 'sauer' ? '< 7' : mm.ph === 'basisch' ? '> 7' : '≈ 7'}` : '') : 'gasförmig', '']);
       for (const [nr, e] of Object.entries(mm.erg || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name}${e.huebe ? ' · ' + e.huebe + ' H.' : ''}`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     } else if (mm.lage === 'brand') {
-      for (const s of M.SETS) for (const [i, w] of Object.entries((mm.sets || {})[s.id] || {})) { const kn = s.kanaele[i], b = M.kanalBewerten(kn, w); z.push([`${s.name.replace(/^Simultantest(-Set)? ?/, '')}: ${kn.name}`, w ? w + '. Marke' : 'keine Anzeige', b ? b.text : '', null, w ? (b && b.stufe) || 'ohne' : 'neg', s.id]); }
+      for (const s of M.SETS) for (const [i, w] of Object.entries((mm.sets || {})[s.id] || {})) { const kn = s.kanaele[i], b = M.kanalBewerten(kn, w); z.push([`${s.name.replace(/^Simultantest(-Set)? ?/, '')}: ${kn.name}`, w ? w + '. Marke' : 'keine Anzeige', b ? b.text : '', null, w ? (b && b.stufe) || 'ohne' : b && b.stufe === 'offen' ? 'offen' : 'neg', s.id]); }
       for (const [nr, e] of Object.entries(mm.einzel || {})) { const r = M.roehrchen(nr); if (r && e && typeof e.anzeige === 'boolean') { const b = bewertungVon(r, e); z.push([`Nr. ${nr} ${r.name} · ${e.huebe || '?'} H.`, ergebnisText(r, e), b ? b.text : '', e.zeit, b ? b.stufe : 'ohne']); } }
     } else if (mm.lage === 'einzel') {
       for (const [k, e] of Object.entries(mm.querErg || {})) { const r0 = roehrchenVon(k.split('|')[0]); if (!r0 || !e || typeof e.anzeige !== 'boolean') continue;
@@ -621,7 +687,7 @@
   function letzterWert(cas) {
     const b = bericht(), s = stoffVon(cas);
     return !b || !s ? null : daten.messungen.filter(mm => mm.lage === 'bekannt' && mm.stoff === s.cas && mm.beginn >= b.einsatz.beginn)
-      .flatMap(mm => Object.entries(mm.stoffErg || {}).filter(([i, e]) => e && e.anzeige && M.zahl(e.wert) !== null && (roehrchenAusStoff(s, s.roehrchen[i]).einheit || 'ppm') === 'ppm').map(([, e]) => ({ ppm: M.zahl(e.wert), zeit: e.zeit })))
+      .flatMap(mm => Object.entries(mm.stoffErg || {}).filter(([i, e]) => e && e.anzeige && M.zahl(e.wert) !== null && (roehrchenAusStoff(s, s.roehrchen[i]).einheit || 'ppm') === 'ppm').map(([i, e]) => { const b = M.bewerten(roehrchenAusStoff(s, s.roehrchen[i]), e.wert, e.huebe); return { ppm: b ? b.wert : M.zahl(e.wert), zeit: e.zeit }; }))
       .sort((p, q) => q.zeit - p.zeit)[0] || null;
   }
   window.GSZMessenUI = { stoffVon, zeigen, letzterWert, daten: () => daten, zeilen: protokollZeilen, ortText, stufen: mm => protokollZeilen(mm).map(z => z[4]).filter(Boolean) };

@@ -143,8 +143,10 @@
         if (!feld.isConnected) return;
         feld.innerHTML = '';
         const u = GSZKarte.unfallort(), punkte = messpunkte(), mitte = stand || u || punkte[punkte.length - 1] || MIEHLEN;
-        karte = L.map(feld, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false }).setView([mitte.lat, mitte.lon], 17);
-        for (const e of GSZKarte.ebenenErzeugen(L, GSZKarte.ebeneGewaehlt())) e.addTo(karte);
+        karte = L.map(feld, { ...GSZKarte.FLUESSIG }).setView([mitte.lat, mitte.lon], 17);
+        let grund = [];
+        const ebene = art => { for (const e of grund) karte.removeLayer(e); grund = GSZKarte.ebenenErzeugen(L, art); for (const e of grund) e.addTo(karte); if (grund[0].bringToBack) grund[0].bringToBack(); };
+        ebene(GSZKarte.ebeneGewaehlt()); GSZKarte.ebenenKnopf(L, karte, ebene);
         if (u) L.circleMarker([u.lat, u.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#c62828', fillOpacity: 1 }).bindTooltip('Unfallort').addTo(karte);
         punkteZeichnen(L, karte, { antippen: false });
         let nadel = null;

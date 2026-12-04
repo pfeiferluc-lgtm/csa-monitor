@@ -1,4 +1,6 @@
-// Stoffinformationen der Dräger-Messstrategie 1.5 (Kapitel III, 44 Stoffe der ETW-Liste) – übertragen aus den Stoffblättern.
+// Stoffinformationen der Dräger-Messstrategie 1.6 (Kapitel III, 44 Stoffe der ETW-Liste) – übertragen aus den Stoffblättern.
+// „seite“ = gedruckte Seitenzahl des Stoffblatts (in 1.5 und 1.6 gleich, 25–68); in der PDF-Datei 1.6 ist es Seite + 9.
+// stufen[].faktor: Messung über Querempfindlichkeit, Messwert = Anzeige × faktor (bewerten() rechnet um).
 // CAS, UN und ETW nach vfdb-RL 10/01, Anlage 1 (Stand Januar 2023); Abweichungen des Stoffblatts stehen in „anm“.
 // Felder: simultan = [Set I, Set II, Set III, Leitsubstanzen Brandrauch]; pid = [Smart PID, Responsefaktor, PID HC, Responsefaktor];
 // ex = [katalytisch, infrarot]; catex = [Anzeige bei 50 % UEG mit Methan-, mit Nonan-Justage]; nfpa = [Gesundheit, Brand, Reaktion, Besonders]
@@ -1151,21 +1153,29 @@
   "zuendtemperatur": "400 °C",
   "roehrchen": [
    {
-    "name": "Ethanol 100/a",
-    "bestellnr": "8103761",
-    "huebe": "6",
-    "messdauer": "90",
+    "name": "Alkohol 10/a",
+    "bestellnr": "3740290",
+    "huebe": "2 o. 5",
+    "messdauer": "180 o. 480",
     "umschlag": "gelb → mintgrün",
     "stufen": [
      {
-      "n": 6,
-      "s": 90
+      "n": 2,
+      "s": 180,
+      "von": 500,
+      "bis": 5000
+     },
+     {
+      "n": 5,
+      "s": 480,
+      "von": 10,
+      "bis": 500
      }
     ]
    }
   ],
-  "messung": "",
-  "auswertung": "Bei Messungen ≤ 10 °C ist ein rötlicher Vorlauf der Verfärbung zu beobachten, der zur Auswertung der gesamten Länge der Verfärbung mit abgelesen werden muss. Eine Differenzierung verschiedener Alkohole ist nicht möglich. Methanol und Tetrahydrofuran werden mit ähnlicher Empfindlichkeit angezeigt. Höhermolekulare Alkohole werden mit stark abnehmender Empfindlichkeit angezeigt. ≤ 250 ppm Acetaldehyd und ≤ 200 ppm Xylol werden nicht angezeigt. Aliphatische Benzinkohlenwasserstoffe, Ketone, Ester, Ether, Halogenkohlenwasserstoffe sowie Formaldehyd, Benzol und Toluol werden nicht angezeigt.",
+  "messung": "Zwei Messbereiche!",
+  "auswertung": "Methanol, Ethanol, iso-Propanol und n-Butanol werden mit gleicher Empfindlichkeit angezeigt. n-Propanol, 2-Butanol, iso-Butanol und tert-Butanol werden mit halber Empfindlichkeit angezeigt (Anzeige × 2 = Messwert).",
   "polytest": "Nein",
   "simultan": [
    "Nein",
@@ -1195,7 +1205,7 @@
   "anm": []
  },
  {
-  "name": "Ethylendiamin",
+  "name": "Ethylendiamin (1,2-Diaminoethan, Ethan-1,2-diamin)",
   "cas": "107-15-3",
   "un": "1604",
   "etw1": 9.7,
@@ -1215,16 +1225,23 @@
   "zuendtemperatur": "400 °C",
   "roehrchen": [
    {
-    "name": "Ammoniak 5/a",
-    "bestellnr": "CH20501",
-    "huebe": "10 o. 1",
-    "messdauer": "60 o. 1",
+    "name": "Ammoniak 0,25/a",
+    "bestellnr": "8101711",
+    "huebe": "5",
+    "messdauer": "",
     "umschlag": "gelb → blau",
-    "stufen": []
+    "stufen": [
+     {
+      "n": 5,
+      "von": 1,
+      "bis": 12,
+      "faktor": 4
+     }
+    ]
    }
   ],
-  "messung": "Zwei Messbereiche!",
-  "auswertung": "Andere basische Stoffe wie z. B. organische Amine werden ebenfalls angezeigt. Ethylendiamin bildet mit dem Kohlenstoffdioxid aus der Umgebungsluft und Wasser ein festes Carbonat, was eine quantitative Messung unter Einsatzbedingungen stark erschwert. 6,1 ppm Ethylendiamin ergeben bei n = 20 auf der Ammoniak-Skala n = 10 eine Anzeige von ca. 18,5 ppm. Dabei ist eine Abweichung von +/- 40 % des Messwertes möglich – Sicherheitsfaktor beachten!",
+  "messung": "Messung über Querempfindlichkeit: Anzeigewert auf der Ammoniak-Skala (0,25–3 ppm) eintragen – die App rechnet × 4 auf ppm Ethylendiamin um (Messbereich 1–12 ppm).",
+  "auswertung": "Messung über Querempfindlichkeit: Anzeigewert × 4 = Messwert in ppm. Andere basische Stoffe wie z. B. organische Amine werden ebenfalls angezeigt, jedoch mit unterschiedlicher Empfindlichkeit.",
   "polytest": "Nein",
   "simultan": [
    "Nein",
@@ -1252,7 +1269,7 @@
   "microtube": "",
   "seite": 43,
   "anm": [
-   "Druckfehler im Stoffblatt: Dort steht „Ethanol 100/a, Hübe 10 o. 1, Messdauer 60 o. 1“. Bestellnummer CH20501 und der Hinweis (Ammoniak-Skala) gehören zum Röhrchen Ammoniak 5/a."
+   "Das Stoffblatt (1.6) nennt keine Messdauer und „Zwei Messbereiche!“, gibt aber nur 5 Hübe für 1–12 ppm an – Messdauer nach der Gebrauchsanweisung des Röhrchens Ammoniak 0,25/a."
   ]
  },
  {
@@ -1874,25 +1891,29 @@
   "zuendtemperatur": "440 °C",
   "roehrchen": [
    {
-    "name": "Methanol 20/a",
-    "bestellnr": "8103801",
-    "huebe": "5 o. 15",
-    "messdauer": "120 o. 360",
+    "name": "Alkohol 10/a",
+    "bestellnr": "3740290",
+    "huebe": "2 o. 5",
+    "messdauer": "180 o. 480",
     "umschlag": "gelb → mintgrün",
     "stufen": [
      {
-      "n": 5,
-      "s": 120
+      "n": 2,
+      "s": 180,
+      "von": 500,
+      "bis": 5000
      },
      {
-      "n": 15,
-      "s": 360
+      "n": 5,
+      "s": 480,
+      "von": 10,
+      "bis": 500
      }
     ]
    }
   ],
   "messung": "Zwei Messbereiche!",
-  "auswertung": "Eine Differenzierung verschiedener Alkohole ist nicht möglich. Höhermolekulare Alkohole werden mit stark abnehmender Empfindlichkeit angezeigt. Ether und Xylol werden ebenfalls angezeigt, jedoch mit unterschiedlicher Empfindlichkeit. ≤ 25 ppm Formaldehyd, ≤ 50 ppm Acetaldehyd und ≤ 50 ppm Toluol werden nicht angezeigt. Aliphatische Benzinkohlenwasserstoffe, Ketone, Ester, Halogenkohlenwasserstoffe und Benzol werden nicht angezeigt.",
+  "auswertung": "Methanol, Ethanol, iso-Propanol und n-Butanol werden mit gleicher Empfindlichkeit angezeigt. n-Propanol, 2-Butanol, iso-Butanol und tert-Butanol werden mit halber Empfindlichkeit angezeigt (Anzeige × 2 = Messwert).",
   "polytest": "Nein",
   "simultan": [
    "Nein",
@@ -2284,17 +2305,26 @@
   "zuendtemperatur": "–",
   "roehrchen": [
    {
-    "name": "Nitrose Gase 0,2/a",
-    "bestellnr": "8103661",
-    "huebe": "5",
-    "messdauer": "30 o. 75",
-    "umschlag": "graugrün → blaugrau",
-    "stufen": [],
+    "name": "Nitrose Gase 2/a",
+    "bestellnr": "CH31001",
+    "huebe": "5 o. 10",
+    "messdauer": "60 o. 120",
+    "umschlag": "gelb → blaugrau",
+    "stufen": [
+     {
+      "n": 5,
+      "s": 60
+     },
+     {
+      "n": 10,
+      "s": 120
+     }
+    ],
     "nr": 11
    }
   ],
   "messung": "",
-  "auswertung": "Bei Stickstoffdioxid in Konzentrationen oberhalb etwa 300 ppm kann die Anzeigeschicht ausbleichen. Chlor und Ozon werden ebenfalls angezeigt, jedoch mit unterschiedlicher Empfindlichkeit und können das Messergebnis verfälschen. Stickstoffmonoxid wird auch angezeigt und erhöht bei gleichzeitigem Auftreten die Messwertanzeige.",
+  "auswertung": "Chlor und Ozon werden ebenfalls angezeigt, jedoch mit unterschiedlicher Empfindlichkeit.",
   "polytest": "Nein",
   "simultan": [
    "Ja",
@@ -2321,7 +2351,9 @@
   "cms": "Stickstoffdioxid 0,5 – 25 ppm (Bestellnummer: 6406120)",
   "microtube": "Messbereich: 0,25 – 25 ppm / Messdauer: 10 – 210 s / Temperatur: 10 – 40 °C (Bestellnummer: 8610120)",
   "seite": 59,
-  "anm": []
+  "anm": [
+   "Die Messstrategie 1.6 nennt auf S. 29 (alternative Antriebe) noch „Nitrose Gase 0.2/a“, sonst überall Nitrose Gase 2/a (CH31001). Hier gilt 2/a mit 10 Hüben (2–50 ppm) nach Blatt E."
+  ]
  },
  {
   "name": "Styrol",

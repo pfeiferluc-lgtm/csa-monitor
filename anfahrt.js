@@ -949,7 +949,7 @@
   function kartenOpts() {
     const st = LS.get('gsz-ort');
     const ich = st && st.gps && !st.standard ? st : null;
-    const basis = { ebene: GSZKarte.ebeneGewaehlt ? GSZKarte.ebeneGewaehlt() : 'strasse', zoomPos: false, massstabPos: 'bottomright', ziehbar: false, unfallText: 'Einsatzstelle', beiTippen: tippen, vorschlag, polster,
+    const basis = { ebene: GSZKarte.ebeneGewaehlt(), ebenenKnopf: false, zoomPos: false, massstabPos: 'bottomright', ziehbar: false, unfallText: 'Einsatzstelle', beiTippen: tippen, vorschlag, polster,
       standort: ich, ohneStandortEinpassen: true, google: LG.googleSchluessel ? LG.googleSchluessel() : '', mitte: ich || st || MIEHLEN,
       treffer: !z.ziel && Array.isArray(treffer) && treffer.length ? treffer.map((t, i) => ({ lat: t.lat, lon: t.lon, nr: i + 1, titel: t.titel })) : null,
       beiTreffer: i => waehlen(treffer && treffer[i]) };
@@ -1028,17 +1028,16 @@
   function ebeneKnopf() {
     const b = el.querySelector('[data-af-k="ebene"]');
     if (!b) return;
-    const hybrid = GSZKarte.ebeneGewaehlt && GSZKarte.ebeneGewaehlt() === 'hybrid';
-    b.innerHTML = `${ICON.ebenen}<span>${hybrid ? 'Hybrid' : 'Straße'}</span>`;
-    b.classList.toggle('af-ebene-an', hybrid);
-    b.setAttribute('aria-label', `Kartenart: ${hybrid ? 'Hybrid (Luftbild)' : 'Straßenkarte'} – tippen zum Wechseln`);
+    const art = GSZKarte.ebeneGewaehlt(), name = GSZKarte.EBENEN[art];
+    b.innerHTML = `${ICON.ebenen}<span>${name}</span>`;
+    b.classList.toggle('af-ebene-an', art !== 'strasse');
+    b.setAttribute('aria-label', `Kartenart: ${name} – tippen zum Wechseln`);
   }
   function kartenKnopf(w) {
     if (w === 'ebene') {
-      const neu = GSZKarte.ebeneGewaehlt && GSZKarte.ebeneGewaehlt() === 'hybrid' ? 'strasse' : 'hybrid';
-      LS.set('gsz-karte-ebene', neu); ebeneKnopf();
+      const neu = GSZKarte.ebeneWeiter(); ebeneKnopf();
       if (karte) karte.ebeneSetzen(neu);
-      meldung(neu === 'hybrid' ? 'Hybrid: Luftbild mit Straßen- und Ortsnamen.' : 'Straßenkarte (OpenStreetMap).', 2500);
+      meldung({ strasse: 'Straßenkarte (OpenStreetMap).', hybrid: 'Luftbild mit Straßen- und Ortsnamen.', gelaende: 'Gelände: Höhenlinien und Schummerung (OpenTopoMap).' }[neu], 2500);
       return;
     }
     if (!karte) return;

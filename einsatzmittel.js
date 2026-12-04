@@ -1,6 +1,7 @@
 // Einsatzmittel und Abschnitte (ab 2.19.0), läuft nach einsatzbericht.js und fuehrung.js:
 //   #fahrzeuge   Fahrzeuge voranlegen (Einstellungen): Bild, Funkrufname, Bezeichnung, Maximalbesatzung mit AGT und CSA, je Teileinheit
 //   #personal    Personalverwaltung (Einstellungen): Lehrgänge je Person als Matrix, vorbelegt aus dem Ausbildungsstand der Personaltabelle
+//   #aao         AAO (Einstellungen): Grund-AAO je Alarmstichwort, Abweichungen je Teilbereich und VG; im Pool als Seitenleiste
 //   #pool        Fahrzeugpool GSZ im laufenden Einsatz: alle hinterlegten Fahrzeuge, antippen weist zu (eigene Seite, damit beim Zuweisen nichts verrutscht)
 //   #mittel      Fahrzeuge im Einsatz: Stärke eintragen (startet bei null, höchstens die Maximalbesatzung), bei der TE Miehlen Personal auf die Fahrzeuge ziehen
 //   #abschnitte  Abschnittsbildung als Organigramm: Abschnittsleiter Gefahrstoffe, frei benannte Unterabschnitte, Fahrzeuge hineinziehen
@@ -13,7 +14,8 @@
   const E = window.GSZEinsatz, GSZ = window.GSZ, B = window.GSZBericht, K = window.GSZMittelKern, SP = window.GSZSpeicher, { esc, meldung, I } = E;
   const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const Z = { fahrzeug: SVG('<path d="M2.500 16.500V7.500h11v9M13.500 10h4l4 3.500v3h-2M2.500 16.500h2M9 16.500h6"/><circle cx="6.800" cy="17" r="2"/><circle cx="17.200" cy="17" r="2"/>'),
-    stift: SVG('<path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/>'), x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'), minus: SVG('<path d="M5 12h14"/>'), pfeil: SVG('<path d="M12 19V5M6 11l6-6 6 6"/>'), plan: SVG('<path d="M9 3.500h6v5H9zM3 15.500h6v5H3zM15 15.500h6v5h-6zM12 8.500V12M6 15.500V12h12v3.500"/>'), ganz: SVG('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>') };
+    stift: SVG('<path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/>'), x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'), minus: SVG('<path d="M5 12h14"/>'), pfeil: SVG('<path d="M12 19V5M6 11l6-6 6 6"/>'), plan: SVG('<path d="M9 3.500h6v5H9zM3 15.500h6v5H3zM15 15.500h6v5h-6zM12 8.500V12M6 15.500V12h12v3.500"/>'), ganz: SVG('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
+    aao: SVG('<path d="M6 18v-6a6 6 0 0 1 12 0v6M4 18h16M12 3v1.5M4.500 6l1 1M19.500 6l-1 1"/><path d="M10 15v-3a2 2 0 0 1 2-2"/>') };
   const stil = document.createElement('style');
   stil.textContent = `
   .em-seite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
@@ -71,9 +73,11 @@
   /* Fahrzeug im Kasten: schmal steht der Rufname über die ganze Breite und das Bild klein neben der Stärke, breit steht das Bild links */
   .em-mini { display: flex; align-items: center; min-width: 0; container: mini / inline-size; border-radius: var(--radius-m); background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); } .em-mini .em-auf { display: grid; grid-template: "ruf ruf" 1.3rem "wert bild" 1.5rem / minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 0 .5rem; min-height: 48px; padding: .2rem .5rem; } .em-mini .em-text { display: contents; } .em-mini .em-bild { grid-area: bild; width: 2.6rem; margin: 0; } .em-mini .em-bild svg { width: 1.3rem; height: 1.3rem; } .em-mini .ruf { grid-area: ruf; font-size: var(--schrift-s); } .em-mini .wert { grid-area: wert; } .em-mini .ruf, .em-mini .wert { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .em-mini .wert .em-st { font-family: var(--zahl); font-size: var(--schrift-m); font-weight: 600; }
   @container mini (min-width: 17rem) { .em-mini .em-auf { grid-template: "bild ruf" 1.35rem "bild wert" 1.5rem / 4.4rem minmax(0, 1fr); } .em-mini .em-bild { width: 4.4rem; } .em-mini .ruf { font-size: var(--schrift-m); } .em-mini .em-bild svg { width: 1.8rem; height: 1.8rem; } }
-  /* Reicht der Platz nicht, werden alle Fahrzeuge gleichmäßig kompakt (ohne Bild) */
-  .em-plan.dicht { --gy: 16px; gap: .4rem; } .dicht .em-autos { padding-bottom: 2px; } .dicht .em-knoten > .em-kopf > .em-auf { padding-block: .15rem .1rem; } .dicht .em-knoten .wer { line-height: 1.2rem; min-height: 1.2rem; } .dicht .em-knoten .em-kopf .em-st { line-height: 1.3rem; }
-  .dicht .em-autos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)) !important; } .dicht .em-mini .em-bild, .dicht .em-knoten .auftrag { display: none; } .dicht .em-mini .em-auf { grid-template: "ruf" 1.2rem "wert" 1.2rem / minmax(0, 1fr); min-height: 44px; padding: .1rem .5rem; } .dicht .em-mini .ruf { font-size: var(--schrift-xs); } .dicht .em-mini .wert .em-st { font-size: var(--schrift-s); }
+  /* Größe der Fahrzeuge je Kasten (einpassen): groß mit Bild als Liste, sonst nebeneinander, erst zuletzt kompakt ohne Bild */
+  .em-autos[data-st] { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
+  [data-st="gross"] .em-mini .em-auf { grid-template: "bild ruf" 1.5rem "bild wert" 1.6rem / 7rem minmax(0, 1fr); min-height: 64px; padding: .3rem .6rem; } [data-st="gross"] .em-mini .em-bild { width: 7rem; } [data-st="gross"] .em-mini .ruf { font-size: var(--schrift-m); } [data-st="gross"] .em-mini .em-bild svg { width: 2rem; height: 2rem; }
+  .em-plan.dicht { --gy: 16px; gap: .4rem; } .dicht .em-knoten > .em-kopf > .em-auf { padding-block: .15rem .1rem; } .dicht .em-knoten .wer { line-height: 1.2rem; min-height: 1.2rem; } .dicht .em-knoten .em-kopf .em-st { line-height: 1.3rem; } .dicht .em-knoten .auftrag { display: none; }
+  [data-st="dicht"] { padding-bottom: 2px; } [data-st="dicht"] .em-mini .em-bild { display: none; } [data-st="dicht"] .em-mini .em-auf { grid-template: "ruf" 1.2rem "wert" 1.2rem / minmax(0, 1fr); min-height: 44px; padding: .1rem .5rem; } [data-st="dicht"] .em-mini .ruf { font-size: var(--schrift-xs); } [data-st="dicht"] .em-mini .wert .em-st { font-size: var(--schrift-s); }
   /* Wenn es eng wird, ragt die Klammer in den Zeilenabstand (Schriftkasten, nicht die Schrift selbst): ohne Scrollen auf dem iPad geht vor */
   .dicht .em-st .t { margin-block: -.3em; line-height: 1; }
   .em-pool > .em-kopf { align-items: baseline !important; padding: .45rem .6rem .35rem !important; gap: .6rem !important; } .em-pool { background: var(--surface3); } .em-pool .em-autos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
@@ -83,9 +87,9 @@
   @media (min-width: 744px) {
     #abschnitteansicht.ez { padding-bottom: calc(.8rem + var(--nav-h)) !important; }
     .em-plan { box-sizing: border-box; height: max(25rem, calc(100vh - var(--kopf-hoehe, 0px) - 50px - 1.6rem - var(--nav-h))); height: max(25rem, calc(100dvh - var(--kopf-hoehe, 0px) - 50px - 1.6rem - var(--nav-h))); grid-template-rows: auto minmax(0, 1fr) auto; align-items: stretch; } .em-plan > datalist { display: none; }
-    .em-oben { grid-template-columns: minmax(0, 1fr) minmax(0, min(26rem, 100% - 22rem)) minmax(0, 1fr); } .em-werk { flex-direction: column; justify-content: center; justify-self: end; width: min(100%, 13rem); } .em-werk .knopf { flex: none; }
+    .em-oben { grid-template-columns: minmax(0, 1fr) minmax(0, min(34rem, 100% - 22rem)) minmax(0, 1fr); } .em-werk { flex-direction: column; justify-content: center; justify-self: end; width: min(100%, 13rem); } .em-werk .knopf { flex: none; }
     .em-leitung::after { left: calc(50% - 1px); top: 100%; width: 2px; height: calc(.75rem + 1px); } .em-leitung .em-autos { max-height: 106px; }
-    .em-uea { grid-template-columns: repeat(var(--sp, 1), minmax(0, 24rem)); grid-auto-rows: minmax(0, 1fr); justify-content: center; column-gap: 1rem; row-gap: var(--gy, 24px); padding-top: 12px; min-height: 0; } .em-uea .ez-leer { grid-column: 1 / -1; align-self: center; }
+    .em-uea { grid-template-columns: repeat(var(--sp, 1), minmax(0, 36rem)); grid-auto-rows: minmax(0, 1fr); justify-content: center; column-gap: 1rem; row-gap: var(--gy, 24px); padding-top: 12px; min-height: 0; } .em-uea .ez-leer { grid-column: 1 / -1; align-self: center; }
     .em-uea > section::before { left: calc(50% - 1px); top: -13px; width: 2px; height: 13px; } .em-uea > section::after { left: -.5rem; right: -.5rem; top: -13px; height: 2px; } .em-uea > .erste::after { left: calc(50% - 1px); } .em-uea > .letzte::after { right: calc(50% - 1px); } .em-uea > .rand::after { left: -11px; } .em-uea > section > i { left: -11px; width: 2px; bottom: calc(100% + 11px); height: calc(100% + var(--gy, 24px)); }
     .em-autos { overflow-y: auto; overscroll-behavior: contain; } 
     .em-pool { grid-template: auto / 10rem minmax(0, 1fr); } .em-pool > .em-kopf { flex-direction: column; justify-content: center; gap: 0 !important; } .em-pool .em-autos { padding-top: 6px; max-height: 30vh; }
@@ -129,6 +133,19 @@
   .pv-matrix td.abw .pv-zelle, .pv-muster { box-shadow: inset 0 0 0 2px var(--akzent); border-radius: var(--radius-s); } .pv-muster { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; }
   .pv-matrix tbody tr:hover > * { background: var(--surface2); }
   .em-fenster .em-liste { margin-top: .5rem; } .em-fenster .em-liste .em-auf { padding: .5rem .2rem; min-height: 56px; align-content: center; } .em-fenster .knopf { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; } .em-fenster .knopf[hidden] { display: none; } .em-fenster .knopf svg { display: block; flex: none; width: 1.3rem; height: 1.3rem; } .em-fenster .reihe { display: flex; flex-wrap: wrap; gap: .5rem; } .em-fenster .reihe .knopf { flex: 1 1 9rem; }
+  /* AAO: violett – hebt sich von der Bedienfarbe (blau) und den Gefahrenfarben (rot, gelb, grün) ab */
+  :root { --aao: #b79cff; --aao-voll: #7c4dff; --aao-t: rgba(183, 156, 255, .14); } :root.hell { --aao: #6d28d9; --aao-voll: #6d28d9; --aao-t: rgba(109, 40, 217, .08); } :root.sonne { --aao: #4c1d95; --aao-voll: #4c1d95; --aao-t: rgba(76, 29, 149, .08); }
+  .em-aao { background: var(--aao-t); box-shadow: inset 4px 0 0 var(--aao); } .em-seite .em-aao > h2 { color: var(--aao); } .em-aao h2 svg { width: 1.2em; height: 1.2em; vertical-align: -.2em; margin-right: .35rem; }
+  .em-aao-lage { display: grid; gap: .15rem; margin-bottom: .6rem; } .em-aao-lage b { font-size: var(--schrift-m); } .em-aao-lage span { font-size: var(--schrift-s); color: var(--ink2); }
+  .em-aao .em-liste .em-auf { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding: .45rem .2rem; min-height: 44px; } .em-aao .hinzu { width: 1.3rem; height: 1.3rem; color: var(--aao); }
+  :root .em-aao .knopf.primaer { background: var(--aao-voll) !important; border-color: var(--aao-voll) !important; } :root .em-aao .knopf.primaer:hover { filter: brightness(1.1); } .em-aao .knopf { margin-top: .6rem; } .em-aao .eb-feld { margin-top: .75rem; }
+  .em-neu li.aao { background: var(--aao-t); box-shadow: inset 4px 0 0 var(--aao); border-radius: var(--radius-s); padding-left: .4rem; }
+  .em-aao-marke { display: inline-block; margin-right: .4rem; padding: 0 .4rem; border-radius: 999px; background: var(--aao-voll); color: #fff; font-size: var(--schrift-xs); font-weight: 700; }
+  @media (max-width: 743.98px) { .em-seite > .em-aao { order: -1; } }
+  .em-aao-liste { display: grid; gap: .25rem; } .em-aao-wahl { display: grid; grid-template-columns: auto minmax(0, 1fr) 1.4rem; align-items: center; gap: .6rem; min-height: 44px; padding: .2rem .5rem; border-radius: var(--radius-s); cursor: pointer; }
+  .em-aao-wahl input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--aao-voll); } .em-aao-wahl.abw { background: var(--aao-t); } .em-aao-abw { font-weight: 800; font-size: 1.25em; color: var(--aao); text-align: center; }
+  .em-aao-te { display: grid; gap: .5rem; } .em-aao-te > div { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: .25rem .75rem; align-items: end; } .em-aao-te b { padding-bottom: .7rem; }
+  @media (max-width: 600px) { .em-aao-te > div { grid-template-columns: 1fr 1fr; } .em-aao-te b { grid-column: 1 / -1; padding: .5rem 0 0; } }
   `;
   document.head.appendChild(stil);
 
@@ -405,7 +422,7 @@
   // ---------------------------------------------------------------- Rahmen der Ansichten: nur neu zeichnen, wenn sich etwas geändert hat, nie während des Ziehens
   const ansichten = {};
   let stand = '';
-  const schluessel = () => JSON.stringify([GSZ.aktuell.ansicht, B.aktiv() && [mittel(), B.einsatz.abschnitte], stamm, !!GSZ.personal && leute()]);
+  const schluessel = () => JSON.stringify([GSZ.aktuell.ansicht, B.aktiv() && [mittel(), B.einsatz.abschnitte, B.einsatz.stichwort, B.einsatz.aaoVg, window.GSZKarte && GSZKarte.unfallort()], aaoS, aaoG, stamm, !!GSZ.personal && leute()]);
   function zeichnen(immer = false) {
     const a = ansichten[GSZ.aktuell.ansicht];
     if (!a) return;
@@ -444,7 +461,7 @@
 
   // ---------------------------------------------------------------- Ansichten #pool (Fahrzeugpool GSZ) und #mittel (Fahrzeuge im Einsatz)
   // Zwei Seiten unter dem Reiter Einsatzmittel: beim Zuweisen und beim Einteilen verrutscht so nichts mehr unter dem Finger
-  let suchePerson = '', sucheMittel = '', schnellOffen = false;
+  let suchePerson = '', sucheMittel = '', schnellOffen = false, aaoS = 'G1 Grundstufe', aaoG = '';
   const passt = (text, suche) => suche.toLowerCase().split(/\s+/).every(w => text.toLowerCase().includes(w));
   const ortHtml = m => { const n = abschnittNr(m.abschnitt), t = abschnittName(m.abschnitt); return `<span class="ort">${n ? `<span class="em-nr" aria-hidden="true">${n}</span>` : ''}${esc(t)}</span>`; };
   const marken = p => [p.agt ? 'AGT' : '', p.csa ? 'CSA' : '', ...['VF', 'ZF', 'GF'].filter(q => (p.quali || []).includes(q)).slice(0, 1), (p.quali || []).includes('ABC2') ? 'ABC2' : ''].filter(Boolean).map(t => `<span class="em-q">${t}</span>`).join('');
@@ -463,7 +480,7 @@
         ${namenHtml(m)}${bildHtml(m)}${staerke(s)}${ortHtml(m)}<span class="auf">${esc(m.auftrag)}</span></button>
       ${heimat ? (m.personal.length ? `<ul class="em-crew">${m.personal.map(p => crewHtml(m, p)).join('')}</ul>` : '') + `<div class="em-leer">${namentlich(m, s)}</div><button type="button" class="knopf" data-dazu="${esc(m.id)}" data-fokus="d:${esc(m.id)}">${I.plus}Person zuteilen</button>` : s.g ? '' : `<div class="em-leer">${namentlich(m, s)}</div>`}</article>`;
   }
-  const zeileHtml = f => { const g = K.staerkeVon(f).g; return `${bildHtml(f)}<span class="em-text">${namenHtml(f)}<span class="wert">${g ? `Maximalbesatzung ${g}` : 'ohne Maximalbesatzung'}</span></span>`; };
+  const zeileHtml = (f, al) => { const g = K.staerkeVon(f).g; return `${bildHtml(f)}<span class="em-text">${namenHtml(f)}<span class="wert">${al ? '<span class="em-aao-marke">AAO</span>' : ''}${g ? `Maximalbesatzung ${g}` : 'ohne Maximalbesatzung'}</span></span>`; };
   function personalHtml() {
     const alle = leute(), frei = alle.filter(p => !mittel().some(m => m.personal.some(x => x.schluessel === p.schluessel)));
     if (!GSZ.personal) return `<p class="ez-klein" style="margin-top:0">Die Mitglieder kommen aus der Personaltabelle (Übungsanwesenheit).</p><button type="button" class="knopf primaer em-dazu" data-personal>Personal laden</button>`;
@@ -471,6 +488,24 @@
       <label class="eb-feld">Suchen<input type="search" data-suche="person" data-fokus="suche-person" autocomplete="off" value="${esc(suchePerson)}"></label>
       <ul class="em-liste" style="margin-top:.5rem">${frei.map(p => `<li class="em-person" data-zieh="${esc(p.schluessel)}" data-art="person" data-text="${esc(personName(p))}"${passt(personName(p), suchePerson) ? '' : ' hidden'}>${griff(`${personName(p)} auf ein Fahrzeug ziehen`, 'g:' + p.schluessel)}
         <button type="button" class="em-auf" data-person="${esc(p.schluessel)}" data-fokus="p:${esc(p.schluessel)}">${personHtml(p)}<span class="hinzu">${I.plus}</span></button></li>`).join('')}</ul>${frei.length ? '' : '<div class="ez-leer">Alle eingeteilt.</div>'}`;
+  }
+  // AAO im laufenden Einsatz: Stichwort und Gebiet (Einsatzort → Gemeinde → VG; von Hand änderbar)
+  const vgName = vg => (window.GSZGebiete && GSZGebiete.VG[vg]) || vg;
+  const teName = id => (stamm.einheiten.find(e => e.id === id) || {}).name || '';
+  const ortJetzt = () => { const u = window.GSZKarte && GSZKarte.unfallort(); return u && window.GSZGebiete ? GSZGebiete.ortVon(u.lat, u.lon) : null; };
+  const aaoJetzt = () => { const e = B.einsatz || {}, o = ortJetzt(), vg = e.aaoVg || (o && o.vg) || ''; return { ...K.alarmiert(stamm, e.stichwort || '', vg), ort: e.aaoVg ? null : o, stichwort: e.stichwort || '' }; };
+  function aaoHtml(al) {
+    const l = al.fahrzeuge.map(id => stamm.fahrzeuge.find(f => f.id === id)), offen = l.filter(f => !nach(f.id)), o = ortJetzt(), V = window.GSZGebiete ? GSZGebiete.VG : {};
+    const zeile = f => { const innen = `<span class="em-text">${namenHtml(f)}<span class="wert">TE ${esc(teName(f.einheit))}</span></span>`;
+      return nach(f.id) ? `<li class="em-drin"><div class="em-auf">${innen}<span class="em-im">Im Einsatz</span></div></li>`
+        : `<li><button type="button" class="em-auf" data-zuweisen="${esc(f.id)}" data-fokus="a:${esc(f.id)}" aria-label="${esc(name(f))} dem Einsatz zuweisen">${innen}<span class="hinzu">${I.plus}</span></button></li>`; };
+    const lage = [al.ort && al.ort.gemeinde, al.vg ? vgName(al.vg) : 'Gebiet unbekannt – Grund-AAO', al.tb && 'Teilbereich ' + al.tb].filter(Boolean).map(esc).join(' · ');
+    return `<aside class="kachel ez-karte em-rand em-aao" aria-label="Alarm- und Ausrückeordnung"><h2 class="em-kopf"><span class="name">${Z.aao}AAO</span><a class="knopf" href="#aao" aria-label="AAO bearbeiten" title="AAO bearbeiten">${Z.stift}</a></h2>
+      <div class="em-aao-lage"><b>${esc(al.stichwort || 'Kein Alarmstichwort')}</b><span>${lage}</span></div>
+      ${!al.stichwort ? '<p class="ez-klein">Mit dem Alarmstichwort erscheinen hier die alarmierten Fahrzeuge.</p><a class="knopf breit" href="#doku">Stichwort wählen</a>'
+        : l.length ? `<ul class="em-liste">${l.map(zeile).join('')}</ul>${offen.length > 1 ? `<button type="button" class="knopf primaer breit" data-aao-alle data-fokus="aao-alle">${I.plus}Alle ${offen.length} zuweisen</button>` : ''}`
+        : '<p class="ez-klein">Für dieses Stichwort und Gebiet ist noch keine AAO hinterlegt.</p><a class="knopf breit" href="#aao">AAO festlegen</a>'}
+      <label class="eb-feld">Gebiet<select data-aao-vg data-fokus="aao-vg"><option value="">${o ? 'Einsatzort: ' + esc(vgName(o.vg)) : 'nach Einsatzort (nicht gesetzt oder außerhalb)'}</option>${Object.entries(V).map(([k, v]) => `<option value="${k}"${k === (B.einsatz.aaoVg || '') ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label></aside>`;
   }
   const unterleiste = hier => `<nav class="em-unterleiste" aria-label="Einsatzmittel">${[['pool', 'Fahrzeugpool GSZ'], ['mittel', 'Fahrzeuge im Einsatz']].map(([id, t]) => `<a href="#${id}" data-ersetzen="1"${id === hier ? ' class="an" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
   const imEinsatz = () => `${fahrzeuge().length} ${fahrzeuge().length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} im Einsatz`;
@@ -487,15 +522,15 @@
     } });
   const pEl = ansicht('pool', { titel: 'Einsatzmittel', reiter: 'mittel', unterleiste: unterleiste('pool'), unter: () => B.aktiv() ? `Fahrzeugpool GSZ · ${imEinsatz()}` : 'Fahrzeugpool GSZ',
     inhalt(s) {
-      const zeile = f => { const t = name(f) + ' ' + f.bezeichnung, sicht = passt(t, sucheMittel) ? '' : ' hidden';
-        return nach(f.id) ? `<li class="em-drin" data-text="${esc(t)}"${sicht}><div class="em-auf">${zeileHtml(f)}<span class="em-im">Im Einsatz</span></div></li>`
-          : `<li data-text="${esc(t)}"${sicht}><button type="button" class="em-auf" data-zuweisen="${esc(f.id)}" data-fokus="z:${esc(f.id)}" aria-label="${esc(name(f))} dem Einsatz zuweisen">${zeileHtml(f)}<span class="hinzu">${I.plus}</span></button></li>`; };
-      s.className = 'em-seite';
+      const al = aaoJetzt(), an = new Set(al.fahrzeuge), zeile = f => { const t = name(f) + ' ' + f.bezeichnung, sicht = passt(t, sucheMittel) ? '' : ' hidden', k = an.has(f.id) ? ' aao' : '';
+        return nach(f.id) ? `<li class="em-drin${k}" data-text="${esc(t)}"${sicht}><div class="em-auf">${zeileHtml(f, k)}<span class="em-im">Im Einsatz</span></div></li>`
+          : `<li${k ? ' class="aao"' : ''} data-text="${esc(t)}"${sicht}><button type="button" class="em-auf" data-zuweisen="${esc(f.id)}" data-fokus="z:${esc(f.id)}" aria-label="${esc(name(f))} dem Einsatz zuweisen${k ? ' (laut AAO alarmiert)' : ''}">${zeileHtml(f, k)}<span class="hinzu">${I.plus}</span></button></li>`; };
+      s.className = 'em-seite mit-rand';
       s.innerHTML = `<div class="em-haupt spalten">${stamm.fahrzeuge.length > 8 ? `<label class="eb-feld" style="grid-column:1/-1">Suchen<input type="search" data-suche="mittel" data-fokus="suche-mittel" autocomplete="off" value="${esc(sucheMittel)}"></label>` : ''}
         ${stamm.einheiten.map(e => [e, stamm.fahrzeuge.filter(f => f.einheit === e.id)]).filter(x => x[1].length).map(([e, l]) => `<section class="kachel ez-karte em-einheit em-neu"><h2 class="em-kopf"><span class="name">${esc(e.name)}</span></h2><ul class="em-liste">${l.map(zeile).join('')}</ul></section>`).join('')}
         <section class="kachel ez-karte em-neu"><h2>Weiteres Fahrzeug</h2>${stamm.fahrzeuge.length ? '' : `<p style="margin-top:0">Noch keine Fahrzeuge hinterlegt. Einmal angelegt, stehen sie hier in jedem Einsatz bereit.</p><a class="knopf primaer" href="#fahrzeuge">${I.plus}Fahrzeuge anlegen</a>`}
           <details class="ez-mehr" style="margin-top:.75rem"${schnellOffen ? ' open' : ''}><summary>Nicht hinterlegtes Fahrzeug</summary><form class="em-felder" data-schnell style="margin-top:.5rem"><label class="eb-feld">Funkrufname<input name="rufname" maxlength="60" autocomplete="off"></label><label class="eb-feld">Bezeichnung<input name="bezeichnung" maxlength="60" autocomplete="off"></label>
-            <label class="eb-feld">Teileinheit<select name="einheit">${stamm.einheiten.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></label><button class="knopf breit" type="submit">Zuweisen und Stärke eintragen</button></form></details></section></div>`;
+            <label class="eb-feld">Teileinheit<select name="einheit">${stamm.einheiten.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></label><button class="knopf breit" type="submit">Zuweisen und Stärke eintragen</button></form></details></section></div>${aaoHtml(al)}`;
     } });
   ziehbar(mEl, besetzen);
   mEl.addEventListener('click', async e => {
@@ -523,8 +558,12 @@
     if (f.dataset.suche === 'person') suchePerson = f.value; else sucheMittel = f.value;
     for (const li of f.closest(f.dataset.suche === 'person' ? 'aside' : '.em-seite').querySelectorAll('[data-text]')) li.hidden = !passt(li.dataset.text, f.value); };
   mEl.addEventListener('input', suchen); pEl.addEventListener('input', suchen);
-  pEl.addEventListener('click', e => { const k = e.target.closest('[data-zuweisen]'); if (!k) return;
+  pEl.addEventListener('click', e => {
+    if (e.target.closest('[data-aao-alle]')) { for (const id of aaoJetzt().fahrzeuge) { const f = stamm.fahrzeuge.find(x => x.id === id); if (f && !nach(f.id)) zuweisen(f); } return; }
+    const k = e.target.closest('[data-zuweisen]'); if (!k) return;
     const f = stamm.fahrzeuge.find(x => x.id === k.dataset.zuweisen); if (f && !nach(f.id)) zuweisen(f); });
+  pEl.addEventListener('change', e => { const v = e.target.closest('[data-aao-vg]'); if (!v) return;
+    B.einsatz.aaoVg = v.value; B.eintragen(`AAO-Gebiet ${v.value ? 'von Hand: ' + vgName(v.value) : 'wieder nach dem Einsatzort'}`, 'system'); });
   pEl.addEventListener('toggle', e => { if (e.target.matches('details')) schnellOffen = e.target.open; }, true);
   pEl.addEventListener('submit', e => { const f = e.target.closest('[data-schnell]'); if (!f) return;
     e.preventDefault();
@@ -547,7 +586,24 @@
   }
   const spaltenJetzt = () => K.spalten(gl().uea.length, innerWidth < innerHeight ? 3 : 4);
   let spaltenStand = 0;
-  const dichtPruefen = () => { const s = aEl.querySelector('.em-plan'); if (!s) return; s.classList.remove('dicht'); s.classList.toggle('dicht', [...s.querySelectorAll('.em-autos')].some(x => x.scrollHeight > x.clientHeight + 1)); };
+  // Je Kasten die größte Stufe, bei der alle Fahrzeuge ohne Scrollen passen: erst als Liste, dann nebeneinander (--n Spalten).
+  // Die Unterabschnitte bekommen dieselbe Stufe, damit alle Fahrzeuge dort gleich groß sind. Unter 744 px scrollt die Seite.
+  const STUFEN = [['gross', 17], ['normal', 13], ['dicht', 8.5]];
+  const einpassen = () => {
+    const s = aEl.querySelector('.em-plan'); if (!s) return;
+    const boxen = [...s.querySelectorAll('.em-autos')], uea = boxen.filter(b => b.closest('.em-uea')), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    s.classList.remove('dicht');
+    if (innerWidth < 744) { boxen.forEach(b => { delete b.dataset.st; b.style.removeProperty('--n'); }); return; }
+    const passt = (b, [st, min]) => { b.dataset.st = st; const max = Math.max(1, Math.floor((b.clientWidth - 8) / (min * rem + 4)));
+      for (let n = 1; n <= max; n++) { b.style.setProperty('--n', n); if (b.scrollHeight <= b.clientHeight + 1) return true; } return false; };
+    // Abschnittsleitung und „Nicht zugeordnet“ erst kompakt; sie wachsen danach nur, solange die Unterabschnitte weiter passen
+    const andere = boxen.filter(b => !uea.includes(b)), ueaPasst = () => uea.every(b => b.scrollHeight <= b.clientHeight + 1);
+    andere.forEach(b => passt(b, STUFEN[2]));
+    const stufe = STUFEN.find(st => uea.every(b => passt(b, st))) || STUFEN[2];
+    if (stufe === STUFEN[2]) s.classList.add('dicht');
+    uea.forEach(b => passt(b, stufe));
+    andere.forEach(b => STUFEN.some(st => st === STUFEN[2] ? (passt(b, st), true) : passt(b, st) && ueaPasst()));
+  };
   const aEl = ansicht('abschnitte', { titel: 'Abschnitte', reiter: true, unter: () => B.aktiv() ? `${gl().uea.length} ${gl().uea.length === 1 ? 'Unterabschnitt' : 'Unterabschnitte'}` : 'Abschnittsleiter und Unterabschnitte',
     inhalt(s) {
       const pool = K.imAbschnitt(mittel(), gl(), ''), l = gl().leiter, u = gl().uea, sp = spaltenStand = spaltenJetzt();
@@ -562,10 +618,10 @@
         <div class="em-uea">${u.map((a, i) => knotenHtml(a.id, String(i + 1), a, [i % sp ? '' : 'erste', i % sp === sp - 1 || i === u.length - 1 ? 'letzte' : '', i % sp || u.length <= sp ? '' : 'rand', i && !(i % sp) ? 'stamm' : ''].join(' '))).join('') || '<div class="ez-leer">Noch kein Unterabschnitt. Die Bezeichnung ist frei wählbar.</div>'}</div>
         <aside class="kachel em-knoten em-pool" data-ziel="" data-ziel-art="mittel" aria-label="Nicht zugeordnete Fahrzeuge"><h2 class="em-kopf"><span class="name">Nicht zugeordnet</span>${staerke(K.summe(pool))}</h2>
           ${fahrzeuge().length ? autosHtml(pool, 'Alle Fahrzeuge sind einem Abschnitt zugeordnet.') : '<div class="em-autos"><a class="knopf" href="#pool" data-ersetzen="1">Einsatzmittel zuweisen</a></div>'}</aside>`;
-      requestAnimationFrame(dichtPruefen);
+      requestAnimationFrame(einpassen);
     } });
   ziehbar(aEl, verschieben);
-  new ResizeObserver(() => requestAnimationFrame(() => { if (GSZ.aktuell.ansicht !== 'abschnitte' || !B.aktiv()) return; if (spaltenJetzt() !== spaltenStand) zeichnen(true); else dichtPruefen(); })).observe(aEl);
+  new ResizeObserver(() => requestAnimationFrame(() => { if (GSZ.aktuell.ansicht !== 'abschnitte' || !B.aktiv()) return; if (spaltenJetzt() !== spaltenStand) zeichnen(true); else einpassen(); })).observe(aEl);
   aEl.addEventListener('click', async e => {
     const k = e.target.closest('button'); if (!k) return;
     if (k.dataset.mittel) mittelFenster(nach(k.dataset.mittel), k.dataset.fokus);
@@ -806,5 +862,41 @@
     else if (e.target.closest('[data-pv-excel]') && confirm('Alle in der App geänderten Lehrgänge verwerfen? Dann gilt wieder der Ausbildungsstand aus der Excel-Datei.')) stammSetzen({ ...stamm, lehrgaenge: {} });
   });
 
-  window.GSZMittel = { teiler, symbol: Z.fahrzeug, get stamm() { return stamm; }, stammSetzen, staerke, gesamt: () => K.summe(mittel()) };
+  // ---------------------------------------------------------------- Ansicht #aao (Einstellungen): Grund-AAO je Stichwort, Abweichungen je Teilbereich und VG
+  const tes = l => l.map(teName).filter(Boolean).map(x => 'TE ' + x).join(', ') || 'keine Teileinheit';
+  const xEl = ansicht('aao', { titel: 'AAO', eltern: 'einstellungen', unter: () => 'Alarm- und Ausrückeordnung je Stichwort und Gebiet',
+    inhalt(s) {
+      const V = window.GSZGebiete ? GSZGebiete.VG : {}, gr = K.gruppeVon(aaoS), z = aaoG.startsWith('vg:') ? K.zustaendig(stamm, aaoG.slice(3)) : null;
+      const obenG = !aaoG ? null : z && z.tb ? 'tb:' + z.tb : '';                       // übergeordnete Ebene: VG → Teilbereich → Grund-AAO
+      const oben = obenG !== null ? K.wirksam(stamm, aaoS, obenG) : aaoS !== gr ? K.wirksam(stamm, gr, '') : null;
+      const jetzt = K.wirksam(stamm, aaoS, aaoG), ab = (aaoG || aaoS !== gr) && K.weichtAb(stamm, aaoG, aaoS);
+      const satz = !aaoG ? (aaoS === gr ? 'Grund-AAO: gilt im ganzen Kreis. Teilbereiche und Verbandsgemeinden legen nur Abweichungen davon fest.' : ab ? `Eigene Liste. Ohne sie gilt die ${gr}.` : `Folgt der ${gr}. Ein Haken hier legt eine eigene Liste an.`)
+        : `${z ? `${vgName(z.vg)} (${tes(z.einheiten)}${z.tb ? ', Teilbereich ' + z.tb : ''})` : `Teilbereich ${aaoG.slice(3)} (${tes(stamm.einheiten.filter(e => K.gebietVon(e).tb === aaoG.slice(3)).map(e => e.id))})`}: Abweichungen gegenüber ${obenG ? 'dem Teilbereich ' + obenG.slice(3) : 'der Grund-AAO'}. ${ab ? '+ zusätzlich, − nicht alarmiert.' : 'Bisher keine.'}`;
+      const opt = (v, txt) => `<option value="${v}"${v === aaoG ? ' selected' : ''}>${esc(txt)}${K.weichtAb(stamm, v, aaoS) ? ' · weicht ab' : ''}</option>`;
+      const wahl = f => { const an = jetzt.includes(f.id), m = !oben || an === oben.includes(f.id) ? '' : an ? '+' : '−';
+        return `<label class="em-aao-wahl${m ? ' abw' : ''}"><input type="checkbox" data-aao-fz="${esc(f.id)}" data-fokus="af:${esc(f.id)}"${an ? ' checked' : ''}><span class="em-namen"><span class="ruf">${esc(name(f))}</span><span class="bez">${f.rufname && f.bezeichnung ? esc(f.bezeichnung) : ''}</span></span><span class="em-aao-abw">${m}</span></label>`; };
+      s.className = 'em-seite';
+      s.innerHTML = `<div class="em-haupt spalten">
+        <section class="kachel ez-karte em-aao" style="grid-column:1/-1"><h2 class="em-kopf"><span class="name">${Z.aao}Stichwort und Gebiet</span></h2>
+          <div class="em-felder"><label class="eb-feld">Alarmstichwort<select data-aao-s data-fokus="aao-s">${K.STICHWORTE.map(([g, l]) => `<optgroup label="${g}">${l.map(x => `<option${x === aaoS ? ' selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+            <label class="eb-feld">Gebiet<select data-aao-g data-fokus="aao-g"><option value="">Ganzer Kreis (Grund-AAO)</option><optgroup label="Teilbereiche">${K.TEILBEREICHE.map(x => opt('tb:' + x, 'Teilbereich ' + x)).join('')}</optgroup>
+              <optgroup label="Verbandsgemeinden">${Object.keys(V).map(k => opt('vg:' + k, vgName(k))).join('')}</optgroup></select></label></div>
+          <p class="ez-klein">${esc(satz)} <b>${jetzt.length} ${jetzt.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} alarmiert.</b></p>${ab ? `<button type="button" class="knopf" data-aao-zurueck data-fokus="aao-zurueck">${aaoG ? 'Abweichung aufheben' : 'Eigene Liste aufheben'}</button>` : ''}</section>
+        ${stamm.einheiten.map(e => [e, stamm.fahrzeuge.filter(f => f.einheit === e.id)]).filter(x => x[1].length).map(([e, l]) => `<section class="kachel ez-karte"><h2>${esc(e.name)}</h2><div class="em-aao-liste">${l.map(wahl).join('')}</div></section>`).join('')
+          || '<section class="kachel ez-karte"><p style="margin-top:0">Noch keine Fahrzeuge hinterlegt.</p><a class="knopf" href="#fahrzeuge">Fahrzeuge anlegen</a></section>'}
+        <section class="kachel ez-karte" style="grid-column:1/-1"><h2>Teileinheiten: Teilbereich und Gebiet</h2><p class="ez-klein" style="margin-top:0">Der Einsatzort ergibt Gemeinde und Verbandsgemeinde, daraus die zuständige Teileinheit und ihren Teilbereich.</p>
+          <div class="em-aao-te">${stamm.einheiten.map(e => { const g = K.gebietVon(e); return `<div><b>${esc(e.name)}</b><label class="eb-feld">Teilbereich<select data-te-tb="${esc(e.id)}" data-fokus="tt:${esc(e.id)}"><option value="">kein Teilbereich</option>${K.TEILBEREICHE.map(x => `<option value="${x}"${x === g.tb ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+            <label class="eb-feld">Gebiet<select data-te-vg="${esc(e.id)}" data-fokus="tv:${esc(e.id)}"><option value="">kein Gebiet</option>${Object.entries(V).map(([k, v]) => `<option value="${k}"${k === g.vg ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label></div>`; }).join('')}</div>
+          <p class="ez-klein">${esc(window.GSZGebiete ? GSZGebiete.QUELLE : '')}</p></section></div>`;
+    } });
+  xEl.addEventListener('change', e => { const x = e.target;
+    if (x.matches('[data-aao-s]')) { aaoS = x.value; zeichnen(true); }
+    else if (x.matches('[data-aao-g]')) { aaoG = x.value; zeichnen(true); }
+    else if (x.matches('[data-aao-fz]')) stammSetzen({ ...stamm, aao: K.aaoSetzen(stamm, aaoG, aaoS, [...xEl.querySelectorAll('[data-aao-fz]:checked')].map(c => c.dataset.aaoFz)) });
+    else if (x.matches('[data-te-tb], [data-te-vg]')) { const feld = x.matches('[data-te-tb]') ? 'tb' : 'vg', id = x.dataset.teTb || x.dataset.teVg;
+      stammSetzen({ ...stamm, einheiten: stamm.einheiten.map(y => y.id === id ? { ...y, [feld]: x.value } : y) }); } });
+  xEl.addEventListener('click', e => { if (!e.target.closest('[data-aao-zurueck]')) return; const a = stamm.aao;
+    stammSetzen({ ...stamm, aao: aaoG ? { ...a, abw: { ...a.abw, [aaoG]: { ...a.abw[aaoG], [aaoS]: null } } } : { ...a, grund: { ...a.grund, [aaoS]: null } } }); });
+
+  window.GSZMittel = { teiler, symbol: Z.fahrzeug, aaoSymbol: Z.aao, get stamm() { return stamm; }, stammSetzen, staerke, gesamt: () => K.summe(mittel()) };
 })();

@@ -229,7 +229,7 @@
           s.kanaele.slice(0, 5).forEach((kn, i) => { v['t' + (114 + i)] = kn.name; const st = Number(w[i]); if (st) v['k' + (89 + 2 * i + st)] = true; });
         }
       }
-      beschreibung(v, [`Messung mit Prüfröhrchen nach der Dräger-Messstrategie 1.5, Lage: ${LAGE[mm.lage] || LAGE.unbekannt}.`,
+      beschreibung(v, [`Messung mit Prüfröhrchen nach der Dräger-Messstrategie 1.6, Lage: ${LAGE[mm.lage] || LAGE.unbekannt}.`,
         ...z.filter(r => r[0] === 'Blatt A').map(r => `Blatt A: ${r[1]}`), ...einzel.slice(5).map(([n, e, b]) => `${n}: ${[e, b].filter(Boolean).join(' – ')}`)]);
       return { form: RLP, titel: 'Messprotokoll', unter: `Prüfröhrchen · ${datum(mm.beginn)} ${hm(mm.beginn).join(':')} Uhr${mm.ort ? ' · ' + mm.ort : ''}`, eltern: 'messen/protokoll', datei: `Messprotokoll Röhrchen ${datum(mm.beginn)} ${hm(mm.beginn).join('-')}`, v };
     }

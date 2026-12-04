@@ -238,7 +238,8 @@
     const A = GSZ.adapter || {}, M = window.GSZMittel, n = M.stamm.fahrzeuge.length, start = localStorage.getItem('gsz-start') || '';
     eEl.innerHTML = ''; eEl.appendChild(E.kopf({ titel: 'Einstellungen', unter: 'Fahrzeuge, Personal, Anzeige und Verbindung', eltern: 'start' }));
     eEl.insertAdjacentHTML('beforeend', `<div class="em-haupt spalten"><section class="kachel ez-karte st-gruppe"><h2>Einsatzmittel</h2><div class="st-zeilen">${eZeile('a class="st-zeile" href="#fahrzeuge"', M.symbol, 'Fahrzeuge und Teileinheiten', n ? `${n} hinterlegt: Bild, Funkrufname, Ausrückestärke` : 'Fahrzeuge mit Bild, Funkrufname und Ausrückestärke voranlegen')}
-        ${eZeile('a class="st-zeile" href="#personal"', E.I.person, 'Personalverwaltung', 'Lehrgänge je Person, Eignung als Abschnittsleiter und Gruppenführer')}</div></section>
+        ${eZeile('a class="st-zeile" href="#personal"', E.I.person, 'Personalverwaltung', 'Lehrgänge je Person, Eignung als Abschnittsleiter und Gruppenführer')}
+        ${eZeile('a class="st-zeile" href="#aao"', M.aaoSymbol, 'AAO', 'Alarm- und Ausrückeordnung je Stichwort, Teilbereich und VG')}</div></section>
       <section class="kachel ez-karte st-gruppe"><h2>App</h2><div class="st-zeilen">${eZeile('button type="button" class="st-zeile" data-lt-menue', Z.zahnrad, 'Anzeige und Bedienung', 'Licht, Handschuh-Modus, Bildschirm, Windhinweis')}
         ${A.einstellungen ? eZeile('button type="button" class="st-zeile" data-verbindung', Z.netz, 'Verbindung und Kennwort', 'Dropbox, Personaltabelle, dieses Gerät') : ''}
         <label class="st-zeile"><span class="sym">${Z.lage}</span><span><b>Beim Start zeigen</b><small>gilt für dieses Gerät</small></span><select data-start>${[['', 'Hauptmenü'], ['einsatz', 'Stoff'], ['monitor', 'CSA-Monitor']].map(([v, t]) => `<option value="${v}"${v === start ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -318,7 +319,7 @@
         <div class="lt-knoepfe">${l.stoff ? `<a class="knopf primaer" href="#stoff/${esc(l.stoff.zvg)}">Stoff öffnen</a>` : '<a class="knopf primaer" href="#einsatz">Stoff suchen</a>'}<a class="knopf" href="#messung/neu">Messung</a></div></section>`;
     const feld = bild.querySelector('[data-lt-karte]');
     if (window.GSZKarte) {
-      const u = GSZKarte.unfallort(), opts = u ? { unfallort: u, gefahr_m: l.gefahr_m, absperr_m: l.absperr_m, zugGrad: l.zug, ziehbar: false, zoomPos: false, ebene: GSZKarte.ebeneGewaehlt(), ...(window.GSZLage && GSZLage.ausbreitungPlanen ? (({ olive, still }) => ({ olive, still }))(GSZLage.ausbreitungPlanen(LS.get('gsz-wind'), l.von)) : {}) } : null;
+      const u = GSZKarte.unfallort(), opts = u ? { unfallort: u, gefahr_m: l.gefahr_m, absperr_m: l.absperr_m, zugGrad: l.zug, ziehbar: false, zoomPos: false, ebene: GSZKarte.ebeneGewaehlt(), ebenenKnopf: false, ...(window.GSZLage && GSZLage.ausbreitungPlanen ? (({ olive, still }) => ({ olive, still }))(GSZLage.ausbreitungPlanen(LS.get('gsz-wind'), l.von)) : {}) } : null;
       if (!opts) feld.innerHTML = '<div class="ez-leer" style="padding:1rem">Unfallort noch nicht gesetzt. Auf der Karte festlegen.</div>';
       else GSZKarte.zeigen(feld, opts).then(k => { if (!feld.isConnected) return k.zerstoeren(); bildKarte = k; }).catch(() => { feld.innerHTML = '<div class="ez-leer" style="padding:1rem">Karte ohne Netz nicht verfügbar.</div>'; });
     }

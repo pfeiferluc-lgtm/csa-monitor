@@ -24,7 +24,7 @@
     <rect width="9" height="9" fill="${FARBE.olive}" fill-opacity=".1"/><path d="M0 0V9" stroke="${FARBE.olive}" stroke-width="3.2" stroke-opacity=".7"/></pattern></svg>`);
   // .leaflet-pane auch ohne leaflet.css aus dem Fluss: sonst wächst die Kartenfläche mit jeder Größenmessung endlos, und die App hängt
   // Nachtkarte: nur die Kacheln abdunkeln, Linien und Schilder bleiben
-  document.head.insertAdjacentHTML('beforeend', '<style>.gk-karte .leaflet-pane { position: absolute; } :root:not(.hell):not(.karte-tag) .gk-karte .leaflet-tile { filter: brightness(.6) saturate(.85); }</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>.gk-karte .leaflet-pane { position: absolute; } :root:not(.hell):not(.karte-tag) .gk-karte .leaflet-tile { filter: brightness(.6) saturate(.85); } .gk-luftbild .gk-ring { stroke: #fff; } :root .leaflet-container img.leaflet-tile { mix-blend-mode: normal; } :root .gk-karte .leaflet-control.gk-ebene, :root .leaflet-container .leaflet-control.gk-ebene { min-width: 6.5rem; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 10px; background: var(--surface, #fff); color: var(--ink, #111); box-shadow: 0 0 0 1px var(--rand, rgba(0,0,0,.25)), 0 2px 8px rgba(0,0,0,.25); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }</style>');
   const nachtSetzen = an => { if (an !== undefined) LS.set('gsz-karte-nacht', an ? null : false); const x = LS.get('gsz-karte-nacht') !== false; document.documentElement.classList.toggle('karte-tag', !x); return x; };
   nachtSetzen();
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -141,20 +141,42 @@
   }
 
   // ---------------------------------------------------------------- Kartenebenen: Straße (OpenStreetMap) bzw. Hybrid (Luftbild mit Beschriftung)
-  // Hybrid = Esri World Imagery (lückenlos, auch außerhalb von Rheinland-Pfalz) + DOP20 Rheinland-Pfalz darüber (amtliches Luftbild,
-  // Datenlizenz Deutschland – Namensnennung 2.0, erst ab Zoom 13) + Straßen- und Ortsnamen (CARTO Voyager, nur Beschriftung).
-  // Gewählt je Gerät (gsz-karte-ebene); mit Google-Schlüssel stattdessen Google „Karte“ bzw. „Hybrid“.
-  const ebeneGewaehlt = () => LS.get('gsz-karte-ebene') === 'hybrid' ? 'hybrid' : 'strasse';
+  // Luftbild = Esri World Imagery (lückenlos, auch außerhalb von Rheinland-Pfalz) + DOP20 Rheinland-Pfalz darüber (amtliches Luftbild,
+  // Datenlizenz Deutschland – Namensnennung 2.0, erst ab Zoom 13) + Straßen und Ortsnamen (Esri Reference).
+  // Gelände = OpenTopoMap (Höhenlinien und Schummerung aus SRTM, Straßen und Orte; Kacheln bis Zoom 17, darüber vergrößert).
+  // Gewählt je Gerät (gsz-karte-ebene); mit Google-Schlüssel stattdessen Google „Karte“, „Hybrid“ bzw. „Gelände“.
+  const EBENEN = { strasse: 'Straße', hybrid: 'Luftbild', gelaende: 'Gelände' };
+  const ebeneGewaehlt = () => EBENEN[LS.get('gsz-karte-ebene')] ? LS.get('gsz-karte-ebene') : 'strasse';
+  const ebeneWeiter = () => { const l = Object.keys(EBENEN), n = l[(l.indexOf(ebeneGewaehlt()) + 1) % l.length]; LS.set('gsz-karte-ebene', n); return n; };
+  // Stufenlos zoomen (auch mit zwei Fingern), mit Animation und Nachgleiten; Leaflet 1.9 beendet eine hängende Zoom-Animation nach 250 ms selbst
+  const FLUESSIG = { zoomSnap: 0, zoomDelta: .5, wheelPxPerZoomLevel: 90, zoomAnimation: true, fadeAnimation: true, markerZoomAnimation: true, inertia: true };
+  // Kacheln erst nach dem Zoomen nachladen und Ränder vorhalten: ruckelt weniger beim Ziehen
+  const KACHEL = { updateWhenZooming: false, keepBuffer: 4 };
   function ebenenErzeugen(L, art) {
-    if (art !== 'hybrid') return [L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' })];
+    if (art === 'gelaende') return [L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { ...KACHEL, subdomains: 'abc', maxZoom: 20, maxNativeZoom: 17,
+      attribution: 'Kartendaten © OpenStreetMap-Mitwirkende, SRTM · Darstellung © OpenTopoMap (CC-BY-SA)' })];
+    if (art !== 'hybrid') return [L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { ...KACHEL, maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' })];
     return [
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19,
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...KACHEL, maxZoom: 20, maxNativeZoom: 19,
         attribution: '© Esri, Maxar' }),
-      L.tileLayer.wms('https://geo4.service24.rlp.de/wms/rp_dop20.fcgi', { layers: 'rp_dop20', format: 'image/jpgpng', transparent: true, version: '1.1.1', minZoom: 13, maxZoom: 20,
+      L.tileLayer.wms('https://geo4.service24.rlp.de/wms/rp_dop20.fcgi', { ...KACHEL, layers: 'rp_dop20', format: 'image/jpgpng', transparent: true, version: '1.1.1', minZoom: 13, maxZoom: 20,
         attribution: `©GeoBasis-DE / LVermGeoRP (${new Date().getFullYear()}), dl-de/by-2-0` }),
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20,
-        attribution: '© CARTO, © OpenStreetMap' }),
+      // Straßen und Ortsnamen von Esri (CARTO verlangt inzwischen einen Schlüssel und liefert sonst „API KEY REQUIRED“-Kacheln)
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { ...KACHEL, maxZoom: 20, maxNativeZoom: 19 }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { ...KACHEL, maxZoom: 20, maxNativeZoom: 19 }),
     ];
+  }
+  // Knopf auf der Karte: wechselt Straße → Luftbild → Gelände (gilt für alle Karten des Geräts)
+  function ebenenKnopf(L, karte, setzen, position = 'topleft') {
+    const c = L.control({ position });
+    c.onAdd = () => {
+      const b = L.DomUtil.create('button', 'gk-ebene'), text = () => { const a = ebeneGewaehlt(); b.textContent = EBENEN[a]; b.setAttribute('aria-label', `Kartenart: ${EBENEN[a]} – tippen zum Wechseln`); };
+      b.type = 'button'; b.title = 'Kartenart wechseln: Straße, Luftbild, Gelände mit Höhenlinien'; text();
+      L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+      b.addEventListener('click', () => { setzen(ebeneWeiter()); text(); });
+      return b;
+    };
+    return c.addTo(karte);
   }
 
   // ---------------------------------------------------------------- OpenStreetMap (Leaflet)
@@ -162,15 +184,21 @@
     await stil('karte/leaflet.css');
     if (!window.L) await skript('karte/leaflet.js');
     if (!window.L) throw new Error('Kartenbaustein fehlt.');
+    if (!window.L.GridLayer.prototype._gszFuge) {
+      // Stufenloser Zoom setzt Kachelkanten auf halbe Pixel – 1 px Überlappung statt Leaflets plus-lighter (das hellt die Kanten auf)
+      const init = window.L.GridLayer.prototype._initTile;
+      window.L.GridLayer.include({ _gszFuge: true, _initTile(t) { init.call(this, t); const g = this.getTileSize(); t.style.width = g.x + 1 + 'px'; t.style.height = g.y + 1 + 'px'; } });
+    }
     return window.L;
   }
   function osmKarte(L, el, o, opts0 = {}) {
-    // ohne Animationen: im Einsatz unnötig, und eine hängende Zoom-Animation blendet Kacheln und Zeichnung aus
-    const karte = L.map(el, { zoomControl: false, attributionControl: true, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false });
+    const karte = L.map(el, { zoomControl: false, attributionControl: true, ...FLUESSIG });
     if (opts0.zoomPos !== false) L.control.zoom({ position: opts0.zoomPos || 'topleft' }).addTo(karte);
     let grund = [];
-    const ebeneSetzen = art => { for (const e of grund) karte.removeLayer(e); grund = ebenenErzeugen(L, art); for (const e of grund) { e.addTo(karte); if (e.bringToBack && e === grund[0]) e.bringToBack(); } };
-    ebeneSetzen(opts0.ebene || 'strasse');
+    const ebeneSetzen = art => { for (const e of grund) karte.removeLayer(e); grund = ebenenErzeugen(L, art); el.classList.toggle('gk-luftbild', art === 'hybrid');
+      for (const e of grund) { e.addTo(karte); if (e.bringToBack && e === grund[0]) e.bringToBack(); } };
+    ebeneSetzen(opts0.ebene || ebeneGewaehlt());
+    if (opts0.ebenenKnopf !== false) ebenenKnopf(L, karte, ebeneSetzen);
     if (opts0.beiTippen) karte.on('click', e => opts0.beiTippen({ lat: e.latlng.lat, lon: e.latlng.lng }));
     L.control.scale({ metric: true, imperial: false, position: opts0.massstabPos || 'bottomleft' }).addTo(karte);
     karte.setView([o.lat, o.lon], 17);
@@ -239,7 +267,7 @@
         if (opts.still && opts.still.m) ebenen.push(L.circle(p, { radius: opts.still.m, color: FARBE.still, weight: 2, dashArray: '6 6', fillColor: FARBE.still, fillOpacity: .07 })
           .bindTooltip(opts.still.text || 'Windstille').addTo(karte));
         if (opts.ergAbs_m && opts.ergAbs_m > (opts.gefahr_m || 0)) ebenen.push(L.circle(p, { radius: opts.ergAbs_m, color: FARBE.erg, weight: 2, dashArray: '4 6', fill: false }).bindTooltip('ERG: sofort absperren ' + opts.ergAbs_m + ' m').addTo(karte));
-        if (opts.ringe) for (const r of RINGE_M) ebenen.push(L.circle(p, { radius: r, color: opts.ebene === 'hybrid' ? '#fff' : '#4a5058', weight: 1.2, fill: false, interactive: false, className: 'gk-ring' }).addTo(karte));
+        if (opts.ringe) for (const r of RINGE_M) ebenen.push(L.circle(p, { radius: r, color: '#4a5058', weight: 1.2, fill: false, interactive: false, className: 'gk-ring' }).addTo(karte));
         // heller Halo, damit die Linien auf jeder Kachel lesbar bleiben
         for (const r of [opts.absperr_m, opts.gefahr_m]) if (r) ebenen.push(L.circle(p, { radius: r, color: '#fff', weight: 6, opacity: .8, fill: false, interactive: false }).addTo(karte));
         if (opts.absperr_m) ebenen.push(L.circle(p, { radius: opts.absperr_m, color: FARBE.absperr, weight: 3, dashArray: '10 8', lineCap: 'butt', fill: false }).bindTooltip('Absperrbereich ' + opts.absperr_m + ' m').addTo(karte));
@@ -290,9 +318,10 @@
     const oben = r && r.height ? Math.min(Math.round(r.bottom - k.top + 30), Math.round(k.height * 0.4)) : 24;
     return { oben: Math.max(24, oben), unten: 24, links: 24, rechts: 24 };
   }
+  const GOOGLE_ART = { strasse: 'roadmap', hybrid: 'hybrid', gelaende: 'terrain' };
   function googleKarte(g, el, o, opts0 = {}) {
-    const karte = new g.Map(el, { center: { lat: o.lat, lng: o.lon }, zoom: 17, mapTypeId: opts0.ebene === 'strasse' ? 'roadmap' : 'hybrid', mapTypeControl: !opts0.ebene, scaleControl: true, streetViewControl: false, fullscreenControl: false,
-      rotateControl: false, gestureHandling: 'greedy', clickableIcons: false, mapTypeControlOptions: { mapTypeIds: ['roadmap', 'hybrid'] } });
+    const karte = new g.Map(el, { center: { lat: o.lat, lng: o.lon }, zoom: 17, mapTypeId: GOOGLE_ART[opts0.ebene] || 'hybrid', mapTypeControl: !opts0.ebene, scaleControl: true, streetViewControl: false, fullscreenControl: false,
+      rotateControl: false, gestureHandling: 'greedy', clickableIcons: false, mapTypeControlOptions: { mapTypeIds: ['roadmap', 'hybrid', 'terrain'] } });
     const ebenen = [], schildEbenen = [];
     if (opts0.beiTippen) karte.addListener('click', e => opts0.beiTippen({ lat: e.latLng.lat(), lon: e.latLng.lng() }));
     const weg = () => { for (const e of ebenen.splice(0)) e.setMap(null); };
@@ -368,7 +397,7 @@
         schilder();
       },
       standort(s) { if (ichM && s) ichM.setPosition(ll(s)); },
-      ebeneSetzen(art) { karte.setMapTypeId(art === 'strasse' ? 'roadmap' : 'hybrid'); },
+      ebeneSetzen(art) { karte.setMapTypeId(GOOGLE_ART[art] || 'hybrid'); },
       zoomen(d) { karte.setZoom((karte.getZoom() || 15) + d); },
       einpassen(pkte) { const b = new g.LatLngBounds(), r = rand(el, opts0); for (const x of pkte) b.extend(ll(x)); karte.fitBounds(b, { top: r.oben, right: r.rechts, bottom: r.unten, left: r.links });
         g.event.addListenerOnce(karte, 'idle', () => { if (karte.getZoom() > 18) karte.setZoom(18); }); },
@@ -382,7 +411,7 @@
   // ---------------------------------------------------------------- Karte zeigen
   // opts: { unfallort, standort, gefahr_m, absperr_m, ergAbs_m, zone: { m, text, kurz }, olive: { laenge_m, winkel, text, kurz }, still: { m, text, kurz },
   //         zugGrad, google: Schlüssel | '', beiVerschieben(ort),
-  //         ebene: 'strasse' | 'hybrid' (ohne Angabe: Straße bzw. Google wie bisher), zoomPos: Leaflet-Ecke | false, massstabPos: Leaflet-Ecke, ziehbar: false (Markierung fest),
+  //         ebene: 'strasse' | 'hybrid' | 'gelaende' (ohne Angabe: wie am Gerät gewählt bzw. Google wie bisher), ebenenKnopf: false (ohne Knopf Kartenart), zoomPos: Leaflet-Ecke | false, massstabPos: Leaflet-Ecke, ziehbar: false (Markierung fest),
   //         keinUnfallort: true (noch keine Einsatzstelle – nur Standort, Vorschlag und Suchtreffer), mitte: { lat, lon } (Kartenmitte ohne Einsatzstelle),
   //         treffer: [{ lat, lon, nr, titel }] (Suchtreffer, nur ohne Einsatzstelle), beiTreffer(i) (Tipp auf einen Treffer),
   //         ringe: true (Abstandsringe 50/100/250 m), messpunkte: true (Messpunkte mit Pin aus dem laufenden Einsatz),
@@ -417,5 +446,5 @@
     });
   }
 
-  window.GSZKarte = { zeigen, unfallort, unfallortSetzen, ziel, zonenPunkte, olivenPunkte, sektorPunkte, schilderPlanen, meterJePunkt, leaflet, ebenenErzeugen, ebeneGewaehlt, nachtSetzen };
+  window.GSZKarte = { zeigen, unfallort, unfallortSetzen, ziel, zonenPunkte, olivenPunkte, sektorPunkte, schilderPlanen, meterJePunkt, leaflet, ebenenErzeugen, ebeneGewaehlt, ebeneWeiter, ebenenKnopf, EBENEN, FLUESSIG, nachtSetzen };
 })();

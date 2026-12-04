@@ -181,9 +181,7 @@
   const dEl = E.ansichtElement('dokuansicht');
   const STIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/></svg>';
   // Alarmstichworte Gefahrstoff (G1–G4) zur Auswahl statt Freitext; ein älteres freies Stichwort bleibt stehen
-  const STICHWORTE = [['G1', ['G1 Grundstufe', 'G1.01 Ölspur', 'G1.02 aus. Betriebsstoffe PKW<50L', 'G1.03 sonstige Kleinmengen <10L', 'G1.04 AEP GSG 1']],
-    ['G2', ['G2 Grundstufe', 'G2.01 aus. Betriebsstoffe PKW>50L', 'G2.02 AEP GSG 2', 'G2.03 Gasgeruch']], ['G3', ['G3 Grundstufe', 'G3.01 AEP GSG 3', 'G3.02 Gefahrstoffaustritt', 'G3.03 Gasausströmung']],
-    ['G4', ['G4 Grundstufe', 'G4.01 AEP GSG 4']]];
+  const STICHWORTE = window.GSZMittelKern.STICHWORTE;
   const stichwortWahl = (wert = '') => `<select id="eb-stichwort"><option value="">Stichwort wählen</option>${STICHWORTE.map(([g, l]) => `<optgroup label="${g}">${l.map(s => `<option${s === wert ? ' selected' : ''}>${esc(s)}</option>`).join('')}</optgroup>`).join('')}${
     wert && !STICHWORTE.some(([, l]) => l.includes(wert)) ? `<option selected>${esc(wert)}</option>` : ''}</select>`;
   const SCHNELL = ['Erkundung abgeschlossen', 'Gefahrenbereich festgelegt', 'Absperrung steht', 'Dekon-Platz aufgebaut', 'Messung begonnen', 'Nachalarmierung', 'Lagemeldung an ELW', 'Stoff identifiziert'];

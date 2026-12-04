@@ -16,6 +16,14 @@
     ['fuetr', 'Führungstrupp', 'Fü-Tr', 'rlp'], ['gtr', 'Gerätetrupp', 'G-Tr', 'rlp'], ['metr', 'Messtrupp', 'Me-Tr', 'rlp'], ['atr', 'Angriffstrupp', 'A-Tr', 'rlp'],
     ['sitr', 'Sicherheitstrupp', 'Si-Tr', 'rlp'], ['str', 'Schwarztrupp', 'S-Tr', 'rlp'], ['wtr', 'Weißtrupp', 'W-Tr', 'rlp'], ['mann', 'Mannschaft', '', '']];
   const FUEHRER = ['al', 'zf'], UNTERFUEHRER = ['gf', 'staf', 'tf', 'fuass'];
+  // Alarmstichworte Gefahrstoff (G1–G4), Liste vom Nutzer
+  const STICHWORTE = [['G1', ['G1 Grundstufe', 'G1.01 Ölspur', 'G1.02 aus. Betriebsstoffe PKW<50L', 'G1.03 sonstige Kleinmengen <10L', 'G1.04 AEP GSG 1']],
+    ['G2', ['G2 Grundstufe', 'G2.01 aus. Betriebsstoffe PKW>50L', 'G2.02 AEP GSG 2', 'G2.03 Gasgeruch']], ['G3', ['G3 Grundstufe', 'G3.01 AEP GSG 3', 'G3.02 Gefahrstoffaustritt', 'G3.03 Gasausströmung']],
+    ['G4', ['G4 Grundstufe', 'G4.01 AEP GSG 4']]];
+  // shortcut: Teilbereiche fest West/Mitte/Ost; kommt einer dazu, hier und in GEBIET_VORGABE ergänzen
+  const TEILBEREICHE = ['West', 'Mitte', 'Ost'];
+  const GEBIET_VORGABE = { Lahnstein: ['West', '071410075'], 'St. Goarshausen': ['West', '071415009'], Miehlen: ['Mitte', '071415007'], 'Bad Ems': ['Mitte', '071415010'],
+    'Hahnstätten': ['Ost', '071415011'], 'Birlenbach-Fachingen': ['Ost', '071415003'] };
   const funktion = id => FUNKTIONEN.find(f => f[0] === id) || FUNKTIONEN[FUNKTIONEN.length - 1];
   const rang = id => FUNKTIONEN.indexOf(funktion(id));
 
@@ -101,7 +109,8 @@
     for (const e of [{ id: HEIMAT, name: 'Miehlen' }, ...(Array.isArray(q.einheiten) ? q.einheiten : [])]) {
       if (!e || !istId(e.id) || !text(e.name, 40)) continue;
       const alt = einheiten.find(x => x.id === e.id);
-      if (alt) alt.name = text(e.name, 40); else if (einheiten.length < 30) einheiten.push({ id: e.id, name: text(e.name, 40) });
+      const geb = { ...(e.tb === '' || TEILBEREICHE.includes(e.tb) ? { tb: e.tb } : {}), ...(e.vg === '' || /^\d{9}$/.test(e.vg) ? { vg: e.vg } : {}) };
+      if (alt) Object.assign(alt, { name: text(e.name, 40) }, geb); else if (einheiten.length < 30) einheiten.push({ id: e.id, name: text(e.name, 40), ...geb });
     }
     const fahrzeuge = [];
     for (const f of Array.isArray(q.fahrzeuge) ? q.fahrzeuge : []) {
@@ -118,11 +127,50 @@
       const w = Object.entries(a).filter(([kurs, v]) => typeof v === 'boolean' && text(kurs, 60) === kurs && kurs).slice(0, 60);
       if (w.length) lehrgaenge[k] = Object.fromEntries(w);
     }
-    return { format: FORMAT, geaendert: /^\d{4}-\d\d-\d\dT/.test(q.geaendert) ? String(q.geaendert).slice(0, 30) : '', einheiten, fahrzeuge, lehrgaenge };
+    // AAO: { grund: { Stichwort: [Fahrzeug-Ids] | null }, abw: { 'tb:West' | 'vg:071415007': { Stichwort: { plus, minus } | null } } }; unbekannte Fahrzeuge fallen weg
+    const ids = l => [...new Set((Array.isArray(l) ? l : []).filter(id => gesehen.has(id)))], stw = s => /^G\d/.test(s) && text(s, 80) === s;
+    const qa = q.aao && typeof q.aao === 'object' ? q.aao : {}, aao = { grund: {}, abw: {} }, obj = x => x && typeof x === 'object' ? x : {};
+    for (const [s, l] of Object.entries(obj(qa.grund)).slice(0, 100)) if (stw(s)) aao.grund[s] = l === null ? null : ids(l);
+    for (const [g, je] of Object.entries(obj(qa.abw)).slice(0, 60)) {
+      if (!/^(vg:\d{9}|tb:[^:]{1,40})$/.test(g)) continue;
+      aao.abw[g] = {};
+      for (const [s, d] of Object.entries(obj(je)).slice(0, 100)) if (stw(s)) aao.abw[g][s] = d && typeof d === 'object' ? { plus: ids(d.plus), minus: ids(d.minus) } : null;
+    }
+    return { format: FORMAT, geaendert: /^\d{4}-\d\d-\d\dT/.test(q.geaendert) ? String(q.geaendert).slice(0, 30) : '', einheiten, fahrzeuge, lehrgaenge, aao };
   }
   // Zwei Geräte haben unabhängig geändert: nichts verlieren, bei gleichem Fahrzeug oder gleichem Lehrgang einer Person gilt der eigene Stand
   const verbinden = (eigen, fern) => { const l = { ...fern.lehrgaenge }; for (const [k, a] of Object.entries(eigen.lehrgaenge || {})) l[k] = { ...l[k], ...a };
-    return pruefen({ geaendert: eigen.geaendert, einheiten: [...fern.einheiten, ...eigen.einheiten], fahrzeuge: [...eigen.fahrzeuge, ...fern.fahrzeuge], lehrgaenge: l }); };
+    const abw = { ...fern.aao.abw }; for (const [g, je] of Object.entries(eigen.aao.abw)) abw[g] = { ...abw[g], ...je };
+    return pruefen({ geaendert: eigen.geaendert, einheiten: [...fern.einheiten, ...eigen.einheiten], fahrzeuge: [...eigen.fahrzeuge, ...fern.fahrzeuge], lehrgaenge: l,
+      aao: { grund: { ...fern.aao.grund, ...eigen.aao.grund }, abw } }); };
+
+  // ---------------------------------------------------------------- AAO (Alarm- und Ausrückeordnung)
+  // Grund-AAO: je Alarmstichwort eine Fahrzeugliste für den ganzen Kreis. Abweichungen (+/−) je Teilbereich ('tb:West') und je VG
+  // ('vg:071415007'), die VG gilt nach ihrem Teilbereich. Ein Unterstichwort ohne eigenen Eintrag (null) folgt der Grundstufe seiner Gruppe.
+  // Gebiet einer Teileinheit: Teilbereich und VG (Schlüssel aus gebiete.js); ohne Eintrag gilt die Vorgabe nach dem Namen (Nutzer, 04.12.2026).
+  const gruppeVon = s => { const g = /^G\d/.exec(s); return g ? g[0] + ' Grundstufe' : s; };
+  const nimm = (o, s) => (o && (o[s] != null ? o[s] : o[gruppeVon(s)])) || null;
+  const gebietVon = e => { const v = GEBIET_VORGABE[e.name] || ['', '']; return { tb: e.tb ?? v[0], vg: e.vg ?? v[1] }; };
+  // Einsatzort-VG → zuständige Teileinheit(en) und Teilbereich
+  const zustaendig = (stamm, vg) => { const e = vg ? stamm.einheiten.filter(x => gebietVon(x).vg === vg) : []; return { vg: vg || '', einheiten: e.map(x => x.id), tb: e.length ? gebietVon(e[0]).tb : '' }; };
+  const kette = (stamm, gebiet) => !gebiet ? [] : gebiet.startsWith('tb:') ? [gebiet] : [...(zustaendig(stamm, gebiet.slice(3)).tb ? ['tb:' + zustaendig(stamm, gebiet.slice(3)).tb] : []), gebiet];
+  const wirkt = (stamm, s, gs) => { const l = new Set(nimm(stamm.aao.grund, s) || []);
+    for (const g of gs) { const d = nimm(stamm.aao.abw[g], s); if (d) { d.plus.forEach(x => l.add(x)); d.minus.forEach(x => l.delete(x)); } }
+    return stamm.fahrzeuge.filter(f => l.has(f.id)).map(f => f.id); };
+  // Alarmierte Fahrzeuge für Stichwort und Gebiet ('' ganzer Kreis, 'tb:…', 'vg:…')
+  const wirksam = (stamm, s, gebiet) => wirkt(stamm, s, kette(stamm, gebiet));
+  const alarmiert = (stamm, s, vg) => ({ ...zustaendig(stamm, vg), fahrzeuge: s ? wirksam(stamm, s, vg ? 'vg:' + vg : '') : [] });
+  // Editor: gewünschte Liste für Stichwort und Gebiet → neue AAO. Gleich der übergeordneten Ebene → null (folgt ihr wieder);
+  // weicht dort die Gruppe ab, bleibt für das Unterstichwort ein leerer Eintrag stehen.
+  function aaoSetzen(stamm, gebiet, s, liste) {
+    const a = stamm.aao, d = stamm.fahrzeuge.filter(f => liste.includes(f.id)).map(f => f.id), gr = gruppeVon(s), gleich = (x, y) => x.length === y.length && x.every(i => y.includes(i));
+    if (!gebiet) return { ...a, grund: { ...a.grund, [s]: s !== gr && gleich(d, nimm(a.grund, gr) || []) ? null : d } };
+    const oben = wirkt(stamm, s, kette(stamm, gebiet).slice(0, -1)), plus = d.filter(x => !oben.includes(x)), minus = oben.filter(x => !d.includes(x)), je = { ...a.abw[gebiet] };
+    je[s] = plus.length || minus.length || (s !== gr && je[gr]) ? { plus, minus } : null;
+    return { ...a, abw: { ...a.abw, [gebiet]: je } };
+  }
+  // Weicht das Gebiet beim Stichwort selbst ab? (für die Markierung im Editor)
+  const weichtAb = (stamm, gebiet, s) => !!(gebiet ? stamm.aao.abw[gebiet] && stamm.aao.abw[gebiet][s] : stamm.aao.grund[s]);
   // Vorlage → Einsatzmittel im laufenden Einsatz (Kopie: spätere Änderungen an der Vorlage ändern den Einsatz nicht).
   // Die Stärke der Vorlage ist die Maximalbesatzung (0 = keine Obergrenze); im Einsatz startet die Stärke bei null und wird eingetragen.
   const fuerEinsatz = (f, stamm, jetzt) => ({ id: f.id, einheit: f.einheit, einheitName: ((stamm.einheiten.find(e => e.id === f.einheit)) || {}).name || '', rufname: f.rufname, bezeichnung: f.bezeichnung, bild: f.bild, schnitt: f.schnitt,
@@ -248,5 +296,6 @@ ${text(32, LISTE_H - 24, 'Stärke: Zugführer/Gruppenführer/Mannschaft // Gesam
   }
 
   return { FORMAT, HEIMAT, LEITUNG, FUNKTIONEN, RAHMEN, ZMIN, ZMAX, GANZ, schnitt, schnittZoom, schnittHalten, schnittFuellen, funktion, rang, zahl, text, istBild, staerkeVon, reihe, summe, staerkeText, personen, lehrgaengeVon, eignungAL, eignungGF, erlaubt, hinweis, funktionVorschlag, zuteilen, pruefen, verbinden, fuerEinsatz, jeEinheit,
+    STICHWORTE, TEILBEREICHE, gruppeVon, gebietVon, zustaendig, wirksam, alarmiert, aaoSetzen, weichtAb,
     leitungNeu, leererAbschnitt, gliederungNeu, imAbschnitt, spalten, plan, besatzung, pdf };
 });
