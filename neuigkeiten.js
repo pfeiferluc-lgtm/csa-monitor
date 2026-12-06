@@ -5,6 +5,9 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.26.2', datum: '2026-12-06', punkte: [
+    'Beständigkeitslisten: Die Übersicht der Geräte flackert nicht mehr. Sie wird nur noch neu aufgebaut, wenn sich in der Dropbox wirklich etwas geändert hat (am Mac meldete die Dropbox schon das Lesen der Fotos als Änderung).',
+  ] },
   { version: '2.26.1', datum: '2026-12-04', punkte: [
     'Einsatzbericht als PDF: Beim Beenden legt die App den Bericht als PDF statt als HTML unter Einsatz › Einsatzberichte ab – Abschnitte deutlich abgesetzt, Umbruch nur zwischen Zeilen, Seitenzahlen und Kopfzeile auf Folgeseiten.',
     'Messprotokolle zum Bericht: Alle Messprotokolle (Formular RLP) und Probenbegleitscheine des Einsatzes kommen als PDF in denselben Ordner, mit allen eigenen Einträgen. Der Bericht listet sie auf.',

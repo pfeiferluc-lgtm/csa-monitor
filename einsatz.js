@@ -792,19 +792,24 @@
   const ad = () => (GSZ.adapter && GSZ.adapter.einsatz) || null;
 
   // ---------------------------------------------------------------- Dateien der Einsatz-Ordner
-  let dateien = [], listeStand = null, listeQuelle = '', listeFehler = '', laedt = null;
+  let dateien = [], listeStand = null, listeQuelle = '', listeFehler = '', laedt = null, listeSig = '';
   async function listeHolen(frisch = false) {
     const a = ad();
     if (!a) return;
     if (laedt) return laedt;
     laedt = (async () => {
+      let neu = true;
       try {
         const r = await a.liste({ frisch });
+        // Nur bei echten Änderungen neu aufbauen: Am Mac meldet die Dropbox schon das Lesen der Fotos und Listen als Änderung –
+        // der Neuaufbau liest sie wieder, und die Übersicht flackerte im Takt dieser Meldungen.
+        const stand = JSON.stringify((r.dateien || []).map(d => [d.pfad, d.rev, d.groesse, d.offline, d.wahl]));
+        neu = stand !== listeSig; listeSig = stand;
         dateien = r.dateien || []; listeStand = r.stand || null; listeQuelle = r.quelle || ''; listeFehler = r.fehler || '';
-        geraeteCache = null;
+        if (neu) geraeteCache = null;
       } catch (e) { listeFehler = e.message; }
       finally { laedt = null; }
-      neuZeichnen();
+      if (neu) neuZeichnen(); else statusZeigen();
     })();
     return laedt;
   }
