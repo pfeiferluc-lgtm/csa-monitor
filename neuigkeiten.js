@@ -5,6 +5,9 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.26.3', datum: '2026-12-07', punkte: [
+    'Sperrbildschirm: Oben rechts steht der Stoff als Warntafel mit Gefahrnummer und UN-Nummer, darunter sein Name. Unten in klein: Gesamtstärke, Zahl der CSA-Träger und die Abschnitte mit ihren Unterabschnitten – nur die Namen, ohne Stärke und Fahrzeuge.',
+  ] },
   { version: '2.26.2', datum: '2026-12-06', punkte: [
     'Beständigkeitslisten: Die Übersicht der Geräte flackert nicht mehr. Sie wird nur noch neu aufgebaut, wenn sich in der Dropbox wirklich etwas geändert hat (am Mac meldete die Dropbox schon das Lesen der Fotos als Änderung).',
   ] },

@@ -112,11 +112,13 @@
   @media (min-width: 1100px) { #truppsansicht.aktiv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; column-gap: 1rem; } #truppsansicht > :is(.ez-kopf, .ez-leiste) { grid-column: 1 / -1; } }
   /* Sperrbildschirm */
   #lt-sperre { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: calc(1rem + var(--sicher-oben, 0px)) 1rem calc(1rem + var(--sicher-unten, 0px)); border: 0; background: #0b0f14; color: #fff; box-sizing: border-box; overflow: auto; }
-  #lt-sperre[open] { display: grid; grid-template-rows: auto 1fr auto; gap: 1rem; } #lt-sperre::backdrop { background: #0b0f14; }
-  #lt-sperre .oben { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } #lt-sperre .oben .lt-tafel { font-size: var(--schrift-xl); min-width: 5.5rem; } #lt-sperre .dauer { font-size: clamp(3rem, 14vw, 6rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  #lt-sperre[open] { display: grid; grid-template-rows: auto 1fr auto auto; gap: 1rem; } #lt-sperre::backdrop { background: #0b0f14; }
+  #lt-sperre .oben { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } #lt-sperre .st { display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; text-align: right; } #lt-sperre .st .lt-tafel { font-size: clamp(1.5rem, 6vw, 2.5rem); min-width: 6.5rem; border-width: 3px; } #lt-sperre .st .name { font-size: var(--schrift-l); font-weight: 700; max-width: 50vw; overflow-wrap: anywhere; } #lt-sperre .dauer { font-size: clamp(3rem, 14vw, 6rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   #lt-sperre .mitte { display: grid; gap: 1rem; align-content: center; justify-items: center; text-align: center; } #lt-sperre .fahne { color: #fff; width: min(64vw, 38vh); } #lt-sperre .fahne svg { width: 100%; height: auto; color: #fff; } #lt-sperre .richtung { font-size: clamp(1.5rem, 6vw, 2.5rem); font-weight: 700; }
   #lt-sperre .abstand { font-size: clamp(1.75rem, 8vw, 3.25rem); font-weight: 700; } #lt-sperre .abstand small, #lt-sperre .trupp small { font-size: var(--schrift-m); font-weight: 600; opacity: .8; display: block; } #lt-sperre .trupp { font-size: clamp(1.5rem, 6vw, 2.25rem); font-weight: 700; font-variant-numeric: tabular-nums; } #lt-sperre .trupp[data-z="vorwarnung"] { color: #ffd43b; } #lt-sperre .trupp[data-z="ueber"] { color: #ff8a80; }
   #lt-sperre button { position: relative; overflow: hidden; min-height: 76px; border: 2px solid #fff; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: var(--schrift-xl); font-weight: 700; touch-action: none; -webkit-user-select: none; user-select: none; } #lt-sperre button::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .3); transform: scaleX(0); transform-origin: left; } #lt-sperre button.haelt::before { transform: scaleX(1); transition: transform 2s linear; }
+  #lt-sperre .kraefte { display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: flex-start; padding-top: .75rem; border-top: 1px solid rgb(255 255 255 / .25); } #lt-sperre .kraefte small { display: block; font-size: var(--schrift-s); font-weight: 600; opacity: .75; }
+  #lt-sperre .kraefte .zahl b { font-size: clamp(1.5rem, 6vw, 2.25rem); font-weight: 700; font-variant-numeric: tabular-nums; } #lt-sperre .abschn { flex: 1 1 14rem; font-size: var(--schrift-m); } #lt-sperre .abschn ul { display: flex; flex-wrap: wrap; gap: .35rem; margin: .35rem 0 0; padding: 0; list-style: none; } #lt-sperre .abschn li { padding: .15rem .55rem; border: 1px solid rgb(255 255 255 / .45); border-radius: 999px; }
   @media (min-width: 744px) and (orientation: landscape) { #lt-sperre .mitte { grid-template-columns: 1fr 1fr; align-items: center; } }
   `;
   document.head.appendChild(stil);
@@ -267,14 +269,19 @@
     const neu = `<div class="fahne">${l.von !== null ? GSZLage.rose(l.von).replace('var(--akzent)', '#6cb2ff') : ''}</div><div><div class="richtung">${l.von !== null ? `Ausbreitung nach ${esc(l.nach)}` : 'Wind nicht bekannt'}${l.dreht ? '<br>Wind hat gedreht' : ''}</div>
       ${l.gefahr_m ? `<div class="abstand"><small>Gefahrenbereich</small>${l.gefahr_m} m</div>` : ''}${t ? `<div class="trupp" data-z="${t.st.zustand}"><small>${esc(t.x.name)}</small>${t.st.zeit}</div>` : ''}</div>`;
     sperre.querySelector('.dauer').textContent = l.dauer;
-    sperre.querySelector('.st').innerHTML = tafel(l.stoff);
+    sperre.querySelector('.st').innerHTML = l.stoff ? `${tafel(l.stoff)}<span class="name">${esc(l.stoff.name || '')}</span>` : '';
     const m = sperre.querySelector('.mitte'); if (m.dataset.stand !== neu) { m.dataset.stand = neu; m.innerHTML = neu; }
+    // Kräfte klein (Vorgabe 07.12.2026): Gesamtstärke und CSA-Träger, Abschnitte nur mit Namen – ohne Stärke und Fahrzeuge je Abschnitt
+    const g = window.GSZMittel ? GSZMittel.gesamt() : null, uea = ((l.b.abschnitte || {}).uea || []);
+    const kr = (g ? `<div class="zahl"><small>Gesamtstärke</small><b>${g.f}/${g.u}/${g.m} // ${g.g}</b></div><div class="zahl"><small>CSA-Träger</small><b>${g.csa}</b></div>` : '') +
+      `<div class="abschn"><small>Abschnitte</small><b>Abschnitt Gefahrstoffe</b>${uea.length ? `<ul>${uea.map(a => `<li>${esc(a.name)}</li>`).join('')}</ul>` : ''}</div>`;
+    const k = sperre.querySelector('.kraefte'); if (k.dataset.stand !== kr) { k.dataset.stand = kr; k.innerHTML = kr; }
   }
   function sperren() {
     if (sperre || !B.aktiv()) return;
     sperre = document.createElement('dialog');
     sperre.id = 'lt-sperre'; sperre.className = 'gsz-ebene'; sperre.setAttribute('aria-label', 'Sperrbildschirm');
-    sperre.innerHTML = '<div class="oben"><span class="dauer"></span><span class="st"></span></div><div class="mitte"></div><button type="button">Entsperren: 2 s halten oder zweimal tippen</button>';
+    sperre.innerHTML = '<div class="oben"><span class="dauer"></span><span class="st"></span></div><div class="mitte"></div><div class="kraefte"></div><button type="button">Entsperren: 2 s halten oder zweimal tippen</button>';
     document.body.appendChild(sperre);
     const k = sperre.querySelector('button'); let halt = null, letzter = 0;
     const los = () => { clearTimeout(halt); halt = null; k.classList.remove('haelt'); };
