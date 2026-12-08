@@ -17,11 +17,11 @@
   const stil = document.createElement('style');
   stil.textContent = `
   :root { --nav-h: 0px; --nav-b: 0px; }
-  :root.mit-nav { --nav-h: calc(59px + var(--sicher-unten, 0px)); }
+  :root.mit-nav { --nav-h: calc(62px + var(--sicher-unten, 0px)); }
   /* Reiter wie im Browser: der gewählte ist eine Karte in der Seitenfarbe, die mit runden Füßen in den Inhalt übergeht; die anderen liegen flach im Streifen */
   #gsz-nav { --tab: var(--page); --fuss: 10px; position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; display: flex; background: var(--reiter); padding: 0 calc(var(--fuss) + var(--sicher-rechts, 0px)) var(--sicher-unten, 0px) calc(var(--fuss) + var(--sicher-links, 0px)); }
   :root:not(.mit-nav) #gsz-nav { display: none; }
-  #gsz-nav a { position: relative; flex: 1 1 0; min-width: 0; min-height: 55px; margin-bottom: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: var(--fuss); color: var(--ink2); text-decoration: none; font-size: 13px; font-weight: 600; } @media (max-width: 360px) { #gsz-nav a { flex: 1 1 auto; } }
+  #gsz-nav a { position: relative; flex: 1 1 0; min-width: 0; min-height: 58px; padding: 4px 0 10px; margin-bottom: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: var(--fuss); color: var(--ink2); text-decoration: none; font-size: 13px; font-weight: 600; } @media (max-width: 360px) { #gsz-nav a { flex: 1 1 auto; } }
   #gsz-nav svg { width: 26px; height: 26px; } #gsz-nav a:not([aria-current]):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
   #gsz-nav a[aria-current] { z-index: 1; border-radius: 0 0 var(--fuss) var(--fuss); background: var(--tab); color: var(--ink); font-weight: 700; box-shadow: inset 0 -4px 0 var(--akzent); } #gsz-nav a[aria-current] svg { color: var(--akzent); }
   #gsz-nav a[aria-current]::before, #gsz-nav a[aria-current]::after { content: ""; position: absolute; top: 0; width: var(--fuss); height: var(--fuss); pointer-events: none; }
@@ -32,7 +32,10 @@
   #gsz-nav::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 4rem; background: inherit; }
   :root.mit-nav .ez, :root.mit-nav #startseite { padding-bottom: calc(1.4rem + var(--nav-h)); }
   :root.mit-nav #ez-meldung { bottom: calc(1rem + max(var(--nav-h), var(--sicher-unten, 0px))) !important; }
-  @media screen and (min-width: 1100px) {
+  /* Handy hochkant: Leiste 14 px tiefer in den Home-Balken-Bereich (der Balken liegt in den untersten 13 px; iPhone 14, 08.12.2026) */
+  @media (max-width: 743.98px) { :root.mit-nav { --nav-h: calc(58px + max(0px, var(--sicher-unten, 0px) - 14px)); } #gsz-nav { padding-bottom: max(0px, var(--sicher-unten, 0px) - 14px); } #gsz-nav a { margin-bottom: 0; } }
+  /* Seitenleiste ab 1100 px und auf dem Handy quer (dort fehlt die Höhe, die Breite ist da) */
+  @media screen and (min-width: 1100px), screen and (min-width: 560px) and (max-height: 500px) {
     :root.mit-nav { --nav-h: 0px; --nav-b: calc(88px + var(--sicher-links, 0px)); }
     /* Seitenleiste: die Reiter beginnen unter dem Kopfbild der Startseite, damit der gewählte immer in die Seite und nie in die rote Leiste übergeht */
     #gsz-nav { --fuss: 12px; top: 0; right: auto; width: var(--nav-b); box-sizing: border-box; flex-direction: column; padding: calc(max(min(228px, 100vh - 400px), 50vh - 190px) + var(--sicher-oben, 0px)) 0 var(--sicher-unten, 0px) calc(8px + var(--sicher-links, 0px)); }
@@ -41,6 +44,11 @@
     #gsz-nav a:not([aria-current]) + a:not([aria-current])::before { left: 14px; right: 18px; top: 0; bottom: auto; width: auto; height: 1px; }
     :root.mit-nav body[data-ansicht]:not([data-ansicht="monitor"]) { padding-left: var(--nav-b); }
     :root.mit-nav body > main { --sicher-links: 0px; }
+  }
+  /* Handy quer: Reiter ab oben (unter dem Statusband), fünf passen in die Höhe */
+  @media screen and (min-width: 560px) and (max-height: 500px) {
+    #gsz-nav { padding-top: calc(var(--frei-oben, 0px) + 4px); }
+    #gsz-nav a { min-height: min(76px, calc((100vh - var(--frei-oben, 0px) - var(--sicher-unten, 0px) - 8px) / 5)); min-height: min(76px, calc((100dvh - var(--frei-oben, 0px) - var(--sicher-unten, 0px) - 8px) / 5)); }
   }
   @media print { #gsz-nav { display: none !important; } :root.mit-nav body[data-ansicht] { padding-left: 0 !important; } }
   /* Einsatz-Band: letzte Zeile der Kopfleiste, 44 px; ab 1100 px rechts neben dem Titel */
@@ -51,17 +59,22 @@
   .lt-band b { font-variant-numeric: tabular-nums; } .lt-band .stich { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; line-height: 44px; display: none; } .lt-band .eintrag { margin-left: auto; min-width: 44px; justify-content: center; }
   .lt-band .dreht { background: #ffd43b; color: #111; white-space: normal; line-height: 1.15; flex: 1 1 auto; } .lt-band .trupp { background: #ffd43b; color: #111; } .lt-band .trupp[data-z="ueber"] { background: #fff; color: #a30000; }
   @media (min-width: 744px) and (max-width: 1099.98px), (min-width: 1320px) { .lt-band .stich { display: block; } } @media (max-width: 743px) { .lt-band .wort { position: absolute; clip-path: inset(50%); } .lt-band:has(.trupp) .nach { display: none; } }
-  @media screen and (min-width: 1100px) { .ez-kopf:has(> .lt-band:not([hidden])) { flex-wrap: nowrap; } .lt-band { flex: 0 1 auto; margin: 0; border-top: 0; order: 1; } .lt-band .stich { max-width: clamp(9rem, 22vw - 7rem, 18rem); } .ez-kopf:has(> .lt-band:not([hidden])) > .ez-titel { flex: 1 1 11rem; min-width: 0; } .ez-kopf > .lt-netz, .ez-kopf > .knopf:not(.zur) { order: 2; } }
+  @media screen and (min-width: 1100px), screen and (min-width: 560px) and (max-height: 500px) { .ez-kopf:has(> .lt-band:not([hidden])) { flex-wrap: nowrap; } .lt-band { flex: 0 1 auto; margin: 0; border-top: 0; order: 1; } .lt-band .stich { max-width: clamp(9rem, 22vw - 7rem, 18rem); } .ez-kopf:has(> .lt-band:not([hidden])) > .ez-titel { flex: 1 1 11rem; min-width: 0; } .ez-kopf > .lt-netz, .ez-kopf > .knopf:not(.zur) { order: 2; } }
   @media screen and (min-width: 1100px) { :root.gross .ez-kopf:has(> .lt-band:not([hidden])) > .gross-knopf .lang { display: none; } }
+  /* Handy quer: Kopf in einer Zeile – Band neben dem Titel (s. o.), ohne Untertitel, Stichwort und Knopftexte */
+  @media screen and (min-width: 560px) and (max-height: 500px) { .ez-kopf .knopf .lang, .lt-band .stich, :root .ez > .ez-kopf .ez-titel div { display: none; } }
   /* Trupp-Alarm: Band in eigener Zeile und umbrechend, damit die Zeit nie gekürzt wird und „Eintrag“ nie neben dem Bildschirm liegt */
   :root .ez-kopf:has(.lt-band .trupp) { flex-wrap: wrap; } :root .lt-band:has(.trupp) { flex: 1 0 100%; min-width: 0; order: 3; flex-wrap: wrap; } .lt-band:has(.trupp) > * { min-height: 44px; }
   .lt-band > .trupp { flex: none; } .lt-band > .trupp + .dreht { order: 1; flex: 1 0 100%; justify-content: center; }
   .lt-tafel { display: inline-grid; background: #ff8c00; color: #111; border: 1.5px solid #111; border-radius: 2px; font-weight: 700; font-size: 12px; line-height: 1.15; text-align: center; min-width: 2.6rem; } .lt-tafel i { font-style: normal; padding: 0 .3rem; } .lt-tafel i + i { border-top: 1.5px solid #111; }
-  .lt-netz { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--schrift-xs); font-weight: 600; line-height: 1.2; white-space: nowrap; } .lt-netz svg { width: 1.2rem; height: 1.2rem; } @media (max-width: 743px) { .lt-netz[data-an] { display: none; } .lt-netz span { display: none; } }
+  .lt-netz { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--schrift-xs); font-weight: 600; line-height: 1.2; white-space: nowrap; } .lt-netz svg { width: 1.2rem; height: 1.2rem; } @media (max-width: 743px), screen and (min-width: 560px) and (max-height: 500px) { .lt-netz[data-an] { display: none; } .lt-netz span { display: none; } }
   /* Fußleiste mit der Hauptaktion (56 px), haftet über der Navigation */
   :root main.aktiv:has(.gsz-fuss) { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding-bottom: var(--nav-h); }
   .gsz-fuss { margin-top: auto; position: sticky; bottom: var(--nav-h); z-index: 15; display: flex; gap: .5rem; padding: .5rem; background: var(--surface); border-top: 1px solid var(--line); border-radius: var(--radius-m) var(--radius-m) 0 0; grid-column: 1 / -1; }
   .gsz-fuss .knopf { flex: 1 1 0; min-width: 0; min-height: 56px !important; justify-content: center; text-align: center; white-space: normal; } .gsz-fuss .knopf[hidden] { display: none; }
+  /* Handy: flacher, im Handschuh-Modus bleibt der Knopf 56 px hoch; quer ohne Leiste darunter den Home-Balken freihalten */
+  @media (max-width: 743.98px), screen and (min-width: 560px) and (max-height: 500px) { :root .gsz-fuss { padding: .35rem; } :root:not(.gross) .gsz-fuss .knopf { min-height: 48px !important; } }
+  @media screen and (min-width: 560px) and (max-height: 500px) { :root .gsz-fuss { padding-bottom: max(.35rem, var(--sicher-unten, 0px)); } }
   /* iPad quer: Liste links, Detail rechts. Ab 1320 px gilt das mehrspaltige Laptop-Layout (breit.js) */
   @media screen and (min-width: 1100px) { .gsz-fuss { padding-bottom: calc(.5rem + var(--sicher-unten, 0px)); } }
   .lt-liste { display: none; }

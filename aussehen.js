@@ -102,6 +102,10 @@
   :root { --bar-linie: color-mix(in srgb, var(--bar) 70%, #000); --balken: calc(-1 * var(--nav-b, 0px)) 0 0 var(--bar), 0 1px 0 var(--bar-linie), calc(-1 * var(--nav-b, 0px)) 1px 0 var(--bar-linie); } @media (max-height: 639.98px) { :root { --balken: 0 1px 0 var(--bar-linie); } }
   :root .ez > .ez-kopf { background: var(--bar); color: var(--bar-ink); border-bottom: 0; box-shadow: var(--balken); gap: .45rem;
     padding-top: calc(.45rem + var(--frei-oben)); padding-bottom: .45rem; min-height: calc(3.6rem + var(--frei-oben)); }
+  /* Handy hoch und quer: flacher, die Knöpfe (44 px) bestimmen die Höhe */
+  @media (max-width: 743.98px), screen and (min-width: 560px) and (max-height: 500px) {
+    :root .ez > .ez-kopf { padding-top: calc(.2rem + var(--frei-oben)); padding-bottom: .2rem; min-height: calc(3rem + var(--frei-oben)); } }
+  @media (max-width: 743.98px) { :root .lt-band { margin-bottom: -.2rem; } }   /* Einsatz-Band schließt weiter bündig mit dem Kopf ab */
   :root .ez > .ez-kopf .ez-titel h1 { color: #fff; font-size: var(--schrift-xl); font-weight: 700; letter-spacing: 0; }
   :root .ez > .ez-kopf .ez-titel div { color: rgba(255, 255, 255, .8); font-size: var(--schrift-xs); }
   :root .ez > .ez-kopf .knopf { background: transparent !important; border: 0 !important; color: #fff !important;
@@ -329,15 +333,17 @@
   document.addEventListener('touchstart', () => {}, { passive: true });
   // WCAG 2.2 · 2.4.11 (Fokus nicht verdeckt): Ein Element, das den Tastaturfokus bekommt, wird unter feststehenden Leisten
   // hervorgeholt – Reiterleiste der Stoffseite unten, Leiste der Anwesenheit unten, Anordnen-Leiste oben
+  const LEISTEN = '#gsz-nav, .gsz-fuss, .ez-leiste, .aw-leiste, .ez-ordnen-leiste, main.aktiv > .ez-kopf, .aw-kopf, .kopfleiste';
   document.addEventListener('focusin', e => {
     const el = e.target;
-    if (!(el instanceof Element) || el === document.body) return;
+    // nicht in Dialogen (liegen über allen Leisten) und nicht in den Leisten selbst: sonst rollte die Seite beim Sperrbildschirm
+    // (Knopf unten über der Navigation) und beim Fokus zurück auf den Menüknopf im Kopf (über der Reiterleiste)
+    if (!(el instanceof Element) || el === document.body || el.closest('dialog[open], ' + LEISTEN)) return;
     requestAnimationFrame(() => {
       const r = el.getBoundingClientRect();
       if (!r.height) return;
       let oben = 0, unten = innerHeight;
-      for (const l of document.querySelectorAll('#gsz-nav, .gsz-fuss, .ez-leiste, .aw-leiste, .ez-ordnen-leiste, main.aktiv > .ez-kopf, .aw-kopf, .kopfleiste')) {
-        if (l.contains(el)) continue;
+      for (const l of document.querySelectorAll(LEISTEN)) {
         const s = getComputedStyle(l), b = l.getBoundingClientRect();
         if (s.display === 'none' || s.visibility === 'hidden' || !b.height || !b.width || !/fixed|sticky/.test(s.position)) continue;
         if (b.width < innerWidth / 2) continue;      // Seitenleiste links (ab 1100 px, breit.js): verdeckt nichts, der Inhalt steht rechts davon
@@ -348,18 +354,22 @@
     });
   });
   // Höhe der haftenden Titelleiste der sichtbaren Ansicht → --kopf-hoehe (Abstand für weitere haftende Leisten und Sprungziele)
+  const kopf = () => [...document.querySelectorAll('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .kopfleiste')].find(x => x.offsetParent !== null);
   const kopfMessen = () => {
-    const k = [...document.querySelectorAll('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .kopfleiste')].find(x => x.offsetParent !== null);
+    const k = kopf();
     const h = k ? Math.round((parseFloat(getComputedStyle(k).top) || 0) + k.offsetHeight) : 0;
     document.documentElement.style.setProperty('--kopf-hoehe', h + 'px');
   };
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(kopfMessen) : null;
   let beobachtet = null;
-  const kopfBeobachten = () => { kopfMessen(); const k = document.querySelector('main.gsz-ansicht.aktiv > .ez-kopf, .aw-kopf, .kopfleiste');
+  // den sichtbaren Kopf beobachten – der erste Treffer im Dokument ist eine verborgene .kopfleiste
+  const kopfBeobachten = () => { kopfMessen(); const k = kopf();
     if (ro && k && k !== beobachtet) { if (beobachtet) ro.unobserve(beobachtet); ro.observe(k); beobachtet = k; } };
   addEventListener('hashchange', () => setTimeout(kopfBeobachten, 50));
   addEventListener('resize', kopfMessen);
-  new MutationObserver(() => kopfBeobachten()).observe(document.body, { attributes: true, attributeFilter: ['data-ansicht'] });
+  // Ansichtswechsel, oder der beobachtete Kopf wurde neu gebaut (Tagebuch beim Einsatzbeginn: darunter Uhr und Wind, also höher)
+  new MutationObserver(l => { if (l.some(m => m.type === 'attributes') || (beobachtet && !beobachtet.isConnected)) kopfBeobachten(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['data-ansicht'], childList: true, subtree: true });
   setTimeout(kopfBeobachten, 300);
   const st = document.createElement('style');
   st.id = 'gsz-aussehen';

@@ -5,6 +5,13 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.26.4', datum: '2026-12-08', punkte: [
+    'Mehr Platz auf dem Handy: Kopf, Startseiten-Kopf und die Knopfleiste unten sind flacher. Im Handschuh-Modus bleiben die großen Knöpfe.',
+    'Navigation unten: Sie sitzt auf dem Handy tiefer, näher am unteren Rand, und die Beschriftung klebt nicht mehr am blauen Strich des gewählten Punkts.',
+    'Handy quer: Die Navigation steht als Leiste links, der Kopf hat nur noch eine Zeile (Uhr und Wind neben dem Titel). Vorher blieb mit laufendem Einsatz kaum Platz für den Inhalt.',
+    'Sperrbildschirm: Nach dem Entsperren steht die Seite wieder genau dort, wo sie vorher war.',
+    'Tagebuch: Beginnt der Einsatz direkt im Tagebuch, bleibt die Reiterleiste beim Rollen sichtbar und rutscht nicht mehr hinter den Kopf.',
+  ] },
   { version: '2.26.3', datum: '2026-12-07', punkte: [
     'Sperrbildschirm: Oben rechts steht der Stoff als Warntafel mit Gefahrnummer und UN-Nummer, darunter sein Name. Unten in klein: Gesamtstärke, Zahl der CSA-Träger und die Abschnitte mit ihren Unterabschnitten – nur die Namen, ohne Stärke und Fahrzeuge.',
   ] },

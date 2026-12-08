@@ -178,7 +178,7 @@
     font-weight: 700; padding: .6rem 1.2rem !important; font-size: var(--schrift-m) !important; }
   .aw-speichern:disabled { opacity: .45; cursor: default; }
   @media (max-width: 640px) {
-    .st-held { padding: calc(.85rem + var(--frei-oben)) calc(1rem + var(--sicher-rechts)) 1rem calc(1rem + var(--sicher-links)); }
+    .st-held { padding: calc(.2rem + var(--frei-oben)) calc(1rem + var(--sicher-rechts)) 1rem calc(1rem + var(--sicher-links)); }
     .st-held-innen { gap: .85rem; }
     .st-kopfzeile { flex-wrap: wrap; gap: 0 .55rem; } .st-kopfzeile > .st-marke { flex: 1 0 100%; order: 1; }
     .st-uhr { flex-direction: row; align-items: baseline; flex: 1; gap: .45rem; } .st-knoepfe { margin-right: -.6rem; }
