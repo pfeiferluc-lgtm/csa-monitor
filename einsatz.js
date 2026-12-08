@@ -3155,7 +3155,11 @@
     if (a.ansicht === 'einsatz') { ordnerZeigen(); statusZeigen(); eigeneZeigen(); }
     // beim Anordnen nicht neu aufbauen (Abgleich nach dem Speichern): Fokus und Lage der Liste bleiben
     else if (a.ansicht === 'ordner') { if (!ordnenZieht && !(ordnenAn && dekodiere(a.param) === BL)) ordnerSeite(dekodiere(a.param)); }
-    else statusZeigen();
+    else {
+      // Messgeräte und PID Tiger zeigen Bilder aus dem App-Ordner nur, wenn die Dateiliste da ist – beim Start direkt auf der Seite kommt sie erst danach
+      if (a.ansicht === 'messen' && /^(tiger|geraete)(\/|$)/.test(a.param || '') && window.GSZMessenUI) GSZMessenUI.zeigen(a.param);
+      statusZeigen();
+    }
     schilderAktualisieren();
   }
 

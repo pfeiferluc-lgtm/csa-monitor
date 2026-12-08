@@ -164,6 +164,10 @@
   :root #messenansicht.mit-leiste { gap: .8rem; } #messenansicht > .ez-leiste { margin-top: -.8rem; }
   .ms-vl-kopf { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; margin-bottom: .4rem; } .ms-vl-kopf .ms-schild { font-size: var(--schrift-xs); }
   .ms-warn { padding: .6rem .75rem; border-radius: var(--radius-m); border: 1px solid var(--crit); background: color-mix(in srgb, var(--crit) 10%, var(--surface2)); font-size: var(--schrift-s); }
+  .mg-schritte, .mg-punkte { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .45rem; font-size: var(--schrift-s); line-height: 1.45; }
+  .mg-schritte { gap: .8rem; } .mg-schritte > li > b:first-child { display: block; font-size: var(--schrift-m); margin-bottom: .1rem; }
+  .mg-bilder { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; } .mg-bilder .ms-bild { flex: 1 1 12rem; max-width: 22rem; }
+  .ms-liste a.tg small { white-space: normal; } .ms-liste a.tg .pf { color: var(--ink2); font-size: var(--schrift-l); }
   `;
   document.head.appendChild(st);
 
@@ -209,7 +213,8 @@
   }
   const STUFE = { unter: ['var(--good)', 'var(--good-voll, #1d7a43)', 'unter ETW-4'], etw4: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'ab ETW-4'],
     etw1: ['var(--crit)', 'var(--crit-voll, #c62828)', 'ab ETW-1'], ohne: ['var(--line)', 'var(--grau-voll, #5f6873)', 'kein ETW'], neg: ['var(--good)', 'var(--good-voll, #1d7a43)', 'keine Anzeige'],
-    pos: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'Anzeige'], offen: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'ETW-4 offen'] };
+    pos: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'Anzeige'], offen: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'ETW-4 offen'],
+    alarm: ['var(--ser)', 'var(--ser-voll, #c2410c)', 'ab Alarmwert'], unteralarm: ['var(--good)', 'var(--good-voll, #1d7a43)', 'unter Alarmwert'] };
   const etwText = r => [r.etw1 !== null && r.etw1 !== undefined ? `ETW-1 ${zt(r.etw1)} ${r.einheit || 'ppm'}` : 'ETW-1 –', r.etw4 !== null && r.etw4 !== undefined ? `ETW-4 ${zt(r.etw4)} ${r.einheit || 'ppm'}` : 'ETW-4 –'].join(' · ');
 
   // ---------------------------------------------------------------- Röhrchen-Karte: Hubzahl, Ergebnis, Bewertung
@@ -338,7 +343,8 @@
     if (unterseite === 'brand') return brandZeigen();
     if (unterseite === 'bekannt') return bekanntZeigen(teile[1] || '');
     if (unterseite === 'protokoll' || unterseite === 'verlauf') return verlaufZeigen();
-    if (unterseite === 'frei') return freiZeigen();
+    if (unterseite === 'frei') return freiZeigen(teile[1] || '', teile[2] || '');
+    if (unterseite === 'tiger') return tigerZeigen(teile[1] || '');
     if (unterseite === 'roehrchen') return roehrchenSeite(teile[1] || '', teile[2] || '');
     if (unterseite === 'simultan') return simultanZeigen();
     if (unterseite === 'geraete') return geraeteZeigen();
@@ -354,6 +360,7 @@
         <a class="ms-lage" href="#messen/brand">${ICON.feuer}<b>Brand</b><span>Mehrgasmessgerät, Simultantest (Leitsubstanzen bzw. Set I), Einzelröhrchen</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/bekannt">${ICON.stoff}<b>Bekannter Gefahrstoff</b><span>44 Stoffe der ETW-Liste: passendes Röhrchen, Hübe, Anzeige von Sensoren</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/geraete">${ICON.geraet}<b>Messgeräte</b><span>Womit messen? Röhrchen, X-am 5000, Polytec IV, PID Tiger, Sauerstoffabfall</span><span class="pf">${PFEIL}</span></a>
+        <a class="ms-lage" href="#messen/tiger">${ICON.geraet}<b>PID Tiger</b><span>Welche Stoffe er misst (Stoffliste mit Responsfaktor), wie gemessen wird, Eckdaten für die Führungskraft</span><span class="pf">${PFEIL}</span></a>
         <a class="ms-lage" href="#messen/simultan">${ICON.roehrchen}<b>Simultantest-Sets</b><span>Was misst welches Set: Kanäle, Markierungen, Bewertung gegen ETW</span><span class="pf">${PFEIL}</span></a>
       </div>
       ${letzte && letzte.lage !== 'einzel' && letzte.lage !== 'frei' ? `<div class="ez-aktionen"><a class="knopf" href="#messen/${letzte.lage || 'unbekannt'}">${ICON.pfeil}Laufende Messung fortsetzen (${esc(letzte.lage === 'brand' ? 'Brand' : letzte.lage === 'bekannt' ? 'bekannter Stoff' : 'unbekannter Stoff')}, seit ${uhr(letzte.beginn)})</a></div>` : ''}
@@ -575,7 +582,7 @@
     const kachel = z => `<div class="mg-geraet${z.art === 'nein' ? ' nein' : ''}"><div class="mg-bild">${geraetBild(z.geraet)}</div>
       <div class="mg-kopf"><b>${esc(z.geraet.name)}</b><small>${esc(z.geraet.zusatz)}</small></div><span class="mg-art ${z.art}">${ART_TEXT[z.art]}</span>
       ${z.schichten ? `<div class="mg-rohr">${polytecSvg(z.schichten)}</div>` : ''}<div class="mg-text">${esc(z.text)}</div>
-      ${z.g === 'pid' && z.art !== 'nein' ? `<div class="mg-ort">${esc(z.geraet.ort)}</div>` : ''}${z.link && z.link.startsWith('#messen/bekannt/') && unterseite !== 'bekannt' ? `<a class="knopf" href="${z.link}">${ICON.pfeil}Stoffblatt und Röhrchen</a>` : ''}</div>`;
+      ${z.g === 'pid' && z.art !== 'nein' ? `<div class="mg-ort">${esc(z.geraet.ort)}</div>` : ''}${z.g === 'pid' && unterseite !== 'tiger' ? `<a class="knopf" href="#messen/tiger/${encodeURIComponent(w.cas || w.name)}">${ICON.pfeil}Tiger: Stoffliste und Anleitung</a>` : ''}${z.link && z.link.startsWith('#messen/bekannt/') && unterseite !== 'bekannt' ? `<a class="knopf" href="${z.link}">${ICON.pfeil}Stoffblatt und Röhrchen</a>` : ''}</div>`;
     return `<${ueberschrift}>Womit messen? – ${esc(w.name)}</${ueberschrift}><div class="mg-empf">${w.empfehlung.map(esc).join('<br>')}</div>
       <div class="mg-liste">${w.zeilen.map(kachel).join('')}</div><div class="ez-klein" style="margin-top:.5rem"><a href="#messen/geraete">Alle Messgeräte und ihre Grenzen</a></div>`;
   }
@@ -587,7 +594,7 @@
         <div class="mg-ort">${esc(g.ort)}</div><div class="mg-text">${esc(g.kann)}</div><ul>${g.grenzen.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${mehr}</div>`; };
     const pol = G.POLYTEC.map(e => `<tr><td>${esc(e.name)}</td><td class="z">${e.stufen.map(([ab]) => '≥ ' + zt(ab)).join('<br>')}</td><td>${e.stufen.map(([, sch]) => sch.map(([n, f, w]) => `${n}: ${esc(f.toLowerCase())}${w === 'E' ? ' (Einlass)' : ''}`).join(', ')).join('<br>')}</td></tr>`).join('');
     c.insertAdjacentHTML('beforeend', `
-      <section class="kachel ez-karte"><h2>Geräte</h2><div class="mg-liste">${karte('roehrchen', '<a class="knopf" href="#messen">' + ICON.pfeil + 'Röhrchen nach Lage wählen</a>')}${karte('xam')}${karte('pid', G.PID_STOFFE.length ? `<div class="mg-text">Stoffliste: ${G.PID_STOFFE.length} Stoffe mit Faktor bzw. „nicht messbar“ – Stoff oben unter „Was soll gemessen werden?“ suchen.</div>` : '')}${karte('polytec', `<div class="mg-rohr">${polytecSvg()}</div>`)}${karte('sauerstoff', `<label class="ms-feld" style="grid-column:1/-1">O₂-Anzeige in Vol.-%<input id="mg-o2" inputmode="decimal" autocomplete="off" placeholder="z. B. 19,5"></label><div class="mg-text" id="mg-o2-erg" aria-live="polite"></div>`)}</div></section>
+      <section class="kachel ez-karte"><h2>Geräte</h2><div class="mg-liste">${karte('roehrchen', '<a class="knopf" href="#messen">' + ICON.pfeil + 'Röhrchen nach Lage wählen</a>')}${karte('xam')}${karte('pid', `<a class="knopf" href="#messen/tiger">${ICON.pfeil}Stoffliste (${G.PID_STOFFE.length} Stoffe) und Anleitung</a>`)}${karte('polytec', `<div class="mg-rohr">${polytecSvg()}</div>`)}${karte('sauerstoff', `<label class="ms-feld" style="grid-column:1/-1">O₂-Anzeige in Vol.-%<input id="mg-o2" inputmode="decimal" autocomplete="off" placeholder="z. B. 19,5"></label><div class="mg-text" id="mg-o2-erg" aria-live="polite"></div>`)}</div></section>
       <section class="kachel ez-karte"><h2>Polytec IV – was verfärbt welche Schicht?</h2><div class="mg-rohr" style="margin-bottom:.5rem">${polytecSvg()}</div>
         <table class="mg-tab"><thead><tr><th>Stoff</th><th>ab ppm</th><th>Schicht: Farbe</th></tr></thead><tbody>${pol}</tbody></table>
         <div class="ms-hinweis" style="margin-top:.5rem">${Object.values(G.POLYTEC_GRUPPEN).map(x => esc(x[2])).join(' ')} „Einlass“: Verfärbung beginnt am gaseinlassseitigen Ende der Schicht; ohne Zusatz: ganze Schicht.</div>
@@ -595,6 +602,108 @@
     const o2 = c.querySelector('#mg-o2'), aus = c.querySelector('#mg-o2-erg');
     o2.addEventListener('input', () => { const f = G.fremdgas(o2.value);
       aus.textContent = f === null ? (o2.value.trim() ? 'Wert zwischen 0 und 20,9 eingeben.' : '') : `Fremdgas ≈ ${zt(f)} Vol.-% (≈ ${zt(Math.round(f * 10000))} ppm) – sofern nur ein Gas die Luft verdrängt.`; });
+    bilderLaden(c);
+  }
+
+  // ---------------------------------------------------------------- PID Tiger – auch ohne Stoff: Eckdaten für die Führungskraft, Stoffliste mit Umrechnung,
+  // Messablauf mit Beispielbildern, Stoffrecherche, Messen bei unbekanntem Stoff. Quellen: „PID Tiger – Führungskräfte“ und „– Anwender“
+  // (Feuerwehr- und Katastrophenschutzakademie RLP, Juni 2021), BBK-Stoffliste 2022. Bilder aus der Anwender-Unterlage nur im App-Ordner
+  // (_App/Messgeraete/tiger-*.jpg, siehe LIESMICH dort) – ohne sie stehen die Schritte ohne Bild.
+  const PID_ZEIGEN = 30;   // mehr per Suche – am Laptop halten sich die beiden Spalten so etwa die Waage
+  // Tiger-Wert in ppm des Stoffs bewerten: gegen den ETW der Messstrategie, sonst gegen den Alarmwert der Stoffliste
+  function pidBewertung(ppm, t) {
+    const b = t && t.blatt, p = t && t.pid;
+    if (ppm === null) return null;
+    if (b && ((b.etw4 ?? null) !== null || (b.etw1 ?? null) !== null)) return M.bewerten({ etw1: b.etw1, etw4: b.etw4, einheit: 'ppm' }, ppm);
+    if (p && p.alarm) return ppm >= p.alarm ? { stufe: 'alarm', text: `Alarmwert der Stoffliste (${zt(p.alarm)} ppm) erreicht` } : { stufe: 'unteralarm', text: `unter dem Alarmwert der Stoffliste (${zt(p.alarm)} ppm)` };
+    return { stufe: 'ohne', text: 'kein Grenzwert hinterlegt' };
+  }
+  const bewSchild = (b, wertText) => { const farb = STUFE[b.stufe] || STUFE.ohne;
+    return `<div class="ms-bew" style="--c:${farb[0]}"><span class="ms-schild" style="--c-voll:${farb[1]}">${esc(farb[2])}</span><b>${esc(wertText)}</b><span>${esc(b.text)}</span></div>`; };
+  const pidZeile = p => { const nicht = p.messbar === 0;
+    const info = nicht ? ['nicht messbar', p.ie ? zt(p.ie) + ' eV' : ''] : [p.faktor ? 'RF ' + zt(p.faktor) : 'ohne Faktor', p.ie ? zt(p.ie) + ' eV' : '', p.alarm ? 'Alarm ' + zt(p.alarm) + ' ppm' : '', p.quelle === '2015' ? 'nur Richtwert (2015)' : ''];
+    return `<li><a class="tg" href="#messen/tiger/${encodeURIComponent(p.cas || p.name)}"><span><b>${esc(p.name)}</b><br><small>${esc([p.cas, ...info].filter(Boolean).join(' · '))}</small></span><span class="pf" aria-hidden="true">›</span></a></li>`; };
+
+  function tigerZeigen(q) {
+    const c = neu({ titel: 'PID Tiger', unter: 'Photoionisationsdetektor · welche Stoffe, wie messen', eltern: 'messen' });
+    if (!G) { c.innerHTML = '<div class="ez-leer">Messgeräte-Daten fehlen.</div>'; return; }
+    const g = G.GERAETE.pid, alle = G.pidSuche(''), mitFaktor = alle.filter(p => p.messbar !== 0 && p.faktor).length, L = zt(G.PID_LAMPE);
+    const bild = (datei, alt, text) => bildDaIn(GERAET_ORDNER + datei) ? `<figure class="ms-bild"><img data-rbild="${GERAET_ORDNER}${datei}" alt="${esc(alt)}"><figcaption>${esc(text)}</figcaption></figure>` : '';
+    const bilder = (...b) => b.join('') ? `<div class="mg-bilder">${b.join('')}</div>` : '';
+    const t = q ? G.finde(q) : null, p = t && t.pid;
+    let stoff = '';
+    if (p) {
+      const nicht = p.messbar === 0, b = t.blatt;
+      stoff = `<section class="kachel ez-karte" id="tg-stoff"><h2>${esc(p.name)}</h2>
+        <dl class="ms-werte"><div><dt>CAS-Nummer</dt><dd>${esc(p.cas || '–')}</dd></div><div><dt>Responsfaktor</dt><dd>${p.faktor ? zt(p.faktor) : '–'}</dd></div>
+          <div><dt>Ionisierungsenergie</dt><dd>${p.ie ? zt(p.ie) + ' eV' : '–'} (Lampe ${L} eV)</dd></div><div><dt>Alarmwert im Gerät</dt><dd>${p.alarm ? zt(p.alarm) + ' ppm' : '–'}</dd></div>
+          ${b && (b.etw4 ?? null) !== null ? `<div><dt>ETW-4 (Messstrategie)</dt><dd>${zt(b.etw4)} ppm</dd></div>` : ''}</dl>
+        ${nicht ? `<div class="ms-warn" style="margin-top:.6rem"><b>Nicht zuverlässig messbar</b>${p.ie ? ` – Ionisierungsenergie ${zt(p.ie)} eV über der Lampenenergie ${L} eV` : ''}. Anderes Messmittel wählen.</div>`
+          : `<div class="mg-empf" style="margin-top:.6rem">${p.quelle === '2015' ? `Nicht in der Stoffliste des Tigers – der Faktor ist nur ein Richtwert der BBK-Liste 2015 für das Vorgängergerät. Auf Isobuten messen: Messwert ≈ Anzeige × ${zt(p.faktor)}.`
+            : `Im Tiger über die Gasauswahl einstellen – dann zeigt er ${esc(p.name)} direkt an${p.alarm ? ` und alarmiert ab ${zt(p.alarm)} ppm` : ''}. Auf Isobuten gemessen: Messwert = Anzeige × ${zt(p.faktor)}.`}</div>`}
+        ${p.hinweis ? `<div class="ms-hinweis" style="margin-top:.4rem">${esc(p.hinweis)}.</div>` : ''}
+        ${!nicht && p.faktor ? `<label class="ms-feld" style="margin-top:.7rem">Anzeige auf Isobuten in ppm<input id="tg-anzeige" inputmode="decimal" autocomplete="off" placeholder="z. B. 16,9"></label><div id="tg-erg" aria-live="polite" style="margin-top:.5rem"></div>` : ''}
+        <div class="ez-aktionen">${!nicht ? `<a class="knopf" href="#messen/frei/pid/${encodeURIComponent(t.name)}">${ICON.pfeil}Messung mit dem Tiger eintragen</a>` : ''}${b ? `<a class="knopf" href="#messen/bekannt/${encodeURIComponent(String(b.cas).split(' ')[0])}">${ICON.pfeil}Stoffblatt und Röhrchen</a>` : ''}</div></section>`;
+    } else if (q) {
+      const w = G.womit(t || q), z = w && w.zeilen.find(x => x.g === 'pid');
+      stoff = `<section class="kachel ez-karte" id="tg-stoff"><h2>${esc((t && t.name) || q)}</h2>
+        <div class="ms-warn">${z && z.art === 'nein' ? esc(z.text) : 'Steht nicht in der Stoffliste des Tigers. Eine Anzeige ist dann nur ein Hinweis, keine Konzentration.'}</div>
+        ${w ? `<div style="margin-top:.8rem">${womitHtml(w, { ueberschrift: 'h3' })}</div>` : ''}</section>`;
+    }
+    c.insertAdjacentHTML('beforeend', `${stoff}
+      <section class="kachel ez-karte" id="tg-eckdaten"><h2>Eckdaten für die Führungskraft</h2>
+        <div class="mg-geraet" style="border:0;padding:0;background:none"><div class="mg-bild">${geraetBild(g)}</div><div class="mg-kopf"><b>${esc(g.name)}</b><small>${esc(g.zusatz)}</small></div><div class="mg-ort">${esc(g.ort)}</div></div>
+        <dl class="ms-werte" style="margin-top:.6rem"><div><dt>Lampe</dt><dd>${L} eV</dd></div><div><dt>Kalibriert auf</dt><dd>Isobuten (Faktor 1)</dd></div>
+          <div><dt>Ansprechzeit</dt><dd>etwa 2 s</dd></div><div><dt>Alarm ab Werk</dt><dd>100 ppm Isobuten</dd></div><div><dt>Stoffliste</dt><dd>${alle.length} (${mitFaktor} messbar)</dd></div></dl>
+        <ul class="mg-punkte" style="margin-top:.7rem">
+          <li><b>Misst</b> flüchtige organische Stoffe – Lösemittel, Kraftstoffe, Aromaten – und einige anorganische wie Ammoniak oder Schwefelwasserstoff, dauernd und schon in kleinsten Mengen.</li>
+          <li><b>Unterscheidet keine Stoffe.</b> Bei Gemischen und unbekannten Stoffen zeigt er die Summe: ob etwas da ist und ob es mehr oder weniger wird – nicht, was es ist.</li>
+          <li><b>Ein Wert gilt nur für das eingestellte Gas.</b> Auf Isobuten gemessen: Konzentration = Anzeige × Responsfaktor. Beispiel Ammoniak (Faktor 8,5): 50 ppm Anzeige ≙ 425 ppm.</li>
+          <li><b>Keine Anzeige heißt nicht „keine Gefahr“.</b> Nicht angezeigt werden u. a. ${esc(Object.values(G.PID_NICHT).join(', '))} und manche Halogen-Kohlenwasserstoffe (z. B. Dichlormethan).</li>
+          <li><b>Alarmwerte der Stoffliste:</b> ETW, sonst AEGL-2, sonst ERPG-2, sonst Arbeitsplatzgrenzwert; ohne Grenzwert 100 ppm. Grenzwerte unter 1 ppm sind auf 1 ppm angehoben (Grundrauschen der Luft).</li>
+          <li><b>Wofür:</b> Gefahren- und Absperrbereich festlegen und überwachen, Leckagen suchen, Kontamination nachweisen (z. B. an der Dekon), Ausbreitung verfolgen.</li>
+          <li><b>Stealth-Modus</b> in der Öffentlichkeit: Alarm nur auf der Anzeige, ohne Ton und Licht.</li></ul></section>
+      <section class="kachel ez-karte" id="tg-stoffe"><h2>Welche Stoffe misst der Tiger?</h2>
+        <label class="ms-feld">Stoff oder CAS-Nummer<input id="tg-suche" type="search" autocomplete="off" placeholder="z. B. Toluol oder 108-88-3"></label>
+        <div class="ms-hinweis" style="margin:.4rem 0 .5rem">RF = Responsfaktor (Anzeige auf Isobuten × RF = Konzentration) · eV = Ionisierungsenergie (messbar unter ${L} eV) · Alarm = Alarmwert im Gerät</div>
+        <ul class="ms-liste" id="tg-liste"></ul><div class="ez-klein" id="tg-mehr" style="margin-top:.4rem"></div></section>
+      <section class="kachel ez-karte" id="tg-ablauf"><h2>So wird gemessen</h2>
+        ${bilder(bild('tiger-geraet.jpg', 'PID Tiger mit nummerierten Bedienelementen', '1 Ladegerät · 2 abnehmbarer Sockel · 3 Alarm-LEDs und Lampe · 4 Düsenbaugruppe (Ansaugspitze) · 5 Anzeige · 6 Tastatur · 7 Gerätekörper · 8 Akku'))}
+        <ol class="mg-schritte" style="margin-top:.6rem">
+          <li><b>Einschalten – in sauberer Luft</b>Taste Enter/Ein-Aus kurz drücken, am besten 10–15 min vor der Messung und außerhalb des Gefahrenbereichs. Beim Start gleicht der Tiger seinen Nullpunkt an die Umgebungsluft an („ZERO“) – im Gefahrenbereich eingeschaltet, zeigt er danach zu wenig an.${bilder(bild('tiger-null.jpg', 'Anzeige ZERO beim Nullabgleich', 'Nullabgleich beim Einschalten'))}</li>
+          <li><b>Gas einstellen</b>Stoff bekannt und kein Gemisch: Funktionstaste „Gas“, Anfangsbuchstaben wählen, mit Enter die Stoffe dazu anzeigen und den Stoff mit Enter übernehmen (Häkchen). Dann zeigt der Tiger den Stoff direkt und alarmiert bei dessen Alarmwert. Ein Warnsymbol heißt: Stoff passt nicht zur Lampe oder hat keinen Faktor. Stoff unbekannt oder Gemisch: auf Isobuten lassen.</li>
+          <li><b>Anzeige lesen</b>Unten stehen Gas und Einheit – immer mitlesen und mitmelden, z. B. „16,9 ppm Isobuten“.${bilder(bild('tiger-anzeige.jpg', 'Aufbau der Anzeige', '1 Statussymbole · 2 Messwert · 3 Funktionstasten A und B · 4 Einheit und Gas'), bild('tiger-messwert.jpg', 'Anzeige 16,9 ppm Isobuten', 'Überwachung: 16,9 ppm Isobuten'))}</li>
+          <li><b>Messen</b>Mit dem Wind im Rücken von außen zur Schadstelle vorgehen. Die Spitze in der Höhe führen, in der die Dämpfe zu erwarten sind – schwere Dämpfe am Boden, in Schächten und Senken. Langsam führen und an jedem Messpunkt warten, bis der Wert steht. Ort und Uhrzeit festhalten.</li>
+          <li><b>Schwankende Werte</b>Maximalwert einschalten – er bleibt stehen, bis „Reset“ gedrückt wird – oder den Durchschnitt über 10 s anzeigen lassen.${bilder(bild('tiger-max.jpg', 'Maximalwertanzeige 106,0', 'Maximalwert'), bild('tiger-mittel.jpg', 'Durchschnitt 71,9 über 10 Sekunden', 'Durchschnitt über 10 s'))}</li>
+          <li><b>Alarm</b>Glocke und Alarm-LEDs blinken, der Ton wird lauter, je näher der Wert am oberen Alarm liegt. Wert und Ort sofort melden – die Führungskraft entscheidet über Rückzug, Schutzstufe und Bereichsgrenze.${bilder(bild('tiger-alarm.jpg', 'Alarmanzeige 131,4 ppm Isobuten', 'Alarm: 131,4 ppm Isobuten (über 100 ppm)'))}</li>
+          <li><b>Bewerten und festhalten</b>Auf Isobuten gemessen: Anzeige × Responsfaktor aus der Stoffliste, dann mit ETW bzw. Alarmwert vergleichen. In der App unter „Eigene Messung“ mit „PID Tiger“ speichern – sie kommt ins Tagebuch und in den Bericht. Im Gerät selbst: Datenlog einzeln oder fortlaufend, Zonen je Bereich.</li>
+          <li><b>Ausschalten</b>Enter/Ein-Aus gedrückt halten: 3 s Countdown, dabei löst der obere Alarm aus – das ist gewollt und kein Messalarm.</li></ol>
+        <div class="ez-aktionen"><a class="knopf" href="#messen/frei/pid">${ICON.pfeil}Messung mit dem Tiger eintragen</a></div></section>
+      <section class="kachel ez-karte" id="tg-recherche"><h2>Stoff recherchieren</h2><ol class="mg-schritte">
+          <li><b>Stoff feststellen</b>Warntafel und UN-Nummer, Gefahrzettel, Beförderungspapiere, Sicherheitsdatenblatt, Auskunft von Fahrer oder Betreiber.</li>
+          <li><b>In der Stoffliste suchen</b>Name oder CAS-Nummer oben eingeben. Steht der Stoff nicht drin, ist eine Anzeige nur ein Hinweis – dann ein anderes Messmittel wählen.</li>
+          <li><b>Ionisierungsenergie prüfen</b>Unter ${L} eV zeigt der Tiger den Stoff an, ab ${L} eV nicht oder nur unsicher.</li>
+          <li><b>Responsfaktor lesen</b>Unter 1: Der Tiger reagiert stärker als auf Isobuten und zeigt mehr an, als da ist. Über 1: schwächer. Ab etwa 10: Kleine Mengen sind kaum nachweisbar.</li>
+          <li><b>Grenzwert vergleichen</b>Alarmwert der Liste und ETW notieren; im Gerät über die Gasauswahl den Stoff einstellen, damit der Alarm passt.</li>
+          <li><b>Zweites Messmittel</b>Prüfröhrchen für den Stoff, X-am 5000 für Explosionsgefahr und Sauerstoff.</li></ol>
+        <div class="ez-aktionen"><a class="knopf" href="#einsatz">${ICON.stoff}Stoff suchen</a><a class="knopf" href="#messen/geraete">${ICON.geraet}Alle Messgeräte</a></div></section>
+      <section class="kachel ez-karte" id="tg-unbekannt"><h2>Messen, wenn der Stoff unbekannt ist</h2><ul class="mg-punkte">
+          <li><b>Auf Isobuten messen.</b> Die Anzeige ist die Summe aller Stoffe, die der Tiger sieht – kein Wert für einen bestimmten Stoff.</li>
+          <li><b>Quelle finden:</b> an mehreren Punkten messen und vergleichen – zur Quelle hin steigt der Wert. Beim Abgehen hilft der Maximalwert.</li>
+          <li><b>Ausbreitung und Verlauf:</b> am selben Punkt wiederholt messen – steigt oder fällt der Wert?</li>
+          <li><b>Kontamination prüfen:</b> Spitze nah an Kleidung, Gerät oder Boden führen. Liegt die Anzeige über der Umgebungsluft, haften Dämpfe an.</li>
+          <li><b>Bereiche vorsichtig festlegen.</b> Solange der Stoff unbekannt ist, sagt der Wert nichts über die Giftigkeit. Den Stoff mit Prüfröhrchen (Blatt A–E) oder Polytec IV eingrenzen.</li>
+          <li><b>Keine Anzeige:</b> Methan, Kohlenstoffmonoxid, Chlor oder Blausäure sieht der Tiger nicht – X-am 5000 und Röhrchen gehören dazu.</li></ul>
+        <div class="ez-aktionen"><a class="knopf" href="#messen/unbekannt">${ICON.frage}Unbekannter Stoff: Ablauf Blatt A–E</a></div>
+        <div class="ez-klein" style="margin-top:.6rem">Quellen: „PID Tiger – Führungskräfte“ und „PID Tiger – Anwender“ (Feuerwehr- und Katastrophenschutzakademie RLP, Juni 2021), BBK-Stoffliste 2022 – im App-Ordner unter Einsatz › Messen › PID Tiger.</div></section>`);
+    const suche = c.querySelector('#tg-suche'), ul = c.querySelector('#tg-liste'), mehr = c.querySelector('#tg-mehr');
+    const listeZeigen = () => { const l = G.pidSuche(suche.value);
+      ul.innerHTML = l.slice(0, PID_ZEIGEN).map(pidZeile).join('') || '<li class="ez-leer">Nicht in der Stoffliste – eine Anzeige ist dann nur ein Hinweis.</li>';
+      mehr.textContent = l.length > PID_ZEIGEN ? `${l.length - PID_ZEIGEN} weitere – Namen weiter eingeben.` : ''; };
+    suche.addEventListener('input', listeZeigen); listeZeigen();
+    const anz = c.querySelector('#tg-anzeige'), erg = c.querySelector('#tg-erg');
+    if (anz) anz.addEventListener('input', () => { const w = M.zahl(anz.value), ppm = w === null ? null : G.pidUmrechnen(w, p);
+      erg.innerHTML = ppm === null ? '' : bewSchild(pidBewertung(ppm, t), `${zt(ppm)} ppm ${p.name} (${zt(w)} × ${zt(p.faktor)})`); });
     bilderLaden(c);
   }
   function roehrchenAusStoff(s, rr) {
@@ -726,30 +835,43 @@
   const mittelName = f => f.mittel === 'sonst' ? f.mittelText || 'anderes Messmittel' : ((MITTEL.find(x => x[0] === f.mittel) || [, 'Messmittel'])[1] + (f.mittelText ? ' (' + f.mittelText + ')' : ''));
   // Eignung laut messgeraete.js: Zeile des gewählten Geräts für den Stoff (null: keine Angabe)
   const eignung = f => { if (!G || !f.stoff || !f.mittel || f.mittel === 'sonst') return null; const w = G.womit(f.stoff); return (w && w.zeilen.find(z => z.g === f.mittel)) || null; };
-  const freiErgebnis = f => f.anzeige === false ? 'keine Anzeige' : M.zahl(f.wert) !== null ? `${zt(M.zahl(f.wert))}${f.einheit && f.einheit !== 'ohne Einheit' ? ' ' + f.einheit : ''}` : 'Anzeige';
+  // PID Tiger mit einem Stoff der Stoffliste: war er auf Isobuten (Anzeige × Responsfaktor) oder über die Gasauswahl auf den Stoff eingestellt (f.pidGas)?
+  const pidTreffer = f => { if (f.mittel !== 'pid' || !G || !f.stoff) return null; const t = G.finde(f.stoff); return t && t.pid && t.pid.faktor && t.pid.messbar !== 0 ? t : null; };
+  const pidPpm = f => { const t = pidTreffer(f), w = M.zahl(f.wert); return !t || w === null || f.einheit !== 'ppm' || !f.pidGas ? null : f.pidGas === 'isobuten' ? G.pidUmrechnen(w, t.pid) : w; };
+  const freiErgebnis = f => { if (f.anzeige === false) return 'keine Anzeige'; const w = M.zahl(f.wert), t = pidTreffer(f);
+    if (t && f.pidGas === 'isobuten' && pidPpm(f) !== null) return `${zt(pidPpm(f))} ppm (Anzeige ${zt(w)} ppm Isobuten × ${zt(t.pid.faktor)})`;
+    return w !== null ? `${zt(w)}${f.einheit && f.einheit !== 'ohne Einheit' ? ' ' + f.einheit : ''}` : 'Anzeige'; };
   function freiBewertung(f) {
     if (f.anzeige === false) return { stufe: 'neg', text: 'keine Anzeige' };
     if (f.anzeige !== true) return null;
     const w = M.zahl(f.wert), t = G && f.stoff ? G.finde(f.stoff) : null, s = t && t.blatt, e = eignung(f);
     const nur = e && e.art === 'nein' ? ' – Messmittel laut Unterlagen ungeeignet, nur Hinweis' : e && e.art !== 'misst' ? ' – nur Hinweis' : '';
+    if (pidTreffer(f) && w !== null && f.einheit === 'ppm') { if (!f.pidGas) return { stufe: 'pos', text: 'Anzeige – oben wählen, worauf der Tiger eingestellt war' + nur };
+      const r = pidBewertung(pidPpm(f), t); return { ...r, text: r.text + nur }; }
     const r = s && w !== null && f.einheit === 'ppm' ? M.bewerten({ etw1: s.etw1, etw4: s.etw4, einheit: 'ppm' }, w) : null;
     return r ? { ...r, text: r.text + nur } : { stufe: 'pos', text: (w !== null ? 'Anzeige' : 'Anzeige ohne Wert') + nur };
   }
-  function freiZeigen() {
+  // mittel, stoff: aus einem Link (z. B. #messen/frei/pid/Benzol) – nur übernommen, solange noch kein Ergebnis eingetragen ist
+  function freiZeigen(mittel = '', stoff = '') {
     const c = neu({ titel: 'Eigene Messung', unter: 'Messen · Messmittel frei wählen', eltern: 'messen' });
     const m = aktiveMessung('frei');
     const f = m.frei = m.frei || { mittel: '', mittelText: '', stoff: '', anzeige: null, wert: '', einheit: 'ppm', bemerkung: '' };
+    if (MITTEL.some(x => x[0] === mittel) && f.anzeige === null && !f.wert) { f.mittel = mittel; if (stoff) f.stoff = stoff; sichern(); }
+    const pidHtml = () => { const t = pidTreffer(f); if (!t) return '';
+      return `<div class="ms-hinweis" style="margin:.6rem 0 .3rem">Tiger eingestellt auf</div><div class="ms-seg" role="group" aria-label="Tiger eingestellt auf">
+        <button type="button" data-pidgas="isobuten" aria-pressed="${f.pidGas === 'isobuten'}">Isobuten<small>Überwachung – Anzeige × ${esc(zt(t.pid.faktor))}</small></button>
+        <button type="button" data-pidgas="stoff" aria-pressed="${f.pidGas === 'stoff'}">${esc(t.pid.name)}<small>Gasauswahl – Anzeige gilt direkt</small></button></div>`; };
     const hinweisHtml = () => { const e = eignung(f);
       if (!e) return f.mittel === 'sonst' ? '<div class="ms-hinweis">Freies Messmittel – Ergebnis als Hinweis werten, Messmittel bei „Bezeichnung“ eintragen.</div>' : '';
       return e.art === 'nein' ? `<div class="ms-warn"><b>Laut Unterlagen nicht geeignet:</b> ${esc(e.text)} Messung trotzdem möglich – das Ergebnis gilt nur als Hinweis.</div>`
         : `<div class="mg-empf"><b>${esc(e.geraet.name)} – ${esc(ART_TEXT[e.art])}:</b> ${esc(e.text)}</div>`; };
-    const bewHtml = () => { const b = freiBewertung(f); if (!b) return ''; const farb = STUFE[b.stufe] || STUFE.ohne;
-      return `<div class="ms-bew" style="--c:${farb[0]}"><span class="ms-schild" style="--c-voll:${farb[1]}">${esc(farb[2])}</span><b>${esc(freiErgebnis(f))}</b><span>${esc(b.text)}</span></div>`; };
+    const bewHtml = () => { const b = freiBewertung(f); return b ? bewSchild(b, freiErgebnis(f)) : ''; };
     c.insertAdjacentHTML('beforeend', `${kopfHtml(m)}
       <section class="kachel ez-karte" id="ms-messen"><h2>Messmittel</h2>
         <div class="ms-seg" role="group" aria-label="Messmittel">${MITTEL.map(([id, t]) => `<button type="button" data-mittel="${id}" aria-pressed="${f.mittel === id}">${t}</button>`).join('')}</div>
         <div class="ms-kopfzeile" style="margin-top:.6rem"><label class="ms-feld">Bezeichnung (Röhrchentyp, Gerät)<input data-frei="mittelText" value="${esc(f.mittelText)}" placeholder="z. B. Benzol 2/a" autocomplete="off"></label>
           <label class="ms-feld">Gemessener Stoff<input data-frei="stoff" value="${esc(f.stoff)}" placeholder="z. B. Ammoniak oder unbekannt" autocomplete="off"></label></div>
+        <div id="ms-frei-pid">${pidHtml()}</div>
         <div id="ms-frei-hinweis" aria-live="polite" style="margin-top:.6rem">${hinweisHtml()}</div>
         <h2 style="margin-top:1rem">Ergebnis</h2>
         <div class="ms-seg" role="group" aria-label="Ergebnis"><button type="button" data-anzeige="nein" aria-pressed="${f.anzeige === false}">Keine Anzeige</button><button type="button" data-anzeige="ja" aria-pressed="${f.anzeige === true}">Anzeige</button></div>
@@ -760,13 +882,16 @@
         <div class="ez-aktionen"><button type="button" class="knopf primaer" id="ms-frei-speichern">${ICON.haken}Messung speichern</button></div>
         <div class="ez-klein" style="margin-top:.4rem">Gespeicherte Messungen stehen im Reiter „Verlauf“ mit Messprotokoll${bericht() ? ' und kommen ins Einsatztagebuch und in den Einsatzbericht' : ''}.</div></section>`);
     kopfBedienen(c, m, () => {});
-    const auffrischen = () => { c.querySelector('#ms-frei-hinweis').innerHTML = hinweisHtml(); c.querySelector('#ms-frei-bew').innerHTML = bewHtml(); };
+    // pid = false: nur die Wahl „Tiger eingestellt auf“ geändert – die Knöpfe bleiben stehen (Fokus)
+    const auffrischen = (pid = true) => { if (pid) c.querySelector('#ms-frei-pid').innerHTML = pidHtml(); c.querySelector('#ms-frei-hinweis').innerHTML = hinweisHtml(); c.querySelector('#ms-frei-bew').innerHTML = bewHtml(); };
     const ms = c.querySelector('#ms-messen');
     ms.addEventListener('input', ev => { const i = ev.target.closest('[data-frei]'); if (!i) return;
       f[i.dataset.frei] = i.value; if (i.dataset.frei === 'wert' && M.zahl(i.value) !== null) { f.anzeige = M.zahl(i.value) > 0 || f.einheit === 'pH'; ms.querySelectorAll('[data-anzeige]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.anzeige === 'ja') === f.anzeige))); }
       sichern(); auffrischen(); });
     ms.addEventListener('click', ev => {
-      const k = ev.target.closest('[data-mittel], [data-anzeige], [data-einheit]');
+      const k = ev.target.closest('[data-mittel], [data-anzeige], [data-einheit], [data-pidgas]');
+      if (k && k.dataset.pidgas) { f.pidGas = f.pidGas === k.dataset.pidgas ? '' : k.dataset.pidgas; sichern();
+        ms.querySelectorAll('[data-pidgas]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.pidgas === f.pidGas))); auffrischen(false); return; }
       if (k) { if (k.dataset.mittel) f.mittel = f.mittel === k.dataset.mittel ? '' : k.dataset.mittel; else if (k.dataset.einheit) f.einheit = k.dataset.einheit;
         else f.anzeige = f.anzeige === (k.dataset.anzeige === 'ja') ? null : k.dataset.anzeige === 'ja';
         sichern(); ms.querySelectorAll('[data-mittel], [data-anzeige], [data-einheit]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mittel ? x.dataset.mittel === f.mittel
@@ -781,7 +906,7 @@
       const z = protokollZeilen(m).map(([t, w, b]) => `${t}: ${w}${b ? ' – ' + b : ''}`).join('; ');
       tagebuch(`Eigene Messung (${mittelName(f)}): ${z}${ortText(m) ? ' · ' + ortText(m) : ''}${m.pin ? ` · Messpunkt ${m.pin.lat.toFixed(5)}, ${m.pin.lon.toFixed(5)}` : ''}`);
       // nächste Messung mit demselben Messmittel, Stoff und Trupp vorbereiten (Messreihe an mehreren Punkten)
-      const n = aktiveMessung('frei'); n.frei = { mittel: f.mittel, mittelText: f.mittelText, stoff: f.stoff, anzeige: null, wert: '', einheit: f.einheit, bemerkung: '' }; n.trupp = m.trupp; sichern();
+      const n = aktiveMessung('frei'); n.frei = { mittel: f.mittel, mittelText: f.mittelText, stoff: f.stoff, anzeige: null, wert: '', einheit: f.einheit, bemerkung: '', pidGas: f.pidGas || '' }; n.trupp = m.trupp; sichern();
       meldung('Messung gespeichert – sie steht im Verlauf.', 3500);
       freiZeigen();
     });

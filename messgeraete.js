@@ -665,6 +665,9 @@
   const INERT = [['Stickstoff', '7727-37-9', ['N2']], ['Argon', '7440-37-1', []], ['Helium', '7440-59-7', []], ['Schwefelhexafluorid', '2551-62-4', ['SF6']]].map(([name, cas, alias]) => ({ name, cas, alias }));
   // Direkte Kanäle des X-am 5000
   const XAM_DIREKT = { '630-08-0': 'CO-Kanal', '124-38-9': 'CO₂-Kanal', '7782-44-7': 'O₂-Kanal' };
+  // Zeigt der Tiger nicht an (Ionisierungsenergie über 10,6 eV) – „PID Tiger – Führungskräfte“ (LFKS RLP 2021), Abschnitt IX
+  const PID_NICHT = { '74-82-8': 'Methan', '74-84-0': 'Ethan', '74-98-6': 'Propan', '74-86-2': 'Acetylen', '67-56-1': 'Methanol', '50-00-0': 'Formaldehyd',
+    '630-08-0': 'Kohlenstoffmonoxid', '124-38-9': 'Kohlenstoffdioxid', '7782-50-5': 'Chlor', '7647-01-0': 'Chlorwasserstoff', '74-90-8': 'Blausäure', '1333-74-0': 'Wasserstoff' };
 
   // ---------------------------------------------------------------- Stoff finden
   const norm = t => String(t || '').normalize('NFC').toLowerCase().replace(/₂/g, '2').trim();
@@ -678,7 +681,7 @@
   function finde(q) {
     const n = norm(q); if (n.length < 2) return null;
     const cas0 = casVon(q), un = /^\d{4}$/.test(n) ? n : null;
-    const listen = [[STOFFE, blattNamen], [POLYTEC, namenVon], [pidListe(), namenVon], [EX_GASE, namenVon], [INERT, namenVon]];
+    const pl = pidListe(), listen = [[STOFFE, blattNamen], [POLYTEC, namenVon], [pl, namenVon], [EX_GASE, namenVon], [INERT, namenVon]];
     // erst CAS, dann genauer Name in allen Listen, erst danach Wortanfang (Methan ≠ Methanol, Chlor ≠ Chlorwasserstoff)
     const regeln = [(e, nf) => hatCas(e, cas0), (e, nf) => nf(e).includes(n), (e, nf) => n.length >= 4 && nf(e).some(x => woerter(x).some(w => w.startsWith(n)))];
     let erster = un ? STOFFE.find(s => String(s.un).split(/[ ,;]+/).includes(un)) || null : null;
@@ -686,9 +689,10 @@
     if (!erster) return null;
     // über CAS-Nummer bzw. Namen die übrigen Listen verbinden
     const cas = casVon(erster.cas) || cas0, nn = norm(erster.name.replace(/\s*\(.*$/, ''));
-    const dazu = (l, nf) => l.find(e => hatCas(e, cas)) || l.find(e => nf(e).includes(nn)) || null;
+    // der Treffer selbst gehört zu seiner Liste – auch wenn sein Name einen Klammerzusatz hat („Xylol (alle Isomere)“)
+    const dazu = (l, nf) => (l.includes(erster) ? erster : null) || l.find(e => hatCas(e, cas)) || l.find(e => nf(e).includes(nn)) || null;
     const blatt = dazu(STOFFE, blattNamen);
-    return { name: blatt ? blatt.name : erster.name, cas, blatt, polytec: dazu(POLYTEC, namenVon), pid: dazu(pidListe(), namenVon), exGas: dazu(EX_GASE, namenVon), inert: dazu(INERT, namenVon) };
+    return { name: blatt ? blatt.name : erster.name, cas, blatt, polytec: dazu(POLYTEC, namenVon), pid: dazu(pl, namenVon), exGas: dazu(EX_GASE, namenVon), inert: dazu(INERT, namenVon) };
   }
 
   // ---------------------------------------------------------------- Womit messen?
@@ -739,8 +743,7 @@
       else if (p.faktor && p.quelle === '2015') z('pid', 'hinweis', `Nicht in der Tiger-Stoffliste. Auf Isobuten grob: Messwert ≈ Anzeige × ${zt(p.faktor)} (Richtwert der BBK-Liste 2015 für das Vorgängergerät).`);
       else if (p.faktor) z('pid', 'misst', `Stoff im Gerät wählen oder auf Isobuten: Messwert = Anzeige × ${zt(p.faktor)} (BBK-Stoffliste ${p.quelle}).${p.alarm ? ` Alarmwert im Gerät ${zt(p.alarm)} ppm.` : ''}${p.hinweis ? ' ' + p.hinweis + '.' : ''}`);
       else z('pid', 'hinweis', `In der Stoffliste ohne Faktor – Anzeige nur als Hinweis.${p.hinweis ? ' ' + p.hinweis : ''}`);
-    } else if (t && t.exGas && t.exGas.name === 'Methan') z('pid', 'nein', 'Methan wird nicht angezeigt (Ionisierungsenergie über der Lampenenergie).');
-    else if (t && cas && XAM_DIREKT[cas]) z('pid', 'nein', 'Wird nicht angezeigt (anorganisches Gas).');
+    } else if (t && cas && PID_NICHT[cas]) z('pid', 'nein', `${PID_NICHT[cas]} wird nicht angezeigt (Ionisierungsenergie über der Lampenenergie ${zt(PID_LAMPE)} eV).`);
 
     // Sauerstoffabfall – immer möglich, außer für Sauerstoff selbst
     if (t && t.inert) z('sauerstoff', 'misst', `Erstickungsgefahr: Der O₂-Kanal des X-am 5000 zeigt sie direkt. Fremdgas (Vol.-%) ≈ (20,9 − O₂-Anzeige) ÷ 20,9 × 100.`);
@@ -756,5 +759,15 @@
     return { name: (t && t.name) || text, cas: cas || null, blatt: b || null, zeilen, empfehlung };
   }
 
-  return { GERAETE, POLYTEC, POLYTEC_SCHICHTEN, POLYTEC_GRUPPEN, PID_STOFFE, PID_LAMPE, EX_GASE, INERT, finde, womit, fremdgas };
+  // Tiger-Stoffliste durchsuchen: Name (auch Teil) oder CAS-Nummer; genauer Name zuerst, dann Namen, die so beginnen; ohne Suchtext alle
+  function pidSuche(q) {
+    const n = norm(q), cas = casVon(q), l = pidListe();
+    if (!n) return l;
+    return l.filter(p => cas ? p.cas === cas : norm(p.name).includes(n) || String(p.cas || '').startsWith(n))
+      .sort((a, b) => ((norm(b.name) === n) - (norm(a.name) === n)) || (norm(b.name).startsWith(n) - norm(a.name).startsWith(n)) || a.name.localeCompare(b.name, 'de'));
+  }
+  // Anzeige auf Isobuten → Konzentration des Stoffs (Anzeige × Responsfaktor)
+  const pidUmrechnen = (anzeige, p) => p && p.faktor && Number.isFinite(anzeige) ? Math.round(anzeige * p.faktor * 100) / 100 : null;
+
+  return { GERAETE, POLYTEC, POLYTEC_SCHICHTEN, POLYTEC_GRUPPEN, PID_STOFFE, PID_LAMPE, PID_NICHT, EX_GASE, INERT, finde, womit, fremdgas, pidSuche, pidUmrechnen };
 });

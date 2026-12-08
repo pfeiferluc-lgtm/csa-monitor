@@ -330,20 +330,20 @@
          - Einsatzbericht: ein Dokument – das Papier in A4-Breite mittig, die Knöpfe gleich breit darüber
        Die Panels stehen unter der Kopfleiste in der Hülle .ms-inhalt bzw. .pr-inhalt (messen.js, probenahme.js); Doku und
        Lagekarte haben keine Hülle – dort ist die Ansicht selbst das Raster. */
-    /* Spaltenfluss: Messen, Verlauf (je Messung bzw. Probe ein Panel, neueste zuerst; kurze Tabellen mit drei Spalten), Probenahme,
+    /* Spaltenfluss: Messen, Verlauf (je Messung bzw. Probe ein Panel, neueste zuerst; kurze Tabellen mit drei Spalten), PID Tiger, Probenahme,
        Simultantest-Sets. Breite über width (max-width hebt breit.js oben für alle Ansichten auf; mittig wie bisher über
        margin: auto). */
-    #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> #ms-verlauf)), #probeansicht > .pr-inhalt:has(> section .pr-arten) { columns: 2; column-gap: 1rem; width: min(100%, calc(2 * 48rem + 1rem)); }
+    #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> #ms-verlauf), :has(> #tg-eckdaten)), #probeansicht > .pr-inhalt:has(> section .pr-arten) { columns: 2; column-gap: 1rem; width: min(100%, calc(2 * 48rem + 1rem)); }
     #messenansicht > .ms-inhalt:has(> section.ms-set) { columns: 30rem 3; column-gap: 1rem; width: min(100%, calc(3 * 48rem + 2rem)); }
-    #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> section.ms-set), :has(> #ms-verlauf)) > *, #probeansicht > .pr-inhalt:has(> section .pr-arten) > * {
+    #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> section.ms-set), :has(> #ms-verlauf), :has(> #tg-eckdaten)) > *, #probeansicht > .pr-inhalt:has(> section .pr-arten) > * {
       display: inline-block; width: 100%; box-sizing: border-box; vertical-align: top; }
     /* Schattenausgleich im Spaltenfluss – eine Regel für alle Spaltensätze aus Panels mit Schatten (auch den PSA-Fluss aus Aufgabe 5):
        Ragt der Schatten eines Panels über seine Zeile hinaus, schiebt WebKit die erste Zeile jeder weiteren Spalte um diesen
        Überstand nach unten (gemessen: Spalte 2 bis 4 begannen 2 px tiefer als Spalte 1). Daher oben 3 px Außenabstand je Panel
        (in seiner Zeile liegt der Schatten dann ganz), unten 3 px weniger, die Hülle 3 px höher – Abstände wie zuvor. */
-    :is(#stoffansicht, #sdbansicht) .ez-psa-fluss, #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> section.ms-set), :has(> #ms-verlauf)),
+    :is(#stoffansicht, #sdbansicht) .ez-psa-fluss, #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> section.ms-set), :has(> #ms-verlauf), :has(> #tg-eckdaten)),
       #probeansicht > .pr-inhalt:has(> section .pr-arten) { margin-top: -3px; }
-    :is(#stoffansicht, #sdbansicht) .ez-psa-fluss > *, #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> section.ms-set), :has(> #ms-verlauf)) > *,
+    :is(#stoffansicht, #sdbansicht) .ez-psa-fluss > *, #messenansicht > .ms-inhalt:is(:has(> #ms-was-karte), :has(> section.ms-set), :has(> #ms-verlauf), :has(> #tg-eckdaten)) > *,
       #probeansicht > .pr-inhalt:has(> section .pr-arten) > * { margin: 3px 0 calc(.8rem - 3px); }
     /* nur ein Hinweis (noch keine Messungen, Röhrchen bzw. Probenart nicht gefunden, Anleitung fehlt): eine Spalte von 48rem, mittig */
     #messenansicht > .ms-inhalt:has(> .kachel:only-child > .ez-leer:only-child), #probeansicht > .pr-inhalt:has(> .kachel:only-child > .ez-leer:only-child) { width: min(100%, 48rem); }

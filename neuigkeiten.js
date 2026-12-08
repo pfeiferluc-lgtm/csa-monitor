@@ -5,6 +5,13 @@
   if (typeof module === 'object' && module.exports) module.exports = daten;
   else wurzel.GSZNeuigkeiten = daten;
 })(typeof self !== 'undefined' ? self : this, [
+  { version: '2.27.0', datum: '2026-12-08', punkte: [
+    'Messen › PID Tiger: eigene Seite, auch ohne Stoff – unter „Messen“, bei den Messgeräten und bei jedem Stoff unter „Womit messen?“. Mit Eckdaten für die Führungskraft, Ablauf der Messung Schritt für Schritt mit Beispielbildern der Anzeige, Anleitung zur Stoffrecherche und zum Messen, wenn der Stoff unbekannt ist.',
+    'Welche Stoffe misst der Tiger? Die Stoffliste (602 Stoffe) ist durchsuchbar, nach Name oder CAS-Nummer – mit Responsfaktor, Ionisierungsenergie und Alarmwert. Ein Stoff zeigt seine Werte und rechnet die Anzeige auf Isobuten in die Konzentration um, bewertet gegen ETW bzw. Alarmwert.',
+    'Eigene Messung mit dem Tiger: Steht der Stoff in der Liste, fragt die App, ob der Tiger auf Isobuten oder auf den Stoff eingestellt war, rechnet mit dem Responsfaktor um und bewertet den umgerechneten Wert.',
+    'Womit messen?: Für Methan, Ethan, Propan, Acetylen, Methanol, Formaldehyd, Kohlenstoffmonoxid und -dioxid, Chlor, Chlorwasserstoff, Blausäure und Wasserstoff steht jetzt ausdrücklich, dass der Tiger sie nicht anzeigt.',
+    'Behoben: Startete die App direkt auf den Messgeräten oder beim Tiger, fehlten die Gerätebilder, bis man die Seite neu öffnete.',
+  ] },
   { version: '2.26.4', datum: '2026-12-08', punkte: [
     'Mehr Platz auf dem Handy: Kopf, Startseiten-Kopf und die Knopfleiste unten sind flacher. Im Handschuh-Modus bleiben die großen Knöpfe.',
     'Navigation unten: Sie sitzt auf dem Handy tiefer, näher am unteren Rand, und die Beschriftung klebt nicht mehr am blauen Strich des gewählten Punkts.',
